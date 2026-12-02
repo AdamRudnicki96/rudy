@@ -65,7 +65,7 @@ No. T3 Code focuses on frontier coding agents.
 
 No. Code and prompts go directly from your machine to your chosen provider. With T3 Connect, traffic travels over a Cloudflare tunnel (`cloudflared` on your machine); T3's relay coordinates the link without proxying your HTTP/WebSocket sessions.
 
-T3 Code sends basic product usage events (provider, model, token totals—no prompts or file contents). Disable with `T3CODE_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1`. See [Product usage data](./telemetry.md).
+T3 Code sends no usage analytics, crash reports, or traces to T3. Traces and metrics go only to an OpenTelemetry receiver you configure (see [Export diagnostics](./diagnostics.md#export-diagnostics-to-your-own-opentelemetry-receiver)). **Settings → Sharing & access → Publish agent activity** sends project and thread titles, model names, and turn status to the T3 Connect relay for [mobile notifications](./mobile-notifications.md); turn it off on the host if you don't want it.
 
 ## Worktrees are eating my disk. How do I clean them up?
 
