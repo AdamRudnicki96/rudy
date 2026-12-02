@@ -9735,11 +9735,6 @@
   "8911e168161fd65e": "Stan WSL desktopa jest niedostępny.",
   "540fd44cfe628730": "Nie udało się wczytać stanu WSL.",
   "857a246a038cdef7": "Projekt nie pojawił się w aplikacji desktopowej.",
-  "408c27891222a45e": [
-    "Organizacja ",
-    ["organization"],
-    " wyłączyła zbieranie danych o użytkowaniu produktu."
-  ],
   "004b2b37fbbf025e": ["Zarządzane przez ", ["organization"], "."],
   "32fc030f2962f0cf": "Połącz się z tym serwerem, aby sprawdzić wydania.",
   "14cba9a2080ebbc9": "Ten serwer nie obsługuje sprawdzania rejestru. Zaktualizuj go przed przełączeniem torów.",
@@ -13876,26 +13871,6 @@
   ],
   "216ab7514aea1d61": "Rozpocznij bez agenta",
   "501ce2d99da8bfd1": "Aby rozpocząć, skonfiguruj jednego agenta.",
-  "b089e0792d542bed": [
-    "T3 Code zbiera pseudonimowe dane o użytkowaniu produktu, aby ulepszać aplikację. Jak z tego zrezygnować, opisuje",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "polityka prywatności"
-    },
-    "."
-  ],
-  "b33f35083757b42c": [
-    "Zobacz",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "politykę prywatności"
-    },
-    "."
-  ],
   "f77d000c0710f066": "Włącz",
   "4ed27bf946e504db": "Skonfiguruj",
   "d45aa3e45e1f98e3": [
@@ -20064,8 +20039,6 @@
   ],
   "f21837892a7c1322": "Zobacz swoje agenty, zaimportuj projekty i skonfiguruj telefon.",
   "4caaafb5bd6e5556": "Informacje prawne",
-  "3f03f3e80b3c8c28": "Jak postępujemy z Twoimi danymi, w tym z pseudonimowymi danymi o użytkowaniu produktu, które zbiera T3 Code.",
-  "839480a750be0623": ["Jak przetwarzamy Twoje dane. ", ["telemetryOff"]],
   "54519fa37a8ba2b2": "Uwagi o zależnościach, zasobach i opcjonalnych narzędziach używanych przez T3 Code.",
   "e39a57514be028e9": "Przegląd",
   "7c0512387c3a42ea": "Stable",
@@ -22035,7 +22008,6 @@
   "85f5f7c3376675f8": "Strona powitalna",
   "52cc0414cbdbfbcf": "onboarding konfiguracja pierwsze uruchomienie zaczynamy agenci import projekty",
   "c3bdc69d53bbc007": "Polityka prywatności",
-  "0c46d104588a93ed": "telemetria analityka dane użycia śledzenie kwestie prawne rezygnacja",
   "4a235d1b7925d25e": "OTel OTLP telemetria eksport punkty końcowe logi trace'y metryki Grafana",
   "ed563ada609c0b4a": "logi trace'y procesy historia zasobów awarie spany cpu pamięć",
   "5201b8c26ff58c79": "skróty klawiszowe skróty komendy powiązania json",
@@ -23747,5 +23719,7 @@
   "9ed416604a3e6a5f": "Historia rozmowy zostanie w wątku. Pliki pozostaną w bieżącym folderze.",
   "6837963e9a802a65": "Bieżący folder",
   "cf13d3cec58613fb": "Brak projektu",
-  "dbdefddd97dbdbac": "Przenieś wątek"
+  "dbdefddd97dbdbac": "Przenieś wątek",
+  "e36a9e484510a94c": "Jak przetwarzamy Twoje dane.",
+  "a00535b8c420159f": "kwestie prawne prywatność dane warunki"
 }
