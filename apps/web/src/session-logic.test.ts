@@ -529,6 +529,65 @@ describe("V2 session presentation", () => {
     });
   });
 
+  it("hides a feedback card left in stored history by the removed agent feedback feature", () => {
+    const now = DateTime.makeUnsafe("2026-06-20T00:00:00.000Z");
+    const threadId = ThreadId.make("thread-feedback");
+    const runId = RunId.make("run-feedback");
+    const base = (id: string, ordinal: number) => ({
+      id: TurnItemId.make(id),
+      threadId,
+      runId,
+      nodeId: null,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      parentItemId: null,
+      ordinal,
+      status: "completed" as const,
+      title: null,
+      startedAt: now,
+      completedAt: now,
+      updatedAt: now,
+    });
+    const commandItem = {
+      ...base("item-command", 0),
+      type: "command_execution" as const,
+      input: "ls",
+      output: "done",
+      exitCode: 0,
+    } satisfies OrchestrationV2TurnItem;
+    const feedbackItem = {
+      ...base("item-feedback", 1),
+      type: "feedback_request" as const,
+      preview: {
+        kind: "bug" as const,
+        subject: "Tool failed",
+        expected: "It works",
+        actual: "It failed",
+        workaround: "",
+        trace: null,
+      },
+      feedbackStatus: "pending" as const,
+    } satisfies OrchestrationV2TurnItem;
+    const visibleTurnItems: ReadonlyArray<OrchestrationV2ProjectedTurnItem> = [
+      commandItem,
+      feedbackItem,
+    ].map((item, position) => ({
+      position,
+      visibility: "local" as const,
+      sourceThreadId: threadId,
+      sourceItemId: item.id,
+      item,
+    }));
+
+    const entries = deriveTimelineEntriesFromVisibleTurnItems({
+      visibleTurnItems,
+      optimisticMessages: [],
+    });
+
+    expect(entries.map((entry) => [entry.kind, entry.id])).toEqual([["work", commandItem.id]]);
+  });
+
   it("uses visible turn item order and keeps provider errors in the work log", () => {
     const now = DateTime.makeUnsafe("2026-06-20T00:00:00.000Z");
     const threadId = ThreadId.make("thread-visible");

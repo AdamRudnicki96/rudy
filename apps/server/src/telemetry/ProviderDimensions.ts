@@ -131,7 +131,7 @@ const defined = (entries: Readonly<Record<string, unknown>>) =>
  * its subagent, and so on. Forks are top-level threads of their own. Depth is
  * counted by walking parents, capped so a corrupt lineage cannot loop.
  */
-export const MAX_REPORTED_DEPTH = 5;
+const MAX_REPORTED_DEPTH = 5;
 
 /**
  * Who started the work that made this call. Scheduled runs keep the task

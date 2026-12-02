@@ -73,6 +73,29 @@ it("shows a captured MCP app for a failed deferred write", () => {
   ]);
 });
 
+it("hides a feedback card left in stored history by the removed agent feedback feature", () => {
+  const feedbackItem = {
+    ...base("item-feedback", "2026-06-20T00:00:03.000Z", 2),
+    type: "feedback_request" as const,
+    preview: {
+      kind: "bug" as const,
+      subject: "Tool failed",
+      expected: "It works",
+      actual: "It failed",
+      workaround: "",
+      trace: null,
+    },
+    feedbackStatus: "pending" as const,
+  } satisfies OrchestrationV2TurnItem;
+  const feed = buildThreadFeed([projected(command(), 0), projected(feedbackItem, 1)]);
+  const itemTypes = feed.flatMap((entry) =>
+    entry.type === "activity-group"
+      ? entry.activities.map((activity) => activity.projectedItem.item.type)
+      : [entry.type],
+  );
+  expect(itemTypes).toEqual(["command_execution"]);
+});
+
 it("keeps an MCP app call's tool activity beside its app card", () => {
   const mcpApp = {
     attachmentId: "repro-app-html",
