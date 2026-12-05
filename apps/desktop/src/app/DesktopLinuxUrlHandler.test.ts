@@ -289,10 +289,10 @@ describe("DesktopLinuxUrlHandler", () => {
 
     return Effect.gen(function* () {
       yield* runRegister(recorded, {
-        environment: { desktopLauncherPath: Option.some("/opt/Rudy/t3code") },
+        environment: { desktopLauncherPath: Option.some("/opt/Ginger Dev/t3code") },
       });
 
-      assert.include(recorded.files[0]?.content, 'Exec="/opt/Rudy/t3code" %U');
+      assert.include(recorded.files[0]?.content, 'Exec="/opt/Ginger Dev/t3code" %U');
     });
   });
 

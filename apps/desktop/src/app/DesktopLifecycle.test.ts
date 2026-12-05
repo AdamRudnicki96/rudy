@@ -260,16 +260,16 @@ describe("DesktopLifecycle", () => {
         return yield* Deferred.await(relaunched);
       }).pipe(
         Effect.provide(layer),
-        Effect.provideService(HostProcess.ExecutablePath, "/opt/Rudy/t3code"),
+        Effect.provideService(HostProcess.ExecutablePath, "/opt/Ginger Dev/t3code"),
         Effect.provideService(HostProcess.Arguments, [
-          "/opt/Rudy/t3code",
+          "/opt/Ginger Dev/t3code",
           "--no-sandbox",
           "T3CODE://pair?token=spent",
           "t3code://new?prompt=hello",
         ]),
       );
 
-      assert.deepEqual(options, { execPath: "/opt/Rudy/t3code", args: ["--no-sandbox"] });
+      assert.deepEqual(options, { execPath: "/opt/Ginger Dev/t3code", args: ["--no-sandbox"] });
     }),
   );
 
