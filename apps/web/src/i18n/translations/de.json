@@ -11584,7 +11584,7 @@
   "92b66468cea2550e": "T3-Connect-Umgebungen konnten nicht geladen werden",
   "6e9c36110fff2893": "Umgebungen werden geladen…",
   "7d45b25a695dd25e": "Keine T3-Connect-Umgebungen",
-  "a781423e2493c002": "Verknüpfe eine Umgebung in ihren lokalen Einstellungen, um sie über Rudy Connect verfügbar zu machen.",
+  "b342dc4f1f2992e9": "Verknüpfe eine Umgebung in ihren lokalen Einstellungen, um sie über Rudy Connect verfügbar zu machen.",
   "48beca36dbecf6fa": "Verknüpfung konnte nicht gestartet werden",
   "242daa80a976a113": "Verknüpfung mit T3 Chat konnte nicht gelöst werden",
   "8ee2c4c1a0cddadb": "T3-Connect-Route hinzugefügt",
@@ -15735,7 +15735,7 @@
   "e1fcc4b74faaae02": "Tastenkürzel entfernen…",
   "efa55bbb1d3aa45e": "Änderungen prüfen",
   "3e02b74615e20d82": "Manuelle Einrichtung",
-  "b31de4157c50cfad": [
+  "d7850189c0c042bb": [
     "Deaktiviere die Aufnahme in Rudy, um sie zu beenden. Entferne das Tastenkürzel aus ",
     {
       "i": 1,
@@ -17080,7 +17080,7 @@
   "a9a30551ce8c448f": "Simlock-Geräte-Hosts",
   "852caba091be79ab": "Auf einem Mac neue Worktrees aus einem im T3-Home-Ordner zwischengespeicherten Checkout klonen, statt jede Datei zu schreiben. Verwendet den normalen Git-Checkout, wenn das nicht geht. Beim Ausschalten wird der Cache gelöscht.",
   "eaa192350a5a77de": "Schneller Worktree-Checkout",
-  "3867bb9e9fa3a11b": [
+  "c3d1435b70d814e9": [
     "Teile einen Thread mit einem Gast, der ihn live im Browser verfolgt und Nachrichten sendet, die du genehmigst. Erfordert Rudy Connect: Melde dich an und verknüpfe diesen Rechner unter",
     " ",
     {

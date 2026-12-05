@@ -11271,7 +11271,7 @@
   "92b66468cea2550e": "Could not load Rudy Connect environments",
   "6e9c36110fff2893": "Loading environments…",
   "7d45b25a695dd25e": "No Rudy Connect environments",
-  "a781423e2493c002": "Link an environment from its local Settings to make it available through T3 Connect.",
+  "b342dc4f1f2992e9": "Link an environment from its local Settings to make it available through Rudy Connect.",
   "48beca36dbecf6fa": "Could not start linking",
   "242daa80a976a113": "Could not unlink T3 Chat",
   "8ee2c4c1a0cddadb": "Rudy Connect route added",
@@ -15481,14 +15481,13 @@
   "e1fcc4b74faaae02": "Remove shortcut…",
   "efa55bbb1d3aa45e": "Review changes",
   "3e02b74615e20d82": "Manual setup",
-  "b31de4157c50cfad": [
+  "d7850189c0c042bb": [
     "Turn capture off in Rudy to stop it. Remove the shortcut from ",
     {
       "i": 1,
       "v": "v"
     },
-    " ",
-    "to free up the keys."
+    " to free up the keys."
   ],
   "4bf700ad94c0c486": "I've added the shortcut",
   "cfbbe439fd61d6dd": "ChatGPT account to connect",
@@ -16797,8 +16796,8 @@
   "a9a30551ce8c448f": "Simlock device hosts",
   "852caba091be79ab": "On a Mac, clone new worktrees from a checkout cached in the T3 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "eaa192350a5a77de": "Fast worktree checkout",
-  "3867bb9e9fa3a11b": [
-    "Share a thread with a guest who watches it live in a browser and sends messages you approve. Needs Rudy Connect: sign in and link this machine in",
+  "c3d1435b70d814e9": [
+    "Share a thread with a guest who watches live in a browser and sends messages you approve. Needs Rudy Connect: sign in and link this machine in",
     " ",
     {
       "t": "Link",

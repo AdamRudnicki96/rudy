@@ -12478,7 +12478,7 @@
   "92b66468cea2550e": "Nie udało się wczytać środowisk Rudy Connect",
   "6e9c36110fff2893": "Wczytywanie środowisk…",
   "7d45b25a695dd25e": "Brak środowisk Rudy Connect",
-  "a781423e2493c002": "Powiąż środowisko z jego lokalnych Ustawień, aby było dostępne przez Rudy Connect.",
+  "b342dc4f1f2992e9": "Powiąż środowisko z jego lokalnych Ustawień, aby było dostępne przez Rudy Connect.",
   "48beca36dbecf6fa": "Nie udało się rozpocząć powiązania",
   "242daa80a976a113": "Nie udało się odwiązać T3 Chat",
   "8ee2c4c1a0cddadb": "Trasa Rudy Connect dodana",
@@ -17007,7 +17007,7 @@
   "e1fcc4b74faaae02": "Usuń skrót…",
   "efa55bbb1d3aa45e": "Przejrzyj zmiany",
   "3e02b74615e20d82": "Konfiguracja ręczna",
-  "b31de4157c50cfad": [
+  "d7850189c0c042bb": [
     "Wyłącz przechwytywanie w Rudy, aby to zatrzymać. Usuń skrót z ",
     {
       "i": 1,
@@ -18385,7 +18385,7 @@
   "a9a30551ce8c448f": "Hosty urządzeń Simlock",
   "852caba091be79ab": "Na Macu nowe worktree są klonowane z checkoutu przechowywanego w folderze katalogu domowego T3, zamiast zapisywać każdy plik po kolei. Gdy nie jest to możliwe, używany jest zwykły checkout gita. Wyłączenie usuwa ten cache.",
   "eaa192350a5a77de": "Szybki checkout worktree",
-  "3867bb9e9fa3a11b": [
+  "c3d1435b70d814e9": [
     "Udostępnij wątek gościowi, który ogląda go na żywo w przeglądarce i wysyła wiadomości przez Ciebie zatwierdzane. Wymaga Rudy Connect: zaloguj się i powiąż ten komputer w",
     " ",
     {

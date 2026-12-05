@@ -11453,7 +11453,7 @@
   "92b66468cea2550e": "No se pudieron cargar los entornos de Rudy Connect",
   "6e9c36110fff2893": "Cargando entornos…",
   "7d45b25a695dd25e": "No hay entornos de Rudy Connect",
-  "a781423e2493c002": "Vincula un entorno desde sus ajustes locales para que esté disponible a través de Rudy Connect.",
+  "b342dc4f1f2992e9": "Vincula un entorno desde sus ajustes locales para que esté disponible a través de Rudy Connect.",
   "48beca36dbecf6fa": "No se pudo iniciar la vinculación",
   "242daa80a976a113": "No se pudo desvincular T3 Chat",
   "8ee2c4c1a0cddadb": "Ruta de Rudy Connect añadida",
@@ -15662,7 +15662,7 @@
   "e1fcc4b74faaae02": "Quitar atajo…",
   "efa55bbb1d3aa45e": "Revisar cambios",
   "3e02b74615e20d82": "Configuración manual",
-  "b31de4157c50cfad": [
+  "d7850189c0c042bb": [
     "Desactiva la captura en Rudy para detenerla. Quita el atajo de ",
     {
       "i": 1,
@@ -16991,7 +16991,7 @@
   "a9a30551ce8c448f": "Hosts de dispositivos Simlock",
   "852caba091be79ab": "En un Mac, clona los nuevos worktrees desde un checkout en caché en la carpeta de inicio de T3 en lugar de escribir cada archivo. Usa el checkout normal de Git cuando no puede. Al desactivarlo se elimina la caché.",
   "eaa192350a5a77de": "Checkout rápido de worktrees",
-  "3867bb9e9fa3a11b": [
+  "c3d1435b70d814e9": [
     "Comparte un hilo con un invitado que lo ve en directo en un navegador y envía mensajes que tú apruebas. Requiere Rudy Connect: inicia sesión y vincula esta máquina en",
     " ",
     {

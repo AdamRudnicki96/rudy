@@ -11409,7 +11409,7 @@
   "92b66468cea2550e": "Kunde inte läsa in Rudy Connect-miljöer",
   "6e9c36110fff2893": "Läser in miljöer…",
   "7d45b25a695dd25e": "Inga Rudy Connect-miljöer",
-  "a781423e2493c002": "Länka en miljö från dess lokala inställningar för att göra den tillgänglig via Rudy Connect.",
+  "b342dc4f1f2992e9": "Länka en miljö från dess lokala inställningar för att göra den tillgänglig via Rudy Connect.",
   "48beca36dbecf6fa": "Kunde inte starta länkningen",
   "242daa80a976a113": "Kunde inte ta bort länken till T3 Chat",
   "8ee2c4c1a0cddadb": "Rudy Connect-rutt tillagd",
@@ -15602,7 +15602,7 @@
   "e1fcc4b74faaae02": "Ta bort kortkommando…",
   "efa55bbb1d3aa45e": "Granska ändringar",
   "3e02b74615e20d82": "Manuell konfiguration",
-  "b31de4157c50cfad": [
+  "d7850189c0c042bb": [
     "Stäng av inspelning i Rudy för att stoppa den. Ta bort kortkommandot från ",
     {
       "i": 1,
@@ -16922,7 +16922,7 @@
   "a9a30551ce8c448f": "Simlock-enhetsvärdar",
   "852caba091be79ab": "På en Mac klonas nya worktrees från en utcheckning som cachas i T3-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
   "eaa192350a5a77de": "Snabb utcheckning av worktree",
-  "3867bb9e9fa3a11b": [
+  "c3d1435b70d814e9": [
     "Dela en tråd med en gäst som följer den live i en webbläsare och skickar meddelanden som du godkänner. Kräver Rudy Connect: logga in och länka den här datorn under",
     " ",
     {
