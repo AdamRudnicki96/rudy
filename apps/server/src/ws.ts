@@ -1887,7 +1887,7 @@ export const layerWsRpc = (
                 }
               : {}),
             otlpLogsEnabled: config.otlpLogsUrl !== undefined,
-            // Official clients export T3 Connect traces unless the server says no.
+            // Official clients export Rudy Connect traces unless the server says no.
             relayTracingAllowed: false,
           },
           settings,
