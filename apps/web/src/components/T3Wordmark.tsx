@@ -2,7 +2,7 @@ import type { SVGProps } from "react";
 
 export function T3Wordmark(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg {...props} viewBox="0 0 208 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg {...props} viewBox="2 6 58 58" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path
         d="M31 13C20 13 12 22 12 33V43C12 54 20 61 31 61C42 61 50 54 50 43V33C50 22 42 13 31 13Z"
         fill="var(--color-orange-50)"
@@ -38,14 +38,6 @@ export function T3Wordmark(props: SVGProps<SVGSVGElement>) {
         fill="var(--color-orange-300)"
         stroke="var(--color-orange-800)"
         strokeWidth="4"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M72 18V47M73 21H84C91 21 93 25 93 30C93 35 90 38 84 38H73M84 38L95 48M103 29V38C103 45 107 49 114 49C121 49 125 45 125 38V29M151 18V38C151 45 147 49 140 49C133 49 129 45 129 38C129 31 133 27 140 27C145 27 149 30 151 34M160 29L170 49M180 29L170 49L165 59"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="6"
-        strokeLinecap="round"
         strokeLinejoin="round"
       />
     </svg>
