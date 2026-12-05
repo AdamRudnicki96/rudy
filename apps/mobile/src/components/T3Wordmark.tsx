@@ -1,22 +1,8 @@
-import type { ColorValue } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { withUniwind } from "uniwind";
 
-const ThemedPath = withUniwind(Path);
-
-export function T3Wordmark(props: {
-  readonly height: number;
-  readonly color?: ColorValue;
-  readonly colorClassName?: string;
-}) {
-  const aspectRatio = 208 / 64;
+export function T3Wordmark(props: { readonly size: number }) {
   return (
-    <Svg
-      accessibilityLabel="T3"
-      height={props.height}
-      width={props.height * aspectRatio}
-      viewBox="0 0 208 64"
-    >
+    <Svg accessibilityLabel="Rudy" height={props.size} width={props.size} viewBox="2 6 58 58">
       <Path
         d="M31 13C20 13 12 22 12 33V43C12 54 20 61 31 61C42 61 50 54 50 43V33C50 22 42 13 31 13Z"
         fill="#FFF4E6"
@@ -47,16 +33,6 @@ export function T3Wordmark(props: {
         fill="#F59E4B"
         stroke="#9A3412"
         strokeWidth={4}
-        strokeLinejoin="round"
-      />
-      <ThemedPath
-        d="M72 18V47M73 21H84C91 21 93 25 93 30C93 35 90 38 84 38H73M84 38L95 48M103 29V38C103 45 107 49 114 49C121 49 125 45 125 38V29M151 18V38C151 45 147 49 140 49C133 49 129 45 129 38C129 31 133 27 140 27C145 27 149 30 151 34M160 29L170 49M180 29L170 49L165 59"
-        color={props.color}
-        colorClassName={props.colorClassName}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={6}
-        strokeLinecap="round"
         strokeLinejoin="round"
       />
     </Svg>
