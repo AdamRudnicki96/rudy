@@ -9,6 +9,8 @@ A Rudy Connect connection passes through four stages:
 
 When a connection fails, open **Settings → Environments**, select the environment, and choose **Details**—the first failed stage identifies the cause below. On the host itself, run `t3 connect status` or check **Settings → Sharing & access**.
 
+Section headings keep their upstream T3 names because the app links to them by anchor.
+
 ## The host's tunnel is offline
 
 Rudy Connect could not reach the host's tunnel (host is asleep/offline, Rudy isn't running, or outbound port 7844 is blocked).
@@ -24,13 +26,13 @@ Rudy Connect could not reach the host's tunnel (host is asleep/offline, Rudy isn
 - **Tailscale exit node**: Run `tailscale set --exit-node=` on the host or allow outbound 7844 on the exit node.
 - **Work VPN / firewall**: Allow outbound TCP/UDP 7844, or bypass Rudy Connect by adding a direct Tailscale route ([Reach one machine several ways](./remote-access.md#reach-one-machine-several-ways)).
 
-## The tunnel works, but Rudy does not answer
+## The tunnel works, but T3 Code does not answer
 
 The tunnel is up, but Rudy didn't respond on `127.0.0.1` (crashed, starting up, port changed, or `T3CODE_HOST` bound only a non-loopback IP).
 
 Restart Rudy on the host (`t3 service restart` for a background service) and run `t3 connect status`.
 
-## The Rudy Connect address does not resolve or answer
+## The T3 Connect address does not resolve or answer
 
 The host's Rudy Connect address failed DNS, TLS, connection, or timed out.
 
@@ -38,7 +40,7 @@ The host's Rudy Connect address failed DNS, TLS, connection, or timed out.
 2. If only the host fails, check DNS/VPN/proxy (stale DNS caches clear in ~30 minutes).
 3. If the address no longer points to this host, re-link it: toggle **Rudy Connect** off and on in **Settings → Sharing & access**, or run `t3 connect link` and restart the server.
 
-## This device can't reach Rudy Connect
+## This device can't reach T3 Connect
 
 The issue is on the client device's network:
 
@@ -59,11 +61,11 @@ The issue is on the client device's network:
 
 Rudy Connect uses short-lived signed proofs. Enable automatic date and time on both the host and client device, then retry.
 
-## The host runs an older Rudy
+## The host runs an older T3 Code
 
 Update Rudy on the host machine ([Updating Rudy](./updating.md)).
 
-## Rudy Connect returned an error
+## T3 Connect returned an error
 
 | Error                                            | Fix                                                                                                                           |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
