@@ -47,6 +47,7 @@ import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import { m } from "../i18n/messages.ts";
+import { shouldIncludeEditContextMenuItems } from "./editContextMenu.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
 import { makeQuitShortcutHandler } from "./QuitHold.ts";
 import { copyContextMenuImage } from "./ContextMenuImage.ts";
@@ -677,8 +678,6 @@ export const make = Effect.gen(function* () {
       contents.on("context-menu", (event, params) => {
         event.preventDefault();
         if (contents.isDestroyed() || ownerWindow.isDestroyed()) return;
-        // Right-clicking a guest may leave native editing roles targeting the host renderer.
-        contents.focus();
 
         const menuTemplate: Electron.MenuItemConstructorOptions[] = [];
 
@@ -749,28 +748,42 @@ export const make = Effect.gen(function* () {
           menuTemplate.push({ type: "separator" });
         }
 
-        menuTemplate.push(
-          {
-            role: "cut",
-            label: m(msg({ context: "Edit menu item" })`Cut`),
-            enabled: params.editFlags.canCut,
-          },
-          {
-            role: "copy",
-            label: m(msg({ context: "Edit menu item" })`Copy`),
-            enabled: params.editFlags.canCopy,
-          },
-          {
-            role: "paste",
-            label: m(msg({ context: "Edit menu item" })`Paste`),
-            enabled: params.editFlags.canPaste,
-          },
-          {
-            role: "selectAll",
-            label: m(msg({ context: "Edit menu item" })`Select All`),
-            enabled: params.editFlags.canSelectAll,
-          },
-        );
+        if (
+          shouldIncludeEditContextMenuItems({
+            isBrowserContents,
+            isEditable: params.isEditable,
+            editFlags: params.editFlags,
+          })
+        ) {
+          menuTemplate.push(
+            {
+              role: "cut",
+              label: m(msg({ context: "Edit menu item" })`Cut`),
+              enabled: params.editFlags.canCut,
+            },
+            {
+              role: "copy",
+              label: m(msg({ context: "Edit menu item" })`Copy`),
+              enabled: params.editFlags.canCopy,
+            },
+            {
+              role: "paste",
+              label: m(msg({ context: "Edit menu item" })`Paste`),
+              enabled: params.editFlags.canPaste,
+            },
+            {
+              role: "selectAll",
+              label: m(msg({ context: "Edit menu item" })`Select All`),
+              enabled: params.editFlags.canSelectAll,
+            },
+          );
+        }
+
+        while (menuTemplate.at(-1)?.type === "separator") menuTemplate.pop();
+        if (menuTemplate.length === 0) return;
+
+        // Right-clicking a guest may leave native editing roles targeting the host renderer.
+        contents.focus();
 
         void runPromise(
           electronMenu.popupTemplate({
