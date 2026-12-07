@@ -191,7 +191,7 @@ function formatServiceStatus(
   if (status.otherBaseDir !== undefined) {
     return [
       "Rudy service",
-      "  Status: installed for another T3 home",
+      "  Status: installed for another Rudy home",
       `  Base dir: ${status.otherBaseDir}`,
       `  Next: Pass \`${BootService.formatBootServiceBaseDirOption(status.otherBaseDir)}\` to manage it.`,
     ].join("\n");
@@ -312,7 +312,7 @@ const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe
               : status.otherBaseDir !== undefined
                 ? `The Rudy service serves ${status.otherBaseDir}, so it was not restarted. Pass \`${BootService.formatBootServiceBaseDirOption(status.otherBaseDir)}\` to restart it.`
                 : status.installed
-                  ? `A Rudy service definition was found, but its T3 home could not be determined, so it was not restarted. Check ${status.unitPath}.`
+                  ? `A Rudy service definition was found, but its Rudy home could not be determined, so it was not restarted. Check ${status.unitPath}.`
                   : "Rudy service is not installed.",
         );
       }),

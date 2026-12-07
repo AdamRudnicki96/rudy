@@ -32,7 +32,7 @@ Create a Clerk JWT template named `t3-relay` with `{ "aud": "t3-code-relay" }`. 
 
 ### Desktop OAuth redirects
 
-Enable Clerk's Native API, add `t3code-dev://app/` and `t3code://app/` to the SSO redirect allowlist, and add `t3code-dev://app` and `t3code://app` to `allowed_origins` via `PATCH https://api.clerk.com/v1/instance` (preserving existing entries).
+Enable Clerk's Native API, add `rudy-dev://app/` and `rudy://app/` to the SSO redirect allowlist, and add `rudy-dev://app` and `rudy://app` to `allowed_origins` via `PATCH https://api.clerk.com/v1/instance` (preserving existing entries).
 
 ### Android native sign-in redirects
 
@@ -43,6 +43,8 @@ In Clerk **Native applications > Allowlist for mobile SSO redirect**, allow each
 | Development | `clerk://com.t3tools.t3code.dev.callback`     |
 | Preview     | `clerk://com.t3tools.t3code.preview.callback` |
 | Production  | `clerk://com.t3tools.t3code.callback`         |
+
+The mobile app still uses the upstream `com.t3tools.t3code*` identifiers until it is detached separately; these do not affect the desktop bundle.
 
 ### Restricting sign-ups
 
@@ -65,15 +67,15 @@ The relay sends Android push notifications directly via FCM HTTP v1 (no Expo Pus
 
 ## Desktop passkeys
 
-For a signed macOS build (`com.t3tools.t3code`):
+For a signed macOS build (`com.adamrudnicki96.rudy`):
 
 1. Create an explicit macOS App ID with **Associated Domains** and a matching distribution provisioning profile.
-2. In Clerk Native API settings, add an iOS app with the same Apple Team ID and bundle ID, and verify `https://<frontend-api>/.well-known/apple-app-site-association` includes `<TEAM_ID>.com.t3tools.t3code`.
+2. In Clerk Native API settings, add an iOS app with the same Apple Team ID and bundle ID, and verify `https://<frontend-api>/.well-known/apple-app-site-association` includes `<TEAM_ID>.com.adamrudnicki96.rudy`.
 3. Configure signing per [Apple signing and notarization](./03_release.md#apple-signing-and-notarization-macos). Local signed builds use `T3CODE_APPLE_TEAM_ID`, `T3CODE_MACOS_PROVISIONING_PROFILE`, and optionally `T3CODE_CLERK_PASSKEY_RP_DOMAINS`. Bump the build version after changing Associated Domains so macOS refreshes cached Shared Web Credentials.
 
 Unsigned `dev:desktop` cannot exercise passkeys. For renderer HMR with passkeys, launch an installed signed build against `vp run dev:web`:
 
 ```sh
 VITE_DEV_SERVER_URL=http://127.0.0.1:5733 T3CODE_PORT=13773 \
-  "/Applications/Rudy (Alpha).app/Contents/MacOS/Rudy (Alpha)"
+  "/Applications/Rudy (Beta).app/Contents/MacOS/Rudy (Beta)"
 ```

@@ -30,7 +30,7 @@ It works with Claude Code, Codex, Cursor, OpenCode, Grok Build, Antigravity, Kir
 
 Rudy has no published builds yet. Build it from source with the [development runbook](./docs/operations/00_development.md#first-checkout).
 
-The command-line server is still called `t3` and keeps its data in `~/.t3`, so it shares the same internals as upstream T3 Code.
+The command-line server is still called `t3`, but it keeps its data in `~/.rudy`. The desktop app uses its own bundle id (`com.adamrudnicki96.rudy`), URL schemes (`rudy://`, `rudy-dev://`), and Electron profile, so it can run beside an installed T3 Code. Existing T3 Code data is not imported.
 
 ### Sign in to an agent
 
