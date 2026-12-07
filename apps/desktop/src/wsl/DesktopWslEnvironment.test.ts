@@ -13,6 +13,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { afterAll, expect } from "vite-plus/test";
 import * as NodeChildProcess from "node:child_process";
 
+import { APP_IDENTITY } from "@t3tools/shared/appIdentity";
 import { ManagedPolicyFileError } from "@t3tools/shared/managedPolicyFile";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -149,9 +150,9 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
       archivePath,
       archiveSha,
       runtimeId,
-      runtimeParent: `${work}/home/.t3/wsl-runtime`,
-      runtimeRoot: `${work}/home/.t3/wsl-runtime/${runtimeId}`,
-      serverEntry: `${work}/home/.t3/wsl-runtime/${runtimeId}/t3`,
+      runtimeParent: `${work}/home/${APP_IDENTITY.homeDirectoryName}/wsl-runtime`,
+      runtimeRoot: `${work}/home/${APP_IDENTITY.homeDirectoryName}/wsl-runtime/${runtimeId}`,
+      serverEntry: `${work}/home/${APP_IDENTITY.homeDirectoryName}/wsl-runtime/${runtimeId}/t3`,
       installScript,
       install: (archive?: string, sha?: string, t3Home?: string | null) =>
         runShell(installScript(archive, sha, t3Home)),
@@ -206,7 +207,9 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
     const install = fixture.install(undefined, undefined, t3Home);
     expect(install.status, install.stderr).toBe(0);
     expect(parseWslRuntimeRoot(install.stdout)).toBe(`${t3Home}/wsl-runtime/${fixture.runtimeId}`);
-    expect(runShell(`test ! -e ${sh(`${fixture.work}/home/.t3`)}`).status).toBe(0);
+    expect(
+      runShell(`test ! -e ${sh(`${fixture.work}/home/${APP_IDENTITY.homeDirectoryName}`)}`).status,
+    ).toBe(0);
 
     const probe = runShell(
       [
@@ -505,7 +508,7 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
         "set -eu",
         "work=$(mktemp -d)",
         'home="$work/home"',
-        'runtime_parent="$home/.t3/wsl-runtime"',
+        `runtime_parent="$home/${APP_IDENTITY.homeDirectoryName}/wsl-runtime"`,
         'mkdir -p "$runtime_parent"',
         'make_ready() { mkdir -p "$runtime_parent/$1"; printf ready > "$runtime_parent/$1/.t3code-wsl-runtime-ready"; }',
         "make_ready sha256-current",
