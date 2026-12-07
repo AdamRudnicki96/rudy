@@ -6,7 +6,7 @@
     {
       "layers": [
         {
-          "glass": true,
+          "glass": false,
           "image-name": "text.svg",
           "name": "Text",
           "position": {
@@ -34,7 +34,7 @@
           }
         },
         {
-          "glass": true,
+          "glass": false,
           "hidden": false,
           "image-name": "background.svg",
           "name": "Background",
@@ -49,7 +49,7 @@
         "opacity": 0.6
       },
       "translucency": {
-        "enabled": true,
+        "enabled": false,
         "value": 0.2
       }
     },
@@ -60,7 +60,7 @@
         "opacity": 0.6
       },
       "translucency": {
-        "enabled": true,
+        "enabled": false,
         "value": 0.2
       }
     },
@@ -71,7 +71,7 @@
         "opacity": 0.6
       },
       "translucency": {
-        "enabled": true,
+        "enabled": false,
         "value": 0.2
       }
     },
@@ -82,7 +82,7 @@
         "opacity": 0.6
       },
       "translucency": {
-        "enabled": true,
+        "enabled": false,
         "value": 0.2
       }
     }
