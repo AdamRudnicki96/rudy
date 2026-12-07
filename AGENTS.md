@@ -43,7 +43,7 @@ Of note: Most Rudy contributions will come from Rudy itself, often controlled re
 ## Terminology
 
 - **you** = the agent reading this file. **we / us / maintainers** = the people building Rudy (upstream T3 Code is built by Theo, Julius, and team). **user** = person driving coding agents in Rudy. **agent** = coding agent running inside Rudy.
-- **Brand.** The product is **Rudy**, tagline **Ginger Dev**. Write "Rudy" (and "Rudy Connect") in new copy, never "T3 Code". Internal identifiers (`@t3tools/*`, the `t3` CLI, `~/.t3`, `T3CODE_*`, bundle IDs) intentionally keep upstream names.
+- **Brand.** The product is **Rudy**, tagline **Ginger Dev**. Write "Rudy" (and "Rudy Connect") in new copy, never "T3 Code". Package and CLI identifiers (`@t3tools/*`, the `t3` CLI, `T3CODE_*`) intentionally keep upstream names. The desktop app's own identity (bundle id, URL schemes, Electron profiles, `~/.rudy`) comes from `APP_IDENTITY` in `packages/shared/src/appIdentity.ts`, so Rudy can run beside T3 Code.
 - Domain terms (environment, project, thread, turn, provider, checkpoint, etc.): [00_glossary.md](docs/internals/00_glossary.md).
 
 ## The three ways to hurt yourself
