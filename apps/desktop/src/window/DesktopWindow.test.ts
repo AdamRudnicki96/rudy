@@ -1683,6 +1683,47 @@ describe("DesktopWindow", () => {
     }),
   );
 
+  it.effect("does not open an edit menu when a right-click has nothing to edit or copy", () =>
+    Effect.gen(function* () {
+      const fakeWindow = makeFakeBrowserWindow();
+      const createCount = yield* Ref.make(0);
+      const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+      const popups = yield* Ref.make(0);
+      const layer = layerTest({
+        window: fakeWindow.window,
+        createCount,
+        mainWindow,
+        onPopupTemplate: () => Ref.update(popups, (count) => count + 1).pipe(Effect.asVoid),
+      });
+
+      yield* Effect.gen(function* () {
+        const desktopWindow = yield* DesktopWindow.DesktopWindow;
+        yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3773"));
+
+        const contextMenu = fakeWindow.webContentsListeners.get("context-menu");
+        if (!contextMenu) {
+          return yield* Effect.die("context-menu listener was not registered");
+        }
+        const preventDefault = vi.fn();
+        contextMenu(
+          { preventDefault },
+          {
+            linkURL: "",
+            misspelledWord: "",
+            dictionarySuggestions: [],
+            mediaType: "none",
+            isEditable: false,
+            editFlags: { canCut: false, canCopy: false, canPaste: false, canSelectAll: true },
+          },
+        );
+
+        assert.equal(preventDefault.mock.calls.length, 1);
+        assert.equal(yield* Ref.get(popups), 0);
+        assert.equal(vi.mocked(fakeWindow.window.webContents.focus).mock.calls.length, 0);
+      }).pipe(Effect.provide(layer));
+    }),
+  );
+
   it.effect("opens the edit context menu as a keyboard menu when the keyboard opened it", () =>
     Effect.gen(function* () {
       const fakeWindow = makeFakeBrowserWindow();
