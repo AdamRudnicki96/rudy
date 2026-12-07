@@ -66,6 +66,7 @@ function shouldSuppressChromeContextMenu(event: MouseEvent): boolean {
 // Image and row menus skip themselves when defaultPrevented is already set,
 // so this listener runs on the bubble after those handlers.
 export function installChromeContextMenuGuard(targetDocument: Document = document): () => void {
+  if (typeof targetDocument.addEventListener !== "function") return () => {};
   const onContextMenu = (event: MouseEvent) => {
     if (shouldSuppressChromeContextMenu(event)) event.preventDefault();
   };
