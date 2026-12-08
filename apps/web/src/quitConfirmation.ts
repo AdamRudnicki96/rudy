@@ -86,13 +86,18 @@ export function readQuitConfirmationState(): QuitConfirmationState {
 export function subscribeQuitConfirmationHost(listener: () => void): () => void {
   hostListeners.add(listener);
   return () => {
-    if (!hostListeners.delete(listener) || hostListeners.size > 0) {
+    if (!hostListeners.delete(listener)) {
       return;
     }
-    if (state.status === "confirming") {
+    // A remount, such as the root swapping between the welcome page and the app, subscribes the
+    // new host in the same commit; only a host that stays gone gives up the open question.
+    queueMicrotask(() => {
+      if (hostListeners.size > 0 || state.status !== "confirming") {
+        return;
+      }
       respond(state.requestId, "cancel");
       publish(idleState);
-    }
+    });
   };
 }
 
