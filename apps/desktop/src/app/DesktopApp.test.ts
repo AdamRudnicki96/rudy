@@ -33,6 +33,7 @@ import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopLifecycle from "./DesktopLifecycle.ts";
 import * as DesktopLinuxUrlHandler from "./DesktopLinuxUrlHandler.ts";
 import * as DesktopPreReadyPlatform from "./DesktopPreReadyPlatform.ts";
+import * as DesktopQuitConfirmation from "./DesktopQuitConfirmation.ts";
 import * as DesktopShutdown from "./DesktopShutdown.ts";
 import * as DesktopState from "./DesktopState.ts";
 import * as DesktopBackendPool from "../backend/DesktopBackendPool.ts";
@@ -134,6 +135,10 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
         Effect.provideService(DesktopLifecycle.DesktopLifecycle, {
           register: Effect.void,
           relaunch: () => Effect.void,
+        }),
+        Effect.provideService(DesktopQuitConfirmation.DesktopQuitConfirmation, {
+          confirm: Effect.succeed<DesktopQuitConfirmation.QuitConfirmationOutcome>("quit"),
+          respond: () => Effect.void,
         }),
         Effect.provideService(DesktopClerk.DesktopClerk, {
           configure: Effect.void,

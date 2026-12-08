@@ -8117,8 +8117,23 @@
       "v": "v"
     }
   ],
-  "cdf3e0b86fa4f6c9": ["Przytrzymaj ", ["shortcut"], " albo naciśnij dwukrotnie, aby wyjść"],
-  "d71dae2d1974f886": ["Naciśnij ", ["shortcut"], " ponownie, aby wyjść"],
+  "35d93627150eddae": "Wszyscy agenci skończyli",
+  "634e1d3096c25de2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agent nadal pracuje"],
+        "few": [["count"], " agentów nadal pracuje"],
+        "many": [["count"], " agentów nadal pracuje"],
+        "other": [["count"], " agenta nadal pracuje"]
+      }
+    ]
+  ],
+  "919f1e13b4f4e6c7": "Na tym komputerze nic już nie działa.",
+  "16a7192a56edd0b2": "Zamknięcie Rudy je przerwie. Agenci na innych maszynach działają dalej. Otwórz jednego, aby sprawdzić.",
+  "0eda0be3d24af58c": "Zakończ",
+  "7380de34f9c21b1f": "Zakończ mimo to",
   "95edd468c7119d8f": "Nie udało się ponownie otworzyć widoku",
   "158a785cabe10dda": "Panel obszaru roboczego",
   "aefc4e0c77048aa6": "Przeglądarka podglądu jest dostępna tylko w aplikacji desktopowej Rudy.",
@@ -19837,9 +19852,6 @@
   "c9c17730fd1e34cc": "24-godzinny",
   "b20f155f055c7bce": "Pionowo",
   "81d62ef87a847a55": "Poziomo",
-  "f636a06002e8be68": "Bezpośrednio",
-  "3f661cf6f276edfa": "Przytrzymanie",
-  "555bc7814e684f24": "Podwójne naciśnięcie",
   "99143ca58211f28b": "Ukryj udane",
   "729aee320c60dae6": "Ukryj wszystkie",
   "4163cfa6a394f351": "Zen",
@@ -19921,7 +19933,7 @@
   "266a7726c03920f2": "Potwierdzenie archiwizacji",
   "ce96b983f10b7034": "Potwierdzenie zamknięcia terminala",
   "e339939e626a458a": "Potwierdzenie usunięcia",
-  "37332cedde655a07": "Skrót wyjścia",
+  "9f4dff89c01f72aa": "Potwierdzenie zamknięcia",
   "80689a0dc7d82e6c": "Instrukcje tytułów wątków",
   "3536e53c8aeccfaa": "Przywrócić ustawienia domyślne?",
   "921adb918d97c345": ["To zresetuje: ", ["settings"], "."],
@@ -19941,8 +19953,8 @@
   "70b4bb9938ab89c9": "Potwierdzaj usuwanie wątków",
   "86dc9a1220ae0f5a": "Zresetuj potwierdzenie zamknięcia terminala do domyślnego",
   "b9f28d29b2d048d5": "Potwierdzaj zamykanie terminali",
-  "d270fb0473096c24": "Zresetuj zachowanie skrótu wyjścia do domyślnego",
-  "3d5b9f9cfd475dd8": "Zachowanie skrótu wyjścia",
+  "1829291c84bce779": "Przywróć domyślne potwierdzenie zamknięcia",
+  "87ab30a3ca6b22a7": "Potwierdzaj zamknięcie, gdy agenci pracują",
   "5800d26cbadde60a": "Wyświetlanie",
   "62510e88066336b3": "Zresetuj język do domyślnego",
   "3f671ca6449aa067": "Zresetuj format czasu do domyślnego",
@@ -20070,7 +20082,7 @@
   "41210f99adeeba78": "Wymagaj drugiego kliknięcia akcji archiwizacji w wierszu, zanim wątek zostanie zarchiwizowany.",
   "84f3d2cefc8d2a74": "Pytaj przed usunięciem wątku i jego historii czatu.",
   "ca169211b232a6c4": "Pytaj przed zamknięciem terminali i zatrzymaniem ich działających procesów.",
-  "3fc130f1e8170073": "Tryb przytrzymania także wyłącza przy dwóch szybkich naciśnięciach.",
+  "ed83a709b3f64049": "Pytaj przed zamknięciem, gdy agenci na tym komputerze nadal pracują.",
   "72c7fda6ae301e6d": "Domyślne ustawienie systemowe podąża za językiem przeglądarki lub systemu.",
   "b9ebecdb8db71466": "Domyślne ustawienie systemowe podąża za preferencją zegara przeglądarki lub systemu.",
   "62f8a7774dc1ffb7": "Kolejkuj",
@@ -22015,7 +22027,7 @@
   "346ee1f3b271675a": "pytaj przed wątkiem przypięta sekcja",
   "0c4d2d7a98d21e38": "pytaj przed wątkiem drugie kliknięcie akcja w wierszu",
   "897996e9c77ad677": "pytaj przed wątkiem historia czatu",
-  "d5a157cc8a5c372f": "potwierdzenie aplikacja desktopowa wyjście bezpośrednie przytrzymaj podwójne kliknięcie naciśnij dwukrotnie",
+  "f6c4bfd314e77c33": "pytaj przed zamknięciem zakończ aplikacja desktopowa działający agenci praca",
   "2446344cc0192553": "generowane tytuły wątków kontrola wersji treść domyślny dostawca",
   "d503b7b5c884e329": "generowane tytuły wątków prompt własny styl nazewnictwo zmień nazwę wygeneruj ponownie",
   "4a586e2689f2d497": "o programie sprawdź aktualizacje pobierz zainstaluj uaktualnij wydanie",

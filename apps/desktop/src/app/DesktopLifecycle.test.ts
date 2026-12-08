@@ -15,6 +15,7 @@ import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopLifecycle from "./DesktopLifecycle.ts";
+import * as DesktopQuitConfirmation from "./DesktopQuitConfirmation.ts";
 import * as DesktopShutdown from "./DesktopShutdown.ts";
 import * as DesktopState from "./DesktopState.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
@@ -84,6 +85,15 @@ function layerElectronWindow(destroyAll: Effect.Effect<void> = Effect.void) {
   });
 }
 
+function layerQuitConfirmation(
+  confirm: Effect.Effect<DesktopQuitConfirmation.QuitConfirmationOutcome> = Effect.succeed("quit"),
+) {
+  return Layer.succeed(DesktopQuitConfirmation.DesktopQuitConfirmation, {
+    confirm,
+    respond: () => Effect.void,
+  });
+}
+
 function layerDesktopWindow(
   input: {
     readonly activate?: Effect.Effect<void>;
@@ -135,6 +145,7 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(layerEnvironment),
         Layer.provideMerge(DesktopShutdown.layer),
         Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(layerQuitConfirmation()),
       );
 
       return Effect.scoped(
@@ -207,6 +218,7 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(layerEnvironment),
         Layer.provideMerge(layerDesktopShutdown),
         Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(layerQuitConfirmation()),
       );
 
       yield* Effect.scoped(
@@ -224,6 +236,60 @@ describe("DesktopLifecycle", () => {
 
           assert.deepEqual(eventsBeforeCleanup, ["flush", "destroy", "request"]);
           assert.deepEqual(events, ["flush", "destroy", "request", "quit"]);
+        }),
+      ).pipe(Effect.provide(layer));
+    }),
+  );
+
+  it.effect("asks the window once while its quit dialog is open", () =>
+    Effect.gen(function* () {
+      const appListeners = new Map<string, (...args: readonly unknown[]) => void>();
+      const asked = yield* Deferred.make<void>();
+      const answer = yield* Deferred.make<DesktopQuitConfirmation.QuitConfirmationOutcome>();
+      let asks = 0;
+      const confirm = Effect.gen(function* () {
+        asks += 1;
+        yield* Deferred.succeed(asked, undefined);
+        return yield* Deferred.await(answer);
+      });
+      const layerEnvironment = Layer.succeed(DesktopEnvironment.DesktopEnvironment, {
+        platform: "darwin",
+        isDevelopment: false,
+      } as DesktopEnvironment.DesktopEnvironment["Service"]);
+      const layer = DesktopLifecycle.layer.pipe(
+        Layer.provideMerge(layerElectronApp(appListeners)),
+        Layer.provideMerge(layerElectronTheme),
+        Layer.provideMerge(layerElectronWindow()),
+        Layer.provideMerge(layerDesktopWindow()),
+        Layer.provideMerge(layerEnvironment),
+        Layer.provideMerge(DesktopShutdown.layer),
+        Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(layerQuitConfirmation(confirm)),
+      );
+
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
+          const state = yield* DesktopState.DesktopState;
+          yield* lifecycle.register;
+
+          let prevented = 0;
+          const event = {
+            preventDefault: () => {
+              prevented += 1;
+            },
+          } as Electron.Event;
+          appListeners.get("before-quit")?.(event);
+          yield* Deferred.await(asked);
+          appListeners.get("before-quit")?.(event);
+
+          assert.equal(
+            asks,
+            1,
+            "a repeated quit while the window asks must not answer for the user",
+          );
+          assert.equal(prevented, 2);
+          assert.isFalse(yield* Ref.get(state.quitting));
         }),
       ).pipe(Effect.provide(layer));
     }),
@@ -251,6 +317,7 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(layerEnvironment),
         Layer.provideMerge(DesktopShutdown.layer),
         Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(layerQuitConfirmation()),
       );
 
       const options = yield* Effect.gen(function* () {
@@ -294,6 +361,7 @@ describe("DesktopLifecycle", () => {
         // Nothing marks this shutdown complete, so it stays pending.
         Layer.provideMerge(DesktopShutdown.layer),
         Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(layerQuitConfirmation()),
       );
 
       yield* Effect.scoped(
@@ -346,6 +414,7 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(layerEnvironment),
         Layer.provideMerge(DesktopShutdown.layer),
         Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(layerQuitConfirmation()),
       );
 
       yield* Effect.scoped(

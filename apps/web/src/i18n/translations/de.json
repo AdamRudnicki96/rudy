@@ -7436,8 +7436,21 @@
       "v": "v"
     }
   ],
-  "cdf3e0b86fa4f6c9": ["Halte ", ["shortcut"], " gedrückt oder drücke zweimal zum Beenden"],
-  "d71dae2d1974f886": ["Drücke ", ["shortcut"], " erneut zum Beenden"],
+  "35d93627150eddae": "Alle Agenten sind fertig",
+  "634e1d3096c25de2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Agent arbeitet noch"],
+        "other": [["count"], " Agenten arbeiten noch"]
+      }
+    ]
+  ],
+  "919f1e13b4f4e6c7": "Auf diesem Computer läuft nichts mehr.",
+  "16a7192a56edd0b2": "Wenn du Rudy beendest, werden sie unterbrochen. Agenten auf anderen Rechnern laufen weiter. Öffne einen, um nachzusehen.",
+  "0eda0be3d24af58c": "Beenden",
+  "7380de34f9c21b1f": "Trotzdem beenden",
   "95edd468c7119d8f": "Ansicht konnte nicht wieder geöffnet werden",
   "158a785cabe10dda": "Arbeitsbereichspanel",
   "aefc4e0c77048aa6": "Browservorschauen sind nur in der T3-Code-Desktop-App verfügbar.",
@@ -18488,9 +18501,6 @@
   "c9c17730fd1e34cc": "24-Stunden-Format",
   "b20f155f055c7bce": "Untereinander",
   "81d62ef87a847a55": "Nebeneinander",
-  "f636a06002e8be68": "Direkt",
-  "3f661cf6f276edfa": "Gedrückt halten",
-  "555bc7814e684f24": "Doppelt drücken",
   "99143ca58211f28b": "Erfolgreiche ausblenden",
   "729aee320c60dae6": "Alle ausblenden",
   "4163cfa6a394f351": "Zen",
@@ -18570,7 +18580,7 @@
   "266a7726c03920f2": "Archivieren bestätigen",
   "ce96b983f10b7034": "Bestätigung beim Schließen von Terminals",
   "e339939e626a458a": "Löschen bestätigen",
-  "37332cedde655a07": "Tastenkürzel zum Beenden",
+  "9f4dff89c01f72aa": "Beenden bestätigen",
   "80689a0dc7d82e6c": "Anweisungen für Thread-Titel",
   "3536e53c8aeccfaa": "Standardeinstellungen wiederherstellen?",
   "921adb918d97c345": ["Dadurch wird zurückgesetzt: ", ["settings"], "."],
@@ -18590,8 +18600,8 @@
   "70b4bb9938ab89c9": "Löschen von Threads bestätigen",
   "86dc9a1220ae0f5a": "Bestätigung beim Schließen von Terminals auf Standard zurücksetzen",
   "b9f28d29b2d048d5": "Schließen von Terminals bestätigen",
-  "d270fb0473096c24": "Beenden per Tastenkürzel auf Standard zurücksetzen",
-  "3d5b9f9cfd475dd8": "Beenden per Tastenkürzel",
+  "1829291c84bce779": "Beenden-Bestätigung auf Standard zurücksetzen",
+  "87ab30a3ca6b22a7": "Beenden bestätigen, während Agenten arbeiten",
   "5800d26cbadde60a": "Anzeige",
   "62510e88066336b3": "Sprache auf Standard zurücksetzen",
   "3f671ca6449aa067": "Uhrzeitformat auf Standard zurücksetzen",
@@ -18719,7 +18729,7 @@
   "41210f99adeeba78": "Einen zweiten Klick auf die Archivieren-Aktion verlangen, bevor ein Thread archiviert wird.",
   "84f3d2cefc8d2a74": "Vor dem Löschen eines Threads samt Chatverlauf nachfragen.",
   "ca169211b232a6c4": "Nachfragen, bevor Terminals geschlossen und ihre laufenden Prozesse gestoppt werden.",
-  "3fc130f1e8170073": "Bei „Gedrückt halten“ beendet auch zweimaliges schnelles Drücken die App.",
+  "ed83a709b3f64049": "Vor dem Beenden fragen, solange Agenten auf diesem Computer noch arbeiten.",
   "72c7fda6ae301e6d": "Systemstandard folgt der Sprache deines Browsers oder Betriebssystems.",
   "b9ebecdb8db71466": "Systemstandard folgt dem Uhrzeitformat deines Browsers oder Betriebssystems.",
   "62f8a7774dc1ffb7": "Einreihen",
@@ -20618,7 +20628,7 @@
   "346ee1f3b271675a": "vorher fragen thread angeheftet bereich",
   "0c4d2d7a98d21e38": "vorher fragen thread zweiter klick inline aktion",
   "897996e9c77ad677": "vorher fragen thread chatverlauf",
-  "d5a157cc8a5c372f": "bestätigung desktop app beenden direkt halten doppelklick zweimal drücken",
+  "f6c4bfd314e77c33": "vor dem beenden fragen schließen desktop app laufende agenten arbeiten",
   "2446344cc0192553": "generierte thread-titel versionskontrolle inhalt standard anbieter",
   "d503b7b5c884e329": "generierte thread-titel prompt benutzerdefiniert stil benennung umbenennen neu generieren",
   "4a586e2689f2d497": "info nach updates suchen herunterladen installieren upgrade version",

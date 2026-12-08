@@ -15,6 +15,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import { stopChildProcessesBeforeExit, stopZygotesBeforeExit } from "./DesktopExitChildren.ts";
 import { makeComponentLogger } from "./DesktopObservability.ts";
+import * as DesktopQuitConfirmation from "./DesktopQuitConfirmation.ts";
 import * as DesktopShutdown from "./DesktopShutdown.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronProtocol from "../electron/ElectronProtocol.ts";
@@ -45,10 +46,11 @@ export type DesktopLifecycleRuntimeServices =
 
 type DesktopLifecycleRegistrationServices =
   | DesktopLifecycleRuntimeServices
+  | DesktopQuitConfirmation.DesktopQuitConfirmation
   | ElectronWindow.ElectronWindow;
 
 /**
- * @effect-expect-leaking DesktopEnvironment | DesktopShutdown | DesktopState | DesktopWindow | ElectronApp | ElectronTheme | ElectronWindow
+ * @effect-expect-leaking DesktopEnvironment | DesktopQuitConfirmation | DesktopShutdown | DesktopState | DesktopWindow | ElectronApp | ElectronTheme | ElectronWindow
  */
 export class DesktopLifecycle extends Context.Service<
   DesktopLifecycle,
@@ -105,7 +107,7 @@ const requestDesktopShutdownAndWait = Effect.fn("desktop.lifecycle.requestShutdo
 );
 
 interface QuitState {
-  phase: "running" | "waiting" | "allowed";
+  phase: "running" | "confirming" | "waiting" | "allowed";
   waitingSinceNanos: bigint;
 }
 
@@ -113,6 +115,8 @@ interface QuitState {
 // so a double Cmd-Q at the start of a normal quit cannot cut the backend stop
 // short and orphan it.
 const SHUTDOWN_STALL_THRESHOLD = Duration.seconds(10);
+
+const QUIT_OUTCOME: DesktopQuitConfirmation.QuitConfirmationOutcome = "quit";
 
 const startWaitingForShutdown = Effect.fn("desktop.lifecycle.startWaitingForShutdown")(function* (
   quit: QuitState,
@@ -163,6 +167,42 @@ function handleBeforeQuit(
     void runEffect(exitIfShutdownStalled(quit, "before-quit"));
     return;
   }
+  // The window is already asking; a repeated Cmd-Q must not answer for the user.
+  if (quit.phase === "confirming") return;
+  quit.phase = "confirming";
+  void runEffect(
+    Effect.gen(function* () {
+      const state = yield* DesktopState.DesktopState;
+      // Startup failures and other app-initiated quits mark quitting first and never ask.
+      if (yield* Ref.get(state.quitting)) return QUIT_OUTCOME;
+      const confirmation = yield* DesktopQuitConfirmation.DesktopQuitConfirmation;
+      return yield* confirmation.confirm;
+    }).pipe(Effect.withSpan("desktop.lifecycle.confirmQuit")),
+  ).then(
+    (outcome) => {
+      // A signal or updater may have taken over the quit while the window was asking.
+      if (quit.phase !== "confirming") return;
+      quit.phase = "running";
+      if (outcome === "cancel") {
+        void runEffect(logLifecycleInfo("quit cancelled from the window"));
+        return;
+      }
+      shutDownAndQuit(runEffect, quit);
+    },
+    () => {
+      if (quit.phase !== "confirming") return;
+      quit.phase = "running";
+      shutDownAndQuit(runEffect, quit);
+    },
+  );
+}
+
+function shutDownAndQuit(
+  runEffect: <A, E>(
+    effect: Effect.Effect<A, E, DesktopLifecycleRegistrationServices>,
+  ) => Promise<A>,
+  quit: QuitState,
+): void {
   void runEffect(
     Effect.gen(function* () {
       const state = yield* DesktopState.DesktopState;

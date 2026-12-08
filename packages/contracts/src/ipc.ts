@@ -13,7 +13,7 @@ import type {
 import { AuthAccessTokenResult, AuthSessionState } from "./auth.ts";
 import { AdvertisedEndpoint } from "./remoteAccess.ts";
 import { ExecutionEnvironmentDescriptor } from "./environment.ts";
-import { type ClientSettings, type QuitConfirmationMode, SnapShotShortcut } from "./settings.ts";
+import { type ClientSettings, SnapShotShortcut } from "./settings.ts";
 import type { EditorId } from "./editor.ts";
 import { KeybindingShortcut, type PreviewForwardedShortcut } from "./keybindings.ts";
 
@@ -37,9 +37,18 @@ export interface ContextMenuItem<T extends string = string> {
   children?: readonly ContextMenuItem<T>[];
 }
 
-export type QuitShortcutHintEvent =
-  | { readonly state: "down"; readonly mode: Exclude<QuitConfirmationMode, "direct"> }
-  | { readonly state: "up" };
+const DesktopQuitRequestId = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(64));
+
+/** The desktop app asks its window whether quitting would stop local work. */
+export const DesktopQuitRequest = Schema.Struct({ requestId: DesktopQuitRequestId });
+export type DesktopQuitRequest = typeof DesktopQuitRequest.Type;
+
+/** "prompting" means the window is asking the user; "quit" or "cancel" follows. */
+export const DesktopQuitResponse = Schema.Struct({
+  requestId: DesktopQuitRequestId,
+  decision: Schema.Literals(["quit", "prompting", "cancel"]),
+});
+export type DesktopQuitResponse = typeof DesktopQuitResponse.Type;
 
 export interface ContextMenuItemSchemaType {
   readonly id: string;
@@ -1229,7 +1238,10 @@ export interface DesktopBridge {
   pasteAsText: () => Promise<void>;
   onMenuAction: (listener: (action: string) => void) => () => void;
   onSnapShotEvent: (listener: (event: DesktopSnapShotEvent) => void) => () => void;
-  onQuitShortcut: (listener: (event: QuitShortcutHintEvent) => void) => () => void;
+  quitConfirmation: {
+    onRequest: (listener: (request: DesktopQuitRequest) => void) => () => void;
+    respond: (response: DesktopQuitResponse) => Promise<void>;
+  };
   getWindowFullscreenState: () => boolean;
   onWindowFullscreenStateChange: (listener: (fullscreen: boolean) => void) => () => void;
   getWindowZoomFactor: () => number;

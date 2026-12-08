@@ -333,14 +333,19 @@ describe("ClientSettings notifications", () => {
 });
 
 describe("ClientSettings quit confirmation", () => {
-  it.each([
-    [true, "hold"],
-    [false, "direct"],
-  ] as const)("migrates the legacy %s value to %s", (legacyValue, mode) => {
-    const settings = decodeClientSettings({ confirmQuit: legacyValue });
+  it("asks before quitting by default", () => {
+    expect(decodeClientSettings({}).confirmQuit).toBe(true);
+  });
 
-    expect(settings.confirmQuit).toBe(mode);
-    expect(encodeClientSettings(settings).confirmQuit).toBe(mode);
+  it.each([
+    ["hold", true],
+    ["double-click", true],
+    ["direct", false],
+  ] as const)("migrates the legacy %s shortcut mode to %s", (legacyMode, confirmQuit) => {
+    const settings = decodeClientSettings({ confirmQuit: legacyMode });
+
+    expect(settings.confirmQuit).toBe(confirmQuit);
+    expect(encodeClientSettings(settings).confirmQuit).toBe(confirmQuit);
   });
 });
 
