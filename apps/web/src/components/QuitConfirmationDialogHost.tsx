@@ -12,6 +12,7 @@ import {
   subscribeQuitConfirmationHost,
 } from "../quitConfirmation";
 import { useProject } from "../state/entities";
+import { ProjectFavicon } from "./ProjectFavicon";
 import { ThreadRowLeadingStatus } from "./ThreadStatusIndicators";
 import {
   AlertDialog,
@@ -86,11 +87,9 @@ function QuitConfirmationContent({
       </AlertDialogHeader>
       {count > 0 ? (
         <ScrollArea scrollFade className="max-h-64">
-          <ul className="flex flex-col gap-0.5 px-4 pb-2">
-            {threads.map((thread) => (
-              <li key={`${thread.environmentId}:${thread.id}`}>
-                <WorkingThreadRow thread={thread} />
-              </li>
+          <ul className="flex flex-col px-4 pb-2">
+            {groupByProject(threads).map((group) => (
+              <WorkingProjectGroup key={group.key} threads={group.threads} />
             ))}
           </ul>
         </ScrollArea>
@@ -110,29 +109,78 @@ function QuitConfirmationContent({
   );
 }
 
-function WorkingThreadRow({ thread }: { readonly thread: EnvironmentThreadShell }) {
-  const navigate = useNavigate();
-  const project = useProject(scopeProjectRef(thread.environmentId, thread.projectId));
+interface WorkingProjectThreads {
+  readonly key: string;
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+}
+
+function groupByProject(
+  threads: ReadonlyArray<EnvironmentThreadShell>,
+): ReadonlyArray<WorkingProjectThreads> {
+  const groups = new Map<string, Array<EnvironmentThreadShell>>();
+  for (const thread of threads) {
+    const key = `${thread.environmentId}:${thread.projectId}`;
+    const group = groups.get(key);
+    if (group === undefined) {
+      groups.set(key, [thread]);
+    } else {
+      group.push(thread);
+    }
+  }
+  return [...groups].map(([key, groupThreads]) => ({ key, threads: groupThreads }));
+}
+
+/** Mirrors the sidebar's project folder: the project's icon and name, its threads beneath. */
+function WorkingProjectGroup({
+  threads,
+}: {
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+}) {
+  const first = threads[0];
+  const project = useProject(
+    first === undefined ? null : scopeProjectRef(first.environmentId, first.projectId),
+  );
 
   return (
-    <button
-      type="button"
-      className="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
-      onClick={() => {
-        answerQuitConfirmation("cancel");
-        void navigate({
-          to: "/$environmentId/$threadId",
-          params: { environmentId: thread.environmentId, threadId: thread.id },
-        });
-      }}
-    >
-      <ThreadRowLeadingStatus thread={thread} />
-      <span className="min-w-0 flex-1 truncate">{thread.title}</span>
+    <li className="mt-2 list-none first:mt-0">
       {project ? (
-        <span className="max-w-40 shrink-0 truncate text-muted-foreground text-xs">
-          {project.title}
-        </span>
+        <div className="flex h-8 items-center gap-2.5 px-2.5">
+          <ProjectFavicon project={project} className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground/90">
+            {project.title}
+          </span>
+        </div>
       ) : null}
-    </button>
+      <ul>
+        {threads.map((thread) => (
+          <WorkingThreadRow key={thread.id} thread={thread} />
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+function WorkingThreadRow({ thread }: { readonly thread: EnvironmentThreadShell }) {
+  const navigate = useNavigate();
+
+  return (
+    <li className="list-none">
+      <button
+        type="button"
+        className="flex h-9 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-md ps-9 pe-2.5 text-left outline-none select-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        onClick={() => {
+          answerQuitConfirmation("cancel");
+          void navigate({
+            to: "/$environmentId/$threadId",
+            params: { environmentId: thread.environmentId, threadId: thread.id },
+          });
+        }}
+      >
+        <span className="min-w-0 flex-1 truncate text-sm">{thread.title}</span>
+        <span className="ml-auto flex shrink-0 items-center">
+          <ThreadRowLeadingStatus thread={thread} />
+        </span>
+      </button>
+    </li>
   );
 }
