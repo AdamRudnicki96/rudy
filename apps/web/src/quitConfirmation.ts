@@ -11,7 +11,7 @@ import type {
 import { Atom, type AtomRegistry } from "effect/reactivity";
 
 import { environmentCatalog } from "./connection/catalog";
-import { isDesktopLocalConnectionTarget } from "./connection/desktopLocal";
+import { runsOnThisDesktop } from "./connection/desktopLocal";
 import { getClientSettings } from "./hooks/useSettings";
 import { environmentThreadShells } from "./state/threads";
 
@@ -40,7 +40,7 @@ export const localWorkingThreadsAtom = Atom.make((get): ReadonlyArray<Environmen
   const delegatedUnderParent = get(environmentThreadShells.delegatedUnderParentAtom);
   const working: Array<EnvironmentThreadShell> = [];
   for (const [environmentId, entry] of catalog.entries) {
-    if (!entry.enabled || !isDesktopLocalConnectionTarget(entry.target)) {
+    if (!entry.enabled || !runsOnThisDesktop(entry.target)) {
       continue;
     }
     for (const thread of get(environmentThreadShells.environmentThreadsAtom(environmentId))) {
