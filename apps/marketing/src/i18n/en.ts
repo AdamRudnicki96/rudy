@@ -5,8 +5,9 @@ export const en = {
     defaultTitle: "Rudy",
     defaultDescription: "Rudy. The open-source control plane for coding agents.",
     socialImageAlt:
-      "Rudy: the open-source control plane for coding agents, with Claude Code, Codex, OpenCode, Grok Build and Antigravity.",
+      "Rudy: the open-source control plane for coding agents, with Claude Code, Codex, OpenCode, Grok Build, Muse Code and Antigravity.",
     homeLabel: "Rudy home",
+    docs: "Docs",
     download: "Download",
     starsLabel: "Star Rudy on GitHub, {stars} stars",
     githubStars: "{stars} GitHub stars",
@@ -23,7 +24,7 @@ export const en = {
     description: "Rudy. The open-source control plane for coding agents.",
     heroTitle: ["The open-source", "control plane", "for coding agents."],
     heroSub:
-      "Orchestrate Claude Code, Codex, Antigravity, OpenCode, Grok Build from one surface. Bring your own subscription. Fork the whole thing.",
+      "Orchestrate Claude Code, Codex, Antigravity, OpenCode, Grok Build, and Muse Code from one surface. Bring your own subscription. Fork the whole thing.",
     downloadForMac: "Download for macOS",
     downloadForWindows: "Download for Windows",
     downloadForLinux: "Download for Linux",
@@ -38,7 +39,7 @@ export const en = {
     readPost: "Read {handle}'s post on X",
     harnessTitle: "Bring your own sub",
     harnessBody:
-      "Rudy doesn't resell tokens. Plug in Claude Code, Codex, Antigravity, OpenCode, or Grok Build with the credentials you already have. We orchestrate them, you keep your plan.",
+      "Rudy doesn't resell tokens. Plug in Claude Code, Codex, Antigravity, OpenCode, Grok Build, or Muse Code with the credentials you already have. We orchestrate them, you keep your plan.",
     googleSignIn: "Google sign-in",
     harnessPoints: [
       "No keys resold. No quota caps.",
