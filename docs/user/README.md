@@ -104,6 +104,7 @@ Rudy is an open-source control plane for coding agents. It gives the coding agen
 ### Operations, monitoring & admin
 
 - [Running Rudy in the background](./background-service.md) — Background user service, `service.env`, Linux OOM protection, and `t3 doctor`.
+- [Running Rudy in Docker](./docker.md) — Self-hosting the Rudy server container, reverse proxy pairing, updates, and rollbacks.
 - [Updating Rudy](./updating.md) — Updating desktop, servers, providers, Stable/Nightly tracks, and restart continuation.
 - [Usage and limits](./usage.md) — Token/cost tracking, custom model pricing, pooled subscription quotas, CLIProxyAPI hubs, and HTTP quota sources.
 - [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, OTLP export, and `t3 trace`.
