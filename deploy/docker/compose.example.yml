@@ -1,0 +1,24 @@
+services:
+  rudy:
+    image: ${RUDY_IMAGE:-ghcr.io/adamrudnicki96/rudy-server:main}
+    container_name: rudy
+    user: "10001:10001"
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2560m
+    memswap_limit: 3072m
+    cpus: 2.0
+    pids_limit: 256
+    ports:
+      - "127.0.0.1:3773:3773"
+    environment:
+      TZ: ${TZ:-UTC}
+      T3CODE_HOME: /data/rudy
+      T3CODE_HOST: 0.0.0.0
+      T3CODE_PORT: "3773"
+      T3CODE_NO_BROWSER: "true"
+    volumes:
+      - ${RUDY_DATA_DIR:-./data/rudy}:/data/rudy
