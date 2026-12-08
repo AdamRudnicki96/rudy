@@ -15,7 +15,7 @@ import {
   subscribeQuitConfirmationHost,
 } from "../quitConfirmation";
 import type { SidebarProjectSnapshot } from "../sidebarProjectGrouping";
-import { useProjects } from "../state/entities";
+import { useProjects, useServerConfigs } from "../state/entities";
 import { useEnvironmentIdentities, useEnvironmentMachines } from "../state/environments";
 import { buildThreadRouteParams, resolveThreadRouteRef } from "../threadRoutes";
 import { sidebarProviderEntriesAtom } from "./Sidebar";
@@ -125,6 +125,7 @@ function WorkingThreadFolders({
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
 }) {
   const navigate = useNavigate();
+  const serverConfigs = useServerConfigs();
   const projectGroups = useSidebarProjectGroups();
   const projects = useProjects();
   const environments = useEnvironmentIdentities();
@@ -178,6 +179,7 @@ function WorkingThreadFolders({
         variant={folderRow === undefined ? "slim" : multiline ? "folder-multiline" : "folder"}
         layout={rowLayout}
         navigationParent={folderRow}
+        multiplePullRequestsSupported={serverConfigs.has(thread.environmentId)}
         variantAction="settle"
         settlementSupported={false}
         snoozeSupported={false}
