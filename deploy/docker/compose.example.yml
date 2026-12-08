@@ -2,6 +2,7 @@ services:
   rudy:
     image: ${RUDY_IMAGE:-ghcr.io/adamrudnicki96/rudy-server:main}
     container_name: rudy
+    hostname: ${RUDY_HOSTNAME:-rudy}
     user: "10001:10001"
     restart: unless-stopped
     cap_drop:
@@ -20,5 +21,7 @@ services:
       T3CODE_HOST: 0.0.0.0
       T3CODE_PORT: "3773"
       T3CODE_NO_BROWSER: "true"
+      T3CODE_ENVIRONMENT_LABEL: ${T3CODE_ENVIRONMENT_LABEL:-rudy}
+      T3CODE_ENVIRONMENT_MACHINE_KIND: ${T3CODE_ENVIRONMENT_MACHINE_KIND:-server}
     volumes:
       - ${RUDY_DATA_DIR:-./data/rudy}:/data/rudy
