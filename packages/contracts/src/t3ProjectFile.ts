@@ -241,6 +241,13 @@ const fromVariables = (
     ? undefined
     : Object.fromEntries(variables.map((variable) => [variable.name, variable.value]));
 
+type T3ProjectFileMcpStdioEntry = typeof T3ProjectFileMcpStdioServer.Type;
+type T3ProjectFileMcpHttpEntry = typeof T3ProjectFileMcpHttpServer.Type;
+
+const isStdioEntry = (
+  entry: T3ProjectFileMcpStdioEntry | T3ProjectFileMcpHttpEntry,
+): entry is T3ProjectFileMcpStdioEntry => entry.command !== undefined;
+
 export const T3ProjectFileMcpServer = Schema.Union([
   T3ProjectFileMcpStdioServer,
   T3ProjectFileMcpHttpServer,
@@ -249,7 +256,7 @@ export const T3ProjectFileMcpServer = Schema.Union([
     Schema.toType(McpServerConfig),
     SchemaTransformation.transform({
       decode: (entry): McpServerConfig => {
-        if ("command" in entry) {
+        if (isStdioEntry(entry)) {
           return {
             enabled: entry.enabled ?? true,
             transport: {
