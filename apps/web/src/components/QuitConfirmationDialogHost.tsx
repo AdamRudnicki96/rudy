@@ -61,7 +61,7 @@ function QuitConfirmationContent({
 
   return (
     <>
-      <AlertDialogHeader>
+      <AlertDialogHeader className="shrink-0">
         <AlertDialogTitle>
           {count === 0
             ? gt`All agents finished`
