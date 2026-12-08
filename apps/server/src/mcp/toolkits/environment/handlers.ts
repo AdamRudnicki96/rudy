@@ -13,6 +13,7 @@ import * as Environment from "../../../environment/ServerEnvironment.ts";
 import * as HostResources from "../../../resourceTelemetry/HostResources.ts";
 import * as ThreadCommandExecutor from "../../../orchestration-v2/ThreadCommandExecutor.ts";
 import * as McpSignIn from "../../../mcpApps/McpSignIn.ts";
+import * as ProjectMcpServers from "../../ProjectMcpServers.ts";
 import * as Project from "../../../project/ProjectService.ts";
 import * as SecretRequests from "../../../secrets/SecretRequests.ts";
 import * as Settings from "../../../serverSettings.ts";
@@ -235,6 +236,22 @@ const projectServerEntry = Effect.fn("EnvironmentToolkit.projectServerEntry")(fu
   return { enabled: server.enabled ?? true } satisfies McpServerProjectOverride;
 });
 
+/** A server the project's t3.json declares, approved or not: a switch on it is still the person's. */
+const projectFileServer = Effect.fn("EnvironmentToolkit.projectFileServer")(function* (
+  projectId: ProjectId,
+  name: string,
+) {
+  const projectMcpServers = yield* Effect.serviceOption(ProjectMcpServers.ProjectMcpServers);
+  if (Option.isNone(projectMcpServers)) return undefined;
+  const listed = yield* projectMcpServers.value
+    .listForProject(projectId)
+    .pipe(Effect.orElseSucceed(() => ({ servers: [] })));
+  const entry = listed.servers.find((server) => server.name === name);
+  return entry === undefined
+    ? undefined
+    : ({ enabled: entry.enabled, transport: entry.transport } satisfies McpServerConfig);
+});
+
 const requireProject = Effect.fn("EnvironmentToolkit.requireProject")(function* (
   projectId: ProjectId,
 ) {
@@ -338,7 +355,7 @@ export const layer = McpToolAccess.toLayer(EnvironmentToolkit, {
               : yield* projectServerEntry(
                   server,
                   current.projectSettingsOverrides[projectId]?.mcpServers?.[name],
-                  current.mcpServers[name],
+                  current.mcpServers[name] ?? (yield* projectFileServer(projectId, name)),
                   caller?.projectId,
                 );
           const saved = yield* settings

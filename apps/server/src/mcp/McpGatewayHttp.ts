@@ -23,6 +23,7 @@ import { requestUrl } from "../requestUrl.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as McpClientOAuth from "./McpClientOAuth.ts";
 import * as McpGateway from "./McpGateway.ts";
+import * as ProjectMcpServers from "./ProjectMcpServers.ts";
 import * as McpSessionRegistry from "./McpSessionRegistry.ts";
 import { gatewayStillAllows } from "./mcpGatewayPolicy.ts";
 import * as McpSignInNotices from "./McpSignInNotices.ts";
@@ -93,6 +94,7 @@ const makeHandler = Effect.gen(function* () {
   const gateway = yield* McpGateway.McpGateway;
   const oauth = yield* McpClientOAuth.McpClientOAuth;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
+  const projectMcpServers = yield* Effect.serviceOption(ProjectMcpServers.ProjectMcpServers);
   const client = yield* HttpClient.HttpClient;
 
   /**
@@ -101,11 +103,15 @@ const makeHandler = Effect.gen(function* () {
    */
   const stillAllowed = Effect.fn("McpGatewayHttp.stillAllowed")(
     function* (threadId: ThreadId, upstream: McpGateway.McpGatewayUpstream) {
-      return gatewayStillAllows(
-        yield* settings.getSettings,
-        yield* projections.getThreadShell(threadId),
-        upstream,
-      );
+      const [currentSettings, thread] = yield* Effect.all([
+        settings.getSettings,
+        projections.getThreadShell(threadId),
+      ]);
+      const approvedProjectFile =
+        thread !== null && Option.isSome(projectMcpServers)
+          ? (yield* projectMcpServers.value.loadApproved(thread.projectId)).approved
+          : undefined;
+      return gatewayStillAllows(currentSettings, thread, upstream, approvedProjectFile);
     },
     (effect) => effect.pipe(Effect.orElseSucceed(() => false)),
   );

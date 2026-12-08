@@ -207,6 +207,9 @@ import * as WorkflowRuntime from "../src/workflows/WorkflowRuntime.ts";
 import * as Workflows from "../src/workflows/Workflows.ts";
 // oxlint-disable-next-line t3code/no-layout-command-approval-writes -- Test harness mounts Ws.layer which requires LayoutCommandApprovalWrites.
 import * as LayoutCommandApprovalWrites from "../src/workspace/LayoutCommandApprovalWrites.ts";
+// oxlint-disable-next-line t3code/no-project-mcp-approval-writes -- Test harness mounts Ws.layer which requires ProjectMcpServerApprovalWrites.
+import * as ProjectMcpServerApprovalWrites from "../src/mcp/ProjectMcpServerApprovalWrites.ts";
+import * as ProjectMcpServers from "../src/mcp/ProjectMcpServers.ts";
 import { ThreadWorktreeRestore } from "../src/workspace/restoreMissingWorktree.ts";
 import * as TaskFolders from "../src/workspace/TaskFolders.ts";
 import * as WorkspaceEntries from "../src/workspace/WorkspaceEntries.ts";
@@ -1401,6 +1404,10 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(TaskFolders.TaskFolders)({}),
         Layer.mock(ThreadWorktreeRestore)({}),
         Layer.mock(LayoutCommandApprovalWrites.LayoutCommandApprovalWrites)({}),
+        Layer.mock(ProjectMcpServers.ProjectMcpServers)({
+          loadApproved: () => Effect.succeed({ approved: {}, unapprovedNames: [] }),
+        }),
+        Layer.mock(ProjectMcpServerApprovalWrites.ProjectMcpServerApprovalWrites)({}),
         Layer.mock(WorkspaceFileSystem.WorkspaceFileSystem)({}),
         Layer.mock(WorktreeSetupTracker.WorktreeSetupTracker)({}),
         Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),

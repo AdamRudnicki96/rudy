@@ -32,6 +32,7 @@ import * as Schema from "effect/Schema";
 import * as McpClientOAuth from "../mcp/McpClientOAuth.ts";
 import * as McpGateway from "../mcp/McpGateway.ts";
 import * as McpServerIcons from "../mcp/McpServerIcons.ts";
+import * as ProjectMcpServers from "../mcp/ProjectMcpServers.ts";
 import {
   environmentReferenceNames,
   expandEnvironmentReferences,
@@ -109,6 +110,7 @@ const make = Effect.gen(function* () {
   const fail = (server: string, detail: string) => new ProviderMcpSignInError({ server, detail });
 
   const settings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+  const projectMcpServers = yield* Effect.serviceOption(ProjectMcpServers.ProjectMcpServers);
   const spawner = yield* Effect.serviceOption(ChildProcessSpawner.ChildProcessSpawner);
   /**
    * Servers with `${NAME}` references expanded as agents' sessions expand them, so T3 signs in to
@@ -179,14 +181,21 @@ const make = Effect.gen(function* () {
     ]).pipe(Effect.option);
     if (Option.isNone(read)) return undefined;
     const [current, thread] = read.value;
+    const approvedProjectFile =
+      thread !== null && Option.isSome(projectMcpServers)
+        ? (yield* projectMcpServers.value.loadApproved(thread.projectId)).approved
+        : undefined;
     // A route was recorded when the session was prepared; the server must still be configured the
     // same way now. One added since isn't routed yet: signed in, its session reopens with it.
     // Configured differently since, the route gives way to the server as it is now.
     const candidate =
-      routed !== undefined && gatewayStillAllows(current, thread, routed)
+      routed !== undefined && gatewayStillAllows(current, thread, routed, approvedProjectFile)
         ? routed
-        : gatewayCandidate(current, thread, input.server);
-    if (candidate === undefined || !gatewayStillAllows(current, thread, candidate)) {
+        : gatewayCandidate(current, thread, input.server, approvedProjectFile);
+    if (
+      candidate === undefined ||
+      !gatewayStillAllows(current, thread, candidate, approvedProjectFile)
+    ) {
       return undefined;
     }
     const [server] = routed === candidate ? [candidate] : yield* expanded([candidate]);
@@ -358,7 +367,11 @@ const make = Effect.gen(function* () {
         settings.value.getSettings,
         projections.getThreadShell(input.threadId),
       ]);
-      return gatewayStillAllows(current, thread, routed);
+      const approvedProjectFile =
+        thread !== null && Option.isSome(projectMcpServers)
+          ? (yield* projectMcpServers.value.loadApproved(thread.projectId)).approved
+          : undefined;
+      return gatewayStillAllows(current, thread, routed, approvedProjectFile);
     },
     (effect) => effect.pipe(Effect.orElseSucceed(() => false)),
   );
@@ -758,7 +771,11 @@ const make = Effect.gen(function* () {
     ]).pipe(Effect.option);
     if (Option.isNone(read)) return;
     const [current, thread] = read.value;
-    const candidate = gatewayCandidate(current, thread, input.name);
+    const approvedProjectFile =
+      thread !== null && Option.isSome(projectMcpServers)
+        ? (yield* projectMcpServers.value.loadApproved(thread.projectId)).approved
+        : undefined;
+    const candidate = gatewayCandidate(current, thread, input.name, approvedProjectFile);
     if (candidate?.transport.type !== "http" || candidate.transport.url !== after.url) return;
     const [server] = yield* expanded([candidate]);
     if (

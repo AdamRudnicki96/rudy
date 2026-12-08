@@ -118,6 +118,9 @@ import * as AgentMcpServers from "./mcp/AgentMcpServers.ts";
 import * as McpServerIcons from "./mcp/McpServerIcons.ts";
 import * as McpSignInNotices from "./mcp/McpSignInNotices.ts";
 import * as McpGatewayHttp from "./mcp/McpGatewayHttp.ts";
+import * as ProjectMcpServerApprovals from "./mcp/ProjectMcpServerApprovals.ts";
+import * as ProjectMcpServerApprovalWrites from "./mcp/ProjectMcpServerApprovalWrites.ts";
+import * as ProjectMcpServers from "./mcp/ProjectMcpServers.ts";
 import * as PreviewAutomationBroker from "./mcp/PreviewAutomationBroker.ts";
 import * as DeviceService from "./device/DeviceService.ts";
 import * as DeviceHubProxy from "./device/DeviceHubProxy.ts";
@@ -667,6 +670,11 @@ const layerTaskFolders = TaskFolders.layer.pipe(
   Layer.provide(layerGitWorkflow),
 );
 
+const layerProjectMcpServers = Layer.merge(
+  ProjectMcpServers.layer,
+  ProjectMcpServerApprovalWrites.layer,
+).pipe(Layer.provide(Layer.merge(ProjectMcpServerApprovals.layer, T3ProjectFileLoader.layer)));
+
 const layerOrchestrationV2Runtime = RuntimeLayer.layerProduction.pipe(
   Layer.provide(
     WorkflowForge.layer.pipe(
@@ -805,7 +813,9 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   Layer.provideMerge(layerOrchestrationApplication),
   // One hub, which the feeders above and the workflow store inside the runtime publish to.
   Layer.provideMerge(MilestoneHub.layer),
-  Layer.provideMerge(Layer.merge(layerTaskFolders, LayoutCommandApprovalWrites.layer)),
+  Layer.provideMerge(
+    Layer.mergeAll(layerTaskFolders, LayoutCommandApprovalWrites.layer, layerProjectMcpServers),
+  ),
   Layer.provideMerge(RuntimeLayer.layerEventInfrastructure),
   // Settlement registers queued settle scripts in PendingSettleScripts; storage cleanup reads them.
   Layer.provideMerge(
