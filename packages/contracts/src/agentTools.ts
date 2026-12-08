@@ -195,7 +195,7 @@ export const AgentToolsMcpServer = Schema.Struct({
   name: McpServerName,
   /** Its command line or URL, never a secret. */
   summary: Schema.String,
-  definedBy: Schema.Literals(["settings", "project"]),
+  definedBy: Schema.Literals(["settings", "project", "t3.json"]),
   /** On before the thread's overrides apply. */
   settingsEnabled: Schema.Boolean,
   /** On for the thread's sessions. */
@@ -226,6 +226,61 @@ export class AgentToolsListError extends Schema.TaggedError<AgentToolsListError>
     cause: Schema.optional(Schema.Defect()),
   },
 ) {}
+
+// ── Project file (t3.json) MCP server approvals ──────────────────────
+
+export const ProjectMcpServerApprovalStatus = Schema.Literals(["pending", "approved", "declined"]);
+export type ProjectMcpServerApprovalStatus = typeof ProjectMcpServerApprovalStatus.Type;
+
+export const ProjectMcpServerDecisionKind = Schema.Literals(["approved", "declined"]);
+export type ProjectMcpServerDecisionKind = typeof ProjectMcpServerDecisionKind.Type;
+
+export const ProjectMcpServerEntry = Schema.Struct({
+  name: McpServerName,
+  enabled: Schema.Boolean,
+  transport: McpServerTransport,
+  status: ProjectMcpServerApprovalStatus,
+  shadowedBy: Schema.optionalKey(Schema.Literals(["environment", "project"])),
+  disabledByProjectOverride: Schema.optionalKey(Schema.Boolean),
+});
+export type ProjectMcpServerEntry = typeof ProjectMcpServerEntry.Type;
+
+export const ToolsProjectMcpServersInput = Schema.Struct({
+  projectId: ProjectId,
+});
+export type ToolsProjectMcpServersInput = typeof ToolsProjectMcpServersInput.Type;
+
+export const ToolsProjectMcpServersResult = Schema.Struct({
+  servers: Schema.Array(ProjectMcpServerEntry),
+});
+export type ToolsProjectMcpServersResult = typeof ToolsProjectMcpServersResult.Type;
+
+export const ToolsProjectMcpServerDecision = Schema.Struct({
+  name: McpServerName,
+  /** Exact transport displayed to the user for hash verification, or null to clear the stored decision. */
+  transport: Schema.NullOr(McpServerTransport),
+  decision: ProjectMcpServerDecisionKind,
+});
+export type ToolsProjectMcpServerDecision = typeof ToolsProjectMcpServerDecision.Type;
+
+export const ToolsDecideProjectMcpServersInput = Schema.Struct({
+  projectId: ProjectId,
+  decisions: Schema.Array(ToolsProjectMcpServerDecision),
+});
+export type ToolsDecideProjectMcpServersInput = typeof ToolsDecideProjectMcpServersInput.Type;
+
+export class ProjectMcpApprovalError extends Schema.TaggedError<ProjectMcpApprovalError>()(
+  "ProjectMcpApprovalError",
+  {
+    operation: Schema.Literals(["read", "decide"]),
+    detail: Schema.String,
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {
+  override get message(): string {
+    return this.detail;
+  }
+}
 
 // ── Servers agents configure themselves ─────────────────────────────
 

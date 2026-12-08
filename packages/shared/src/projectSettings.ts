@@ -201,26 +201,37 @@ function resolveProjectOverrides(
 }
 
 /**
- * The environment's servers with a project's entries applied by name: an
- * entry with a transport adds or replaces a server, one without only switches
- * the inherited server. A switch for a server the environment no longer has
- * is dropped.
+ * Servers by precedence: project override, environment, then t3.json. `projectFile` must hold
+ * only approved servers. A switch-only project entry toggles an inherited server and is dropped
+ * when no lower tier defines it.
  */
-function mergeProjectMcpServers(
-  environment: McpServers,
-  project: McpServerProjectOverrides | undefined,
-): McpServers {
-  if (project === undefined) return environment;
-  const merged: Record<string, McpServerConfig> = { ...environment };
-  for (const [name, entry] of Object.entries(project)) {
+export function mergeEffectiveMcpServers(input: {
+  readonly projectFile?: McpServers | undefined;
+  readonly environment: McpServers;
+  readonly project?: McpServerProjectOverrides | undefined;
+}): McpServers {
+  const base: Record<string, McpServerConfig> = {
+    ...input.projectFile,
+    ...input.environment,
+  };
+  if (input.project === undefined) return base;
+  const merged = { ...base };
+  for (const [name, entry] of Object.entries(input.project)) {
     if (entry.transport !== undefined) {
       merged[name] = { enabled: entry.enabled, transport: entry.transport };
       continue;
     }
-    const inherited = Object.hasOwn(environment, name) ? environment[name] : undefined;
+    const inherited = Object.hasOwn(base, name) ? base[name] : undefined;
     if (inherited !== undefined) merged[name] = { ...inherited, enabled: entry.enabled };
   }
-  return merged as McpServers;
+  return merged;
+}
+
+function mergeProjectMcpServers(
+  environment: McpServers,
+  project: McpServerProjectOverrides | undefined,
+): McpServers {
+  return mergeEffectiveMcpServers({ environment, project });
 }
 
 /**

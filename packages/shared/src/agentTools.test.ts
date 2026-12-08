@@ -10,7 +10,7 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import { applyThreadToolOverrides } from "./agentTools.ts";
-import { resolveProjectSettings } from "./projectSettings.ts";
+import { mergeEffectiveMcpServers, resolveProjectSettings } from "./projectSettings.ts";
 import { applyServerSettingsPatch } from "./serverSettings.ts";
 
 const projectId = ProjectId.make("project-a");
@@ -69,6 +69,66 @@ describe("project tools overrides", () => {
         enabled: true,
         transport: { type: "stdio", command: "npx", args: ["@playwright/mcp"], env: [] },
       },
+    });
+  });
+
+  it("merges project override -> environment -> approved t3.json -> none including enabled: false", () => {
+    const projectSupabase: McpServerConfig = {
+      enabled: true,
+      transport: { type: "stdio", command: "npx", args: ["--project-ref", "project-db"], env: [] },
+    };
+    const repoDocs: McpServerConfig = {
+      enabled: true,
+      transport: { type: "stdio", command: "npx", args: ["docs-mcp"], env: [] },
+    };
+    const repoLinear: McpServerConfig = {
+      enabled: true,
+      transport: { type: "http", url: "https://repo.example/linear", headers: [] },
+    };
+    const repoLint: McpServerConfig = {
+      enabled: true,
+      transport: { type: "stdio", command: "npx", args: ["lint-mcp"], env: [] },
+    };
+
+    const merged = mergeEffectiveMcpServers({
+      projectFile: {
+        docs: repoDocs,
+        linear: repoLinear,
+        supabase,
+        lint: repoLint,
+      },
+      environment: {
+        // Environment entry with enabled: false shadows t3.json definition of same name.
+        linear: { ...linear, enabled: false },
+        supabase,
+      },
+      project: {
+        // Replaces environment + t3.json server.
+        supabase: projectSupabase,
+        // Switch-only override toggles t3.json server off.
+        docs: { enabled: false },
+        // Switch-only override for an unapproved/absent server is dropped.
+        unapproved: { enabled: true },
+      },
+    });
+
+    expect(merged).toEqual({
+      docs: { ...repoDocs, enabled: false },
+      linear: { ...linear, enabled: false },
+      supabase: projectSupabase,
+      lint: repoLint,
+    });
+
+    // Thread override can still switch a disabled t3.json server back on for one thread.
+    const threadEffective = applyThreadToolOverrides(
+      { disabledSkills: [], mcpServers: merged },
+      { mcpServers: { docs: true, lint: false } },
+    );
+    expect(threadEffective.mcpServers).toEqual({
+      docs: repoDocs,
+      linear: { ...linear, enabled: false },
+      supabase: projectSupabase,
+      lint: { ...repoLint, enabled: false },
     });
   });
 
