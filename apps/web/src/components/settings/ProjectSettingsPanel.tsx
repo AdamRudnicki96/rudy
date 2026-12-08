@@ -54,6 +54,7 @@ import {
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import { ProjectRepositoriesSettings } from "./ProjectRepositoriesSettings";
+import { ProjectMcpServersSettings } from "./ProjectMcpServersSettings";
 import { ProjectWorktreeLayoutSettings } from "./ProjectWorktreeLayoutSettings";
 import {
   defaultProjectIcon,
@@ -693,6 +694,7 @@ function ProjectDetail({
         <ProjectActionsSettings />
         <ProjectRepositoriesSettings members={group.memberProjects} />
         <ProjectWorktreeLayoutSettings members={group.memberProjects} />
+        <ProjectMcpServersSettings members={group.memberProjects} />
         {checkoutChoices}
         <SettingsSection title={gt`Danger`}>
           <SettingsRow

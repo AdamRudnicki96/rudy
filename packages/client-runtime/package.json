@@ -112,6 +112,10 @@
       "types": "./src/worktreeSetup.ts",
       "default": "./src/worktreeSetup.ts"
     },
+    "./project-mcp-servers": {
+      "types": "./src/projectMcpServers.ts",
+      "default": "./src/projectMcpServers.ts"
+    },
     "./load-balancing": {
       "types": "./src/load-balancing.ts",
       "default": "./src/load-balancing.ts"
