@@ -6049,6 +6049,7 @@
   "7ed26b9d8bbcd20a": "Unicórnio",
   "55f0ea2207e185b2": "Polvo",
   "cef63eba7dc7839b": "Muda",
+  "8c033ff301260065": "Não foi possível aprovar os servidores MCP.",
   "cac09e9841b2fb51": "Pré-visualização do plano indisponível.",
   "16a8f79402aa42c5": "Não foi possível concluir o login no ChatGPT",
   "c1301f048c3acc87": "O ambiente de destino não está disponível neste dispositivo.",
@@ -7382,6 +7383,22 @@
   "006696ad3b4cd3fd": "Remover projeto",
   "f09f5d0ff34c855e": ["Também em ", ["labels"]],
   "b288326dbc315f0e": ["Em ", ["labels"]],
+  "47728340e1f517db": "Permitir que os agentes deste projeto usem os servidores MCP dele?",
+  "56181484bf37718c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " declara servidores MCP em ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3.json"
+    },
+    ". Os agentes iniciam comandos na máquina deste ambiente com as suas permissões e se conectam a endereços preenchidos com as suas variáveis de ambiente. Você será perguntado de novo sempre que a configuração de um servidor mudar."
+  ],
+  "c2ac830eef1c002c": "Continuar sem servidores MCP",
+  "46807acd02a4ff72": "Aprovar e continuar",
   "e201f553d62bbf4f": ["Desafixar ", ["name"]],
   "6f912b1f808787d4": ["Fixar ", ["name"]],
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
@@ -8430,7 +8447,6 @@
     },
     ". Eles são executados na máquina deste ambiente com as suas permissões, fora de qualquer sandbox de agente. Você será perguntado de novo sempre que o texto deles mudar."
   ],
-  "46807acd02a4ff72": "Aprovar e continuar",
   "720e66619feea1db": ["Repositórios no novo worktree: ", ["selection"]],
   "2dbf8e827eb27536": "Filtrar repositórios",
   "d87b38032676a512": "Escolha os repositórios em que esta thread trabalha",
@@ -17956,6 +17972,28 @@
   "cd2acbace965052d": "Uma ou duas letras ou números.",
   "fc10b8da35c8560e": "Ou cole qualquer emoji",
   "4051af9bdf152942": "Salvar ícone",
+  "241a4b8c9006d3d2": "Servidores MCP do projeto",
+  "830c1360891a6314": "Não foi possível carregar os servidores MCP do projeto",
+  "d2e1732d775124e4": "Não foi possível aprovar o servidor",
+  "010aab97503c9cb2": "Não foi possível revogar a aprovação",
+  "18f5d581b819017c": ["Revogar a aprovação de ", ["name"]],
+  "5111fe5a488bbaf6": ["Aprovar ", ["name"]],
+  "30d1f73cc1d0255b": "Substituído pelas configurações",
+  "8e73b883d41d4102": "Desativado",
+  "f6a91589456cca50": "Aprovado",
+  "50cfe500746f4006": "Recusado",
+  "c92657bb7f2293ff": "Precisa de aprovação",
+  "cd9941658ad09aa3": [
+    "O ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "t3.json"
+    },
+    " deste projeto declara servidores MCP para os agentes dele. Cada um chega aos agentes somente como aprovado aqui: um servidor cuja configuração muda precisa de aprovação de novo. Servidores com o mesmo nome nas configurações deste ambiente ou projeto os substituem."
+  ],
+  "f1e5c1be1ac92361": "Aprovar",
+  "0da57b7fe2243152": "Esta conexão não pode aprovar servidores MCP. Use um cliente que possa gerenciar provedores.",
   "b752d257b98e76e8": "Repositório Git",
   "bf3283f05a785a2d": "Pasta",
   "e9e59cea46148bff": "Ausente",
@@ -18037,7 +18075,6 @@
   "fde32582280275c3": "Layout de worktree",
   "7acdb0a46d9d1b5b": "Não foi possível carregar os comandos de layout de worktree",
   "79088ee5bdc1853e": "Não foi possível aprovar o comando",
-  "010aab97503c9cb2": "Não foi possível revogar a aprovação",
   "4a9a62174b3b0632": ["Revogar a aprovação do comando ", ["kind"]],
   "6bf1a44aeca7a170": ["Aprovar o comando ", ["kind"]],
   "f206891e124c77b0": [
@@ -18049,10 +18086,6 @@
     },
     " deste projeto prepara as threads em worktree com comandos próprios. Eles são executados na máquina deste ambiente com as suas permissões e somente como aprovados aqui: um comando cujo texto muda precisa de aprovação de novo."
   ],
-  "8e73b883d41d4102": "Desativado",
-  "f6a91589456cca50": "Aprovado",
-  "c92657bb7f2293ff": "Precisa de aprovação",
-  "f1e5c1be1ac92361": "Aprovar",
   "fcb5f3c4d4753326": "Esta conexão não pode aprovar comandos. Use um cliente que possa usar o terminal.",
   "8e312c92e9aaa529": "Escolha um projeto para gerenciar o nome, o ícone, os checkouts e as ações dele.",
   "067beea7d8f6e2c9": "Mostrar todos os ambientes",

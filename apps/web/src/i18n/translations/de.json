@@ -6104,6 +6104,7 @@
   "7ed26b9d8bbcd20a": "Einhorn",
   "55f0ea2207e185b2": "Oktopus",
   "cef63eba7dc7839b": "Setzling",
+  "8c033ff301260065": "Die MCP-Server konnten nicht genehmigt werden.",
   "cac09e9841b2fb51": "Planvorschau nicht verfügbar.",
   "16a8f79402aa42c5": "ChatGPT-Anmeldung konnte nicht abgeschlossen werden",
   "c1301f048c3acc87": "Die Umgebung, für die sie bestimmt war, ist auf diesem Gerät nicht verfügbar.",
@@ -7449,6 +7450,22 @@
   "006696ad3b4cd3fd": "Projekt entfernen",
   "f09f5d0ff34c855e": ["Auch auf ", ["labels"]],
   "b288326dbc315f0e": ["Auf ", ["labels"]],
+  "47728340e1f517db": "Dürfen die Agenten dieses Projekts seine MCP-Server nutzen?",
+  "56181484bf37718c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " deklariert MCP-Server in ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3.json"
+    },
+    ". Agenten starten Befehle auf dem Rechner dieser Umgebung mit deinen Berechtigungen und verbinden sich mit Adressen, in die deine Umgebungsvariablen eingesetzt werden. Du wirst erneut gefragt, sobald sich die Konfiguration eines Servers ändert."
+  ],
+  "c2ac830eef1c002c": "Ohne MCP-Server fortfahren",
+  "46807acd02a4ff72": "Genehmigen und fortfahren",
   "e201f553d62bbf4f": [["name"], " loslösen"],
   "6f912b1f808787d4": [["name"], " anheften"],
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
@@ -8444,7 +8461,6 @@
     },
     " ein. Sie laufen auf dem Rechner dieser Umgebung mit deinen Berechtigungen, außerhalb jeder Agenten-Sandbox. Du wirst erneut gefragt, sobald sich ihr Text ändert."
   ],
-  "46807acd02a4ff72": "Genehmigen und fortfahren",
   "720e66619feea1db": ["Repositorys im neuen Worktree: ", ["selection"]],
   "2dbf8e827eb27536": "Repositorys filtern",
   "d87b38032676a512": "Wähle die Repositorys, an denen dieser Thread arbeitet",
@@ -18006,6 +18022,28 @@
   "cd2acbace965052d": "Ein oder zwei Buchstaben oder Ziffern.",
   "fc10b8da35c8560e": "Oder füge ein beliebiges Emoji ein",
   "4051af9bdf152942": "Symbol speichern",
+  "241a4b8c9006d3d2": "MCP-Server des Projekts",
+  "830c1360891a6314": "Die MCP-Server des Projekts konnten nicht geladen werden",
+  "d2e1732d775124e4": "Der Server konnte nicht genehmigt werden",
+  "010aab97503c9cb2": "Die Genehmigung konnte nicht widerrufen werden",
+  "18f5d581b819017c": ["Genehmigung von ", ["name"], " widerrufen"],
+  "5111fe5a488bbaf6": [["name"], " genehmigen"],
+  "30d1f73cc1d0255b": "Durch Einstellungen ersetzt",
+  "8e73b883d41d4102": "Aus",
+  "f6a91589456cca50": "Genehmigt",
+  "50cfe500746f4006": "Abgelehnt",
+  "c92657bb7f2293ff": "Genehmigung nötig",
+  "cd9941658ad09aa3": [
+    "Die ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "t3.json"
+    },
+    " dieses Projekts deklariert MCP-Server für seine Agenten. Jeder erreicht die Agenten nur so, wie er hier genehmigt wurde: Ändert sich die Konfiguration eines Servers, muss er erneut genehmigt werden. Gleichnamige Server in den Einstellungen dieser Umgebung oder dieses Projekts ersetzen sie."
+  ],
+  "f1e5c1be1ac92361": "Genehmigen",
+  "0da57b7fe2243152": "Über diese Verbindung lassen sich keine MCP-Server genehmigen. Verwende einen Client, der Anbieter verwalten darf.",
   "b752d257b98e76e8": "Git-Repository",
   "bf3283f05a785a2d": "Ordner",
   "e9e59cea46148bff": "Fehlt",
@@ -18090,7 +18128,6 @@
   "fde32582280275c3": "Worktree-Layout",
   "7acdb0a46d9d1b5b": "Die Worktree-Layout-Befehle konnten nicht geladen werden",
   "79088ee5bdc1853e": "Der Befehl konnte nicht genehmigt werden",
-  "010aab97503c9cb2": "Die Genehmigung konnte nicht widerrufen werden",
   "4a9a62174b3b0632": ["Genehmigung des Befehls ", ["kind"], " widerrufen"],
   "6bf1a44aeca7a170": ["Befehl ", ["kind"], " genehmigen"],
   "f206891e124c77b0": [
@@ -18102,10 +18139,6 @@
     },
     " dieses Projekts richtet Worktree-Threads mit eigenen Befehlen ein. Sie laufen auf dem Rechner dieser Umgebung mit deinen Berechtigungen und nur so, wie sie hier genehmigt wurden: Ändert sich der Text eines Befehls, muss er erneut genehmigt werden."
   ],
-  "8e73b883d41d4102": "Aus",
-  "f6a91589456cca50": "Genehmigt",
-  "c92657bb7f2293ff": "Genehmigung nötig",
-  "f1e5c1be1ac92361": "Genehmigen",
   "fcb5f3c4d4753326": "Über diese Verbindung lassen sich keine Befehle genehmigen. Verwende einen Client, der das Terminal verwenden darf.",
   "8e312c92e9aaa529": "Wähle ein Projekt, um Name, Symbol, Checkouts und Aktionen zu verwalten.",
   "067beea7d8f6e2c9": "Alle Umgebungen anzeigen",
