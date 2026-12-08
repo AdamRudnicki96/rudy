@@ -1,7 +1,53 @@
-import { type DesktopEnvironmentBootstrap, PRIMARY_LOCAL_ENVIRONMENT_ID } from "@t3tools/contracts";
+import {
+  BearerConnectionTarget,
+  PrimaryConnectionTarget,
+  RelayConnectionTarget,
+} from "@t3tools/client-runtime/connection";
+import {
+  type DesktopEnvironmentBootstrap,
+  EnvironmentId,
+  PRIMARY_LOCAL_ENVIRONMENT_ID,
+} from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createDesktopSecondaryBootstrapsReader } from "./desktopLocal";
+import { createDesktopSecondaryBootstrapsReader, runsOnThisDesktop } from "./desktopLocal";
+
+describe("runsOnThisDesktop", () => {
+  const environmentId = EnvironmentId.make("environment");
+
+  it("counts the desktop's primary server and its local backends as its own", () => {
+    expect(
+      runsOnThisDesktop(
+        new PrimaryConnectionTarget({
+          environmentId,
+          label: "This Mac",
+          httpBaseUrl: "http://127.0.0.1:3773",
+          wsBaseUrl: "ws://127.0.0.1:3773",
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      runsOnThisDesktop(
+        new BearerConnectionTarget({
+          environmentId,
+          label: "WSL",
+          connectionId: "local:wsl:Ubuntu",
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("leaves out servers on other machines", () => {
+    expect(
+      runsOnThisDesktop(
+        new BearerConnectionTarget({ environmentId, label: "VPS", connectionId: "saved-vps" }),
+      ),
+    ).toBe(false);
+    expect(runsOnThisDesktop(new RelayConnectionTarget({ environmentId, label: "Studio" }))).toBe(
+      false,
+    );
+  });
+});
 
 describe("desktop local topology reads", () => {
   it("reuses snapshots when polling returns fresh objects for the same topology", () => {

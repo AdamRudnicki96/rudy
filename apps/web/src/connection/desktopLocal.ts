@@ -20,6 +20,11 @@ export function isDesktopLocalConnectionTarget(
   );
 }
 
+/** In the desktop app, the primary environment and the `local:` backends (such as WSL) are its own servers. */
+export function runsOnThisDesktop(target: ConnectionTarget): boolean {
+  return target._tag === "PrimaryConnectionTarget" || isDesktopLocalConnectionTarget(target);
+}
+
 export function desktopLocalBackendId(target: ConnectionTarget): string | null {
   return isDesktopLocalConnectionTarget(target)
     ? target.connectionId.slice(DESKTOP_LOCAL_CONNECTION_ID_PREFIX.length)

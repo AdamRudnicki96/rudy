@@ -88,15 +88,31 @@ describe("quit confirmation", () => {
     expect(readQuitConfirmationState()).toEqual({ status: "idle" });
   });
 
-  it("cancels an open question when the last dialog host unmounts", () => {
+  it("cancels an open question when the last dialog host unmounts", async () => {
     const { bridge, responses } = makeBridge();
     cleanups.push(startQuitConfirmation(unusedRegistry, bridge));
     const unsubscribe = subscribeQuitConfirmationHost(() => {});
 
     handleQuitRequest(working(1), "quit-1");
     unsubscribe();
+    await Promise.resolve();
 
     expect(responses.at(-1)).toEqual({ requestId: "quit-1", decision: "cancel" });
     expect(readQuitConfirmationState()).toEqual({ status: "idle" });
+  });
+
+  it("keeps the question open when its dialog host remounts", async () => {
+    const { bridge, responses } = makeBridge();
+    cleanups.push(startQuitConfirmation(unusedRegistry, bridge));
+    const unsubscribe = subscribeQuitConfirmationHost(() => {});
+
+    handleQuitRequest(working(1), "quit-1");
+    unsubscribe();
+    cleanups.push(subscribeQuitConfirmationHost(() => {}));
+    await Promise.resolve();
+
+    expect(responses).toEqual([{ requestId: "quit-1", decision: "prompting" }]);
+    expect(readQuitConfirmationState()).toEqual({ status: "confirming", requestId: "quit-1" });
+    answerQuitConfirmation("cancel");
   });
 });
