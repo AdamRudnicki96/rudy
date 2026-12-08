@@ -60,7 +60,7 @@ const sortedPairs = (entries: ReadonlyArray<{ readonly name: string; readonly va
     );
 
 /** Canonical JSON over the exact execution/network transport so any 1-char edit invalidates prior approval. */
-export function canonicalMcpServerTransportJson(transport: McpServerTransport): string {
+function canonicalMcpServerTransportJson(transport: McpServerTransport): string {
   if (transport.type === "stdio") {
     return JSON.stringify({
       type: "stdio",
