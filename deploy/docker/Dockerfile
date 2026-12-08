@@ -47,12 +47,12 @@ RUN NODE_ARCH="$(case "${TARGETARCH:-amd64}" in amd64) echo x64 ;; *) echo "${TA
 FROM node:26.13.1-bookworm-slim AS runtime
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates git curl libatomic1 tini \
+  && apt-get install -y --no-install-recommends ca-certificates git curl libatomic1 tini gh jq procps python3 ripgrep unzip zstd \
   && rm -rf /var/lib/apt/lists/* \
   && groupadd -g 10001 rudy \
   && useradd -u 10001 -g 10001 -m -d /home/rudy -s /bin/bash rudy \
-  && mkdir -p /app /data/rudy \
-  && chown 10001:10001 /data/rudy
+  && mkdir -p /app /data/rudy/.local/bin \
+  && chown -R 10001:10001 /data/rudy
 
 COPY --from=builder /out/dist /app/dist
 COPY --from=runtime-deps /stage-deps/node_modules /app/node_modules
@@ -66,7 +66,9 @@ ENV NODE_ENV=production \
     T3CODE_HOME=/data/rudy \
     T3CODE_HOST=0.0.0.0 \
     T3CODE_PORT=3773 \
-    T3CODE_NO_BROWSER=true
+    T3CODE_NO_BROWSER=true \
+    NPM_CONFIG_PREFIX=/data/rudy/.local \
+    PATH=/data/rudy/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 USER 10001:10001
 WORKDIR /data/rudy

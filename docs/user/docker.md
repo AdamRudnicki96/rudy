@@ -68,6 +68,23 @@ docker exec rudy t3 auth session list
 docker exec rudy t3 auth session revoke <session-id>
 ```
 
+## Environment identity and provider CLIs
+
+Configure how the container appears in connected clients using `hostname`, `T3CODE_ENVIRONMENT_LABEL` (display label, default `rudy`), and `T3CODE_ENVIRONMENT_MACHINE_KIND` (machine icon/kind such as `server` or `cloud`, default `server`) in your Compose file.
+
+The image includes common CLI utilities (`git`, `gh`, `jq`, `ripgrep`, `python3`, `procps`, `unzip`, `zstd`) while keeping provider CLIs user-owned inside `/data/rudy`. `NPM_CONFIG_PREFIX=/data/rudy/.local` is preconfigured and `/data/rudy/.local/bin` is first on `PATH` (owned by UID `10001`), so CLIs installed via `docker exec rudy` survive container image updates and work with Rudy's in-app updater:
+
+```sh
+# Claude Code (native installer)
+docker exec rudy bash -c 'curl -fsSL https://claude.ai/install.sh | bash'
+
+# OpenCode v2
+docker exec rudy npm install -g @opencode/cli
+
+# Codex CLI
+docker exec rudy npm install -g @openai/codex
+```
+
 ## Updating and rolling back
 
 State (`userdata/statev2.sqlite`, settings, secrets) lives outside the container in `/data/rudy`, so container upgrades preserve everything across restarts.
