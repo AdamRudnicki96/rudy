@@ -7422,8 +7422,22 @@
       "v": "v"
     }
   ],
-  "cdf3e0b86fa4f6c9": ["Maintenez ", ["shortcut"], " ou appuyez deux fois pour quitter"],
-  "d71dae2d1974f886": ["Appuyez à nouveau sur ", ["shortcut"], " pour quitter"],
+  "35d93627150eddae": "Tous les agents ont terminé",
+  "634e1d3096c25de2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agent travaille encore"],
+        "many": [["count"], " agents travaillent encore"],
+        "other": [["count"], " agents travaillent encore"]
+      }
+    ]
+  ],
+  "919f1e13b4f4e6c7": "Plus rien ne tourne sur cet ordinateur.",
+  "16a7192a56edd0b2": "Quitter Rudy les interrompt. Les agents sur d’autres machines continuent. Ouvrez-en un pour vérifier.",
+  "0eda0be3d24af58c": "Quitter",
+  "7380de34f9c21b1f": "Quitter quand même",
   "95edd468c7119d8f": "Impossible de rouvrir la vue",
   "158a785cabe10dda": "Panneau de l’espace de travail",
   "aefc4e0c77048aa6": "Les aperçus du navigateur ne sont disponibles que dans l’app desktop Rudy.",
@@ -18529,9 +18543,6 @@
   "c9c17730fd1e34cc": "24 heures",
   "b20f155f055c7bce": "Empilé",
   "81d62ef87a847a55": "Côte à côte",
-  "f636a06002e8be68": "Immédiat",
-  "3f661cf6f276edfa": "Appui long",
-  "555bc7814e684f24": "Double appui",
   "99143ca58211f28b": "Masquer les réussis",
   "729aee320c60dae6": "Tout masquer",
   "4163cfa6a394f351": "Zen",
@@ -18611,7 +18622,7 @@
   "266a7726c03920f2": "Confirmation de l’archivage",
   "ce96b983f10b7034": "Confirmation de fermeture des terminaux",
   "e339939e626a458a": "Confirmation de la suppression",
-  "37332cedde655a07": "Raccourci Quitter",
+  "9f4dff89c01f72aa": "Confirmation avant de quitter",
   "80689a0dc7d82e6c": "Instructions pour le titre des fils",
   "3536e53c8aeccfaa": "Restaurer les paramètres par défaut ?",
   "921adb918d97c345": ["Seront réinitialisés : ", ["settings"], "."],
@@ -18631,8 +18642,8 @@
   "70b4bb9938ab89c9": "Confirmer la suppression des fils",
   "86dc9a1220ae0f5a": "Rétablir la valeur par défaut de la confirmation de fermeture des terminaux",
   "b9f28d29b2d048d5": "Confirmer la fermeture des terminaux",
-  "d270fb0473096c24": "Réinitialiser le comportement du raccourci pour quitter à la valeur par défaut",
-  "3d5b9f9cfd475dd8": "Comportement du raccourci Quitter",
+  "1829291c84bce779": "Réinitialiser la confirmation avant de quitter",
+  "87ab30a3ca6b22a7": "Confirmer avant de quitter pendant que des agents travaillent",
   "5800d26cbadde60a": "Affichage",
   "62510e88066336b3": "Réinitialiser la langue à la valeur par défaut",
   "3f671ca6449aa067": "Réinitialiser le format de l’heure à la valeur par défaut",
@@ -18760,7 +18771,7 @@
   "41210f99adeeba78": "Exige un second clic sur le bouton d’archivage du fil avant de l’archiver.",
   "84f3d2cefc8d2a74": "Demande confirmation avant de supprimer un fil et son historique de discussion.",
   "ca169211b232a6c4": "Demander avant de fermer des terminaux et d’arrêter leurs processus en cours.",
-  "3fc130f1e8170073": "En mode Appui long, un double appui rapide quitte aussi l’app.",
+  "ed83a709b3f64049": "Demander avant de quitter tant que des agents travaillent sur cet ordinateur.",
   "72c7fda6ae301e6d": "L’option Système suit la langue de votre navigateur ou de votre OS.",
   "b9ebecdb8db71466": "L’option Système suit le format de l’heure de votre navigateur ou de votre OS.",
   "62f8a7774dc1ffb7": "File d’attente",
@@ -20666,7 +20677,7 @@
   "346ee1f3b271675a": "demander avant fil section épinglée",
   "0c4d2d7a98d21e38": "demander avant fil second clic action en ligne",
   "897996e9c77ad677": "demander avant fil historique de discussion",
-  "d5a157cc8a5c372f": "confirmation app de bureau quitter direct maintenir double clic appuyer deux fois",
+  "f6c4bfd314e77c33": "demander avant de quitter fermer application de bureau agents en cours travail",
   "2446344cc0192553": "titres de fils générés gestion de versions contenu fournisseur par défaut",
   "d503b7b5c884e329": "titres de fils générés prompt style personnalisé nommage renommer régénérer",
   "4a586e2689f2d497": "à propos rechercher des mises à jour télécharger installer mettre à niveau version",

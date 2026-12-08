@@ -965,9 +965,9 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "quit-confirmation",
-    title: msg("Quit shortcut"),
+    title: msg("Quit confirmation"),
     to: "/settings/general",
-    searchTerms: [msg("confirmation desktop app exit direct hold double click press twice")],
+    searchTerms: [msg("ask before quit exit close desktop app running agents working")],
     desktopOnly: true,
   },
   {

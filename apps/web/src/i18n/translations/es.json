@@ -7375,8 +7375,22 @@
       "v": "v"
     }
   ],
-  "cdf3e0b86fa4f6c9": ["Mantén pulsado ", ["shortcut"], " o púlsalo dos veces para salir"],
-  "d71dae2d1974f886": ["Pulsa ", ["shortcut"], " otra vez para salir"],
+  "35d93627150eddae": "Todos los agentes han terminado",
+  "634e1d3096c25de2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agente sigue trabajando"],
+        "many": [["count"], " agentes siguen trabajando"],
+        "other": [["count"], " agentes siguen trabajando"]
+      }
+    ]
+  ],
+  "919f1e13b4f4e6c7": "Ya no hay nada en ejecución en este equipo.",
+  "16a7192a56edd0b2": "Si sales de Rudy, se interrumpirán. Los agentes de otras máquinas seguirán funcionando. Abre uno para revisarlo.",
+  "0eda0be3d24af58c": "Salir",
+  "7380de34f9c21b1f": "Salir de todos modos",
   "95edd468c7119d8f": "No se pudo volver a abrir la vista",
   "158a785cabe10dda": "Panel de trabajo",
   "aefc4e0c77048aa6": "Las vistas previas del navegador solo están disponibles en la app de escritorio de Rudy.",
@@ -18425,9 +18439,6 @@
   "c9c17730fd1e34cc": "24 horas",
   "b20f155f055c7bce": "Apilado",
   "81d62ef87a847a55": "Dividido",
-  "f636a06002e8be68": "Directo",
-  "3f661cf6f276edfa": "Mantener pulsado",
-  "555bc7814e684f24": "Doble pulsación",
   "99143ca58211f28b": "Ocultar las correctas",
   "729aee320c60dae6": "Ocultar todo",
   "4163cfa6a394f351": "Zen",
@@ -18507,7 +18518,7 @@
   "266a7726c03920f2": "Confirmación al archivar",
   "ce96b983f10b7034": "Confirmación al cerrar terminales",
   "e339939e626a458a": "Confirmación al eliminar",
-  "37332cedde655a07": "Atajo para salir",
+  "9f4dff89c01f72aa": "Confirmación al salir",
   "80689a0dc7d82e6c": "Instrucciones para los títulos de hilos",
   "3536e53c8aeccfaa": "¿Restaurar los ajustes predeterminados?",
   "921adb918d97c345": ["Se restablecerá: ", ["settings"], "."],
@@ -18527,8 +18538,8 @@
   "70b4bb9938ab89c9": "Confirmar al eliminar hilos",
   "86dc9a1220ae0f5a": "Restablecer la confirmación al cerrar terminales al valor predeterminado",
   "b9f28d29b2d048d5": "Confirmar el cierre de terminales",
-  "d270fb0473096c24": "Restablecer el comportamiento del atajo para salir al valor predeterminado",
-  "3d5b9f9cfd475dd8": "Comportamiento del atajo para salir",
+  "1829291c84bce779": "Restablecer la confirmación al salir",
+  "87ab30a3ca6b22a7": "Confirmar la salida mientras los agentes trabajan",
   "5800d26cbadde60a": "Pantalla",
   "62510e88066336b3": "Restablecer el idioma al valor predeterminado",
   "3f671ca6449aa067": "Restablecer el formato de hora al valor predeterminado",
@@ -18656,7 +18667,7 @@
   "41210f99adeeba78": "Pide un segundo clic en la acción de archivar antes de archivar un hilo.",
   "84f3d2cefc8d2a74": "Pregunta antes de eliminar un hilo y su historial de chat.",
   "ca169211b232a6c4": "Pregunta antes de cerrar terminales y detener sus procesos en ejecución.",
-  "3fc130f1e8170073": "El modo mantener también sale con dos pulsaciones rápidas.",
+  "ed83a709b3f64049": "Preguntar antes de salir mientras los agentes de este equipo sigan trabajando.",
   "72c7fda6ae301e6d": "Con «Del sistema» se usa el idioma de tu navegador o sistema operativo.",
   "b9ebecdb8db71466": "Con «Del sistema» se usa el formato de hora de tu navegador o sistema operativo.",
   "62f8a7774dc1ffb7": "Poner en cola",
@@ -20532,7 +20543,7 @@
   "346ee1f3b271675a": "preguntar antes hilo sección fijados",
   "0c4d2d7a98d21e38": "preguntar antes hilo segundo clic acción en línea",
   "897996e9c77ad677": "preguntar antes hilo historial de chat",
-  "d5a157cc8a5c372f": "confirmación app de escritorio salir directo mantener doble clic pulsar dos veces",
+  "f6c4bfd314e77c33": "preguntar antes de salir cerrar aplicación de escritorio agentes en ejecución trabajando",
   "2446344cc0192553": "títulos de hilos generados control de versiones contenido proveedor predeterminado",
   "d503b7b5c884e329": "títulos de hilos generados prompt estilo personalizado nombres renombrar regenerar",
   "4a586e2689f2d497": "acerca de buscar actualizaciones descargar instalar actualizar versión",

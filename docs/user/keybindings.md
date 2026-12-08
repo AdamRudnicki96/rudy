@@ -94,4 +94,4 @@ The last matching rule in `keybindings.json` wins, even across different command
 
 ## Desktop quit shortcut
 
-`Cmd+Q` (macOS) or `Ctrl+Q` (Windows/Linux) defaults to **Hold** mode: hold for 1.2 seconds or press twice within 500 ms. Change this in **Settings → General → Confirmations → Quit shortcut** to **Direct** or **Double press**. Quitting from the application menu always exits immediately.
+`Cmd+Q` (macOS) or `Ctrl+Q` (Windows/Linux) quits right away. If agents on this computer are still working, Rudy asks first and lists them, because quitting interrupts them; agents on other machines keep running. The same check applies when you quit from the menu or the Dock. Turn it off in **Settings → General → Confirmations → Quit confirmation**.

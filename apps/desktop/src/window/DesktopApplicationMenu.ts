@@ -285,6 +285,8 @@ export const make = Effect.gen(function* () {
             ? { label: m(msg("Close Window")), click: (_item, window) => window?.close() }
             : {
                 role: "quit",
+                // Electron's quit role has no Windows accelerator; Ctrl+Q quits on every platform.
+                accelerator: "CmdOrCtrl+Q",
                 label:
                   environment.platform === "win32"
                     ? m(msg({ context: "File menu item, quits the app" })`Exit`)

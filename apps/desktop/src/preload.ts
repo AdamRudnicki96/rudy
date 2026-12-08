@@ -288,26 +288,25 @@ contextBridge.exposeInMainWorld("desktopBridge", {
       ipcRenderer.removeListener(IpcChannels.SNAP_SHOT_EVENT_CHANNEL, wrappedListener);
     };
   },
-  onQuitShortcut: (listener) => {
-    const wrappedListener = (_event: Electron.IpcRendererEvent, hint: unknown) => {
-      if (typeof hint !== "object" || hint === null || !("state" in hint)) return;
-      if (hint.state === "up") {
-        listener({ state: "up" });
-        return;
-      }
-      if (
-        hint.state === "down" &&
-        "mode" in hint &&
-        (hint.mode === "hold" || hint.mode === "double-click")
-      ) {
-        listener({ state: "down", mode: hint.mode });
-      }
-    };
-
-    ipcRenderer.on(IpcChannels.QUIT_SHORTCUT_CHANNEL, wrappedListener);
-    return () => {
-      ipcRenderer.removeListener(IpcChannels.QUIT_SHORTCUT_CHANNEL, wrappedListener);
-    };
+  quitConfirmation: {
+    onRequest: (listener) => {
+      const wrappedListener = (_event: Electron.IpcRendererEvent, request: unknown) => {
+        if (
+          typeof request !== "object" ||
+          request === null ||
+          !("requestId" in request) ||
+          typeof request.requestId !== "string"
+        ) {
+          return;
+        }
+        listener({ requestId: request.requestId });
+      };
+      ipcRenderer.on(IpcChannels.QUIT_REQUEST_CHANNEL, wrappedListener);
+      return () => {
+        ipcRenderer.removeListener(IpcChannels.QUIT_REQUEST_CHANNEL, wrappedListener);
+      };
+    },
+    respond: (response) => ipcRenderer.invoke(IpcChannels.QUIT_RESPONSE_CHANNEL, response),
   },
   getWindowFullscreenState: () =>
     ipcRenderer.sendSync(IpcChannels.GET_WINDOW_FULLSCREEN_STATE_CHANNEL) === true,
