@@ -35,6 +35,7 @@ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScroll
 import { KeyboardController, KeyboardStickyView } from "react-native-keyboard-controller";
 
 import {
+  AuthFilesystemReadScope,
   AuthOrchestrationOperateScope,
   DEFAULT_PROVIDER_INTERACTION_MODE,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
@@ -106,6 +107,9 @@ import { appAtomRegistry } from "../../state/atom-registry";
 import { mobilePreferencesAtom } from "../../state/preferences";
 
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
+import { useEnvironmentQuery } from "../../state/query";
+import { serverEnvironment } from "../../state/server";
+import { decideProjectMcpServersBeforeStart } from "./projectMcpApproval";
 
 // Below this (keyboard up on iPad, phone landscape) the hero cannot fit above the composer,
 // so the project and environment pickers move into the composer controls instead.
@@ -209,6 +213,20 @@ export function NewTaskDraftScreen(props: {
     selectedProject?.environmentId ?? null,
     AuthOrchestrationOperateScope,
   );
+  // Read while the task is written, so asking about the project's t3.json MCP servers adds no
+  // round trip to the start.
+  const canReadProjectFiles = useEnvironmentScope(
+    selectedProject?.environmentId ?? null,
+    AuthFilesystemReadScope,
+  );
+  const projectMcpServers = useEnvironmentQuery(
+    selectedProject !== null && environmentConnected && canReadProjectFiles
+      ? serverEnvironment.projectMcpServers({
+          environmentId: selectedProject.environmentId,
+          input: { projectId: selectedProject.id },
+        })
+      : null,
+  ).data;
   const projectCloneState = useProjectClone(
     selectedProject
       ? { environmentId: selectedProject.environmentId, projectId: selectedProject.id }
@@ -696,6 +714,21 @@ export function NewTaskDraftScreen(props: {
           : gt`"${{ title: strandedThread.title }}" is on another machine. Switch back to ${{ owner }} or remove it from the draft.`,
       );
       return null;
+    }
+
+    // Undecided servers stay out on the server either way; offline, the outbox starts without them.
+    if (environmentConnected && projectMcpServers !== null) {
+      flow.setSubmitting(true);
+      const proceed = await decideProjectMcpServersBeforeStart({
+        environmentId: selectedProject.environmentId,
+        projectId: selectedProject.id,
+        projectTitle: selectedProject.title,
+        servers: projectMcpServers.servers,
+      });
+      flow.setSubmitting(false);
+      if (!proceed) {
+        return null;
+      }
     }
 
     const message = flow.buildPendingTaskMessage(creationMetadata, {

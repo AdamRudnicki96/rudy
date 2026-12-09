@@ -6006,6 +6006,7 @@
   "7ed26b9d8bbcd20a": "Enhörning",
   "55f0ea2207e185b2": "Bläckfisk",
   "cef63eba7dc7839b": "Grodd",
+  "8c033ff301260065": "Det gick inte att godkänna MCP-servrarna.",
   "cac09e9841b2fb51": "Förhandsvisning av planen är inte tillgänglig.",
   "16a8f79402aa42c5": "ChatGPT-inloggningen kunde inte slutföras",
   "c1301f048c3acc87": "Miljön den var avsedd för är inte tillgänglig på den här enheten.",
@@ -7321,6 +7322,22 @@
   "006696ad3b4cd3fd": "Ta bort projekt",
   "f09f5d0ff34c855e": ["Finns även på ", ["labels"]],
   "b288326dbc315f0e": ["På ", ["labels"]],
+  "47728340e1f517db": "Låta det här projektets agenter använda dess MCP-servrar?",
+  "56181484bf37718c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " deklarerar MCP-servrar i ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3.json"
+    },
+    ". Agenter startar kommandon på den här miljöns dator med dina behörigheter och ansluter till adresser där dina miljövariabler fylls i. Du får frågan igen varje gång en servers konfiguration ändras."
+  ],
+  "c2ac830eef1c002c": "Fortsätt utan MCP-servrar",
+  "46807acd02a4ff72": "Godkänn och fortsätt",
   "e201f553d62bbf4f": ["Lossa ", ["name"]],
   "6f912b1f808787d4": ["Fäst ", ["name"]],
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
@@ -8335,7 +8352,6 @@
     },
     ". De körs på den här miljöns dator med dina behörigheter, utanför alla agentsandlådor. Du får frågan igen varje gång deras text ändras."
   ],
-  "46807acd02a4ff72": "Godkänn och fortsätt",
   "720e66619feea1db": ["Repon i den nya worktreen: ", ["selection"]],
   "2dbf8e827eb27536": "Filtrera repon",
   "d87b38032676a512": "Välj vilka repon den här tråden arbetar i",
@@ -17818,6 +17834,28 @@
   "cd2acbace965052d": "En eller två bokstäver eller siffror.",
   "fc10b8da35c8560e": "Eller klistra in valfri emoji",
   "4051af9bdf152942": "Spara ikon",
+  "241a4b8c9006d3d2": "Projektets MCP-servrar",
+  "830c1360891a6314": "Kunde inte läsa in projektets MCP-servrar",
+  "d2e1732d775124e4": "Det gick inte att godkänna servern",
+  "010aab97503c9cb2": "Det gick inte att återkalla godkännandet",
+  "18f5d581b819017c": ["Återkalla godkännandet av ", ["name"]],
+  "5111fe5a488bbaf6": ["Godkänn ", ["name"]],
+  "30d1f73cc1d0255b": "Ersatt av inställningar",
+  "8e73b883d41d4102": "Av",
+  "f6a91589456cca50": "Godkänt",
+  "50cfe500746f4006": "Avböjd",
+  "c92657bb7f2293ff": "Behöver godkännande",
+  "cd9941658ad09aa3": [
+    "Projektets ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "t3.json"
+    },
+    " deklarerar MCP-servrar för dess agenter. Var och en når agenterna bara så som den godkänts här: en server vars konfiguration ändras behöver godkännas igen. Servrar med samma namn i den här miljöns eller projektets inställningar ersätter dem."
+  ],
+  "f1e5c1be1ac92361": "Godkänn",
+  "0da57b7fe2243152": "Den här anslutningen kan inte godkänna MCP-servrar. Använd en klient som får hantera leverantörer.",
   "b752d257b98e76e8": "Git-repo",
   "bf3283f05a785a2d": "Mapp",
   "e9e59cea46148bff": "Saknas",
@@ -17902,7 +17940,6 @@
   "fde32582280275c3": "Worktree-layout",
   "7acdb0a46d9d1b5b": "Kunde inte läsa in layoutkommandona för worktrees",
   "79088ee5bdc1853e": "Det gick inte att godkänna kommandot",
-  "010aab97503c9cb2": "Det gick inte att återkalla godkännandet",
   "4a9a62174b3b0632": ["Återkalla godkännandet av kommandot ", ["kind"]],
   "6bf1a44aeca7a170": ["Godkänn kommandot ", ["kind"]],
   "f206891e124c77b0": [
@@ -17914,10 +17951,6 @@
     },
     " förbereder worktree-trådar med egna kommandon. De körs på den här miljöns dator med dina behörigheter, och bara så som de godkänts här: ett kommando vars text ändras behöver godkännas igen."
   ],
-  "8e73b883d41d4102": "Av",
-  "f6a91589456cca50": "Godkänt",
-  "c92657bb7f2293ff": "Behöver godkännande",
-  "f1e5c1be1ac92361": "Godkänn",
   "fcb5f3c4d4753326": "Den här anslutningen kan inte godkänna kommandon. Använd en klient som får använda terminalen.",
   "8e312c92e9aaa529": "Välj ett projekt för att hantera dess namn, ikon, utcheckningar och åtgärder.",
   "067beea7d8f6e2c9": "Visa alla miljöer",

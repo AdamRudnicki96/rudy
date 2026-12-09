@@ -6076,6 +6076,7 @@
   "7ed26b9d8bbcd20a": "Licorne",
   "55f0ea2207e185b2": "Pieuvre",
   "cef63eba7dc7839b": "Pousse",
+  "8c033ff301260065": "Impossible d’approuver les serveurs MCP.",
   "cac09e9841b2fb51": "Aperçu du plan indisponible.",
   "16a8f79402aa42c5": "La connexion à ChatGPT n’a pas pu aboutir",
   "c1301f048c3acc87": "L’environnement auquel elle était destinée n’est pas disponible sur cet appareil.",
@@ -7429,6 +7430,22 @@
   "006696ad3b4cd3fd": "Retirer le projet",
   "f09f5d0ff34c855e": ["Aussi sur ", ["labels"]],
   "b288326dbc315f0e": ["Sur ", ["labels"]],
+  "47728340e1f517db": "Autoriser les agents de ce projet à utiliser ses serveurs MCP ?",
+  "56181484bf37718c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " déclare des serveurs MCP dans ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3.json"
+    },
+    ". Les agents lancent des commandes sur la machine de cet environnement avec vos autorisations et se connectent à des adresses complétées avec vos variables d’environnement. La question vous sera reposée chaque fois que la configuration d’un serveur changera."
+  ],
+  "c2ac830eef1c002c": "Continuer sans serveurs MCP",
+  "46807acd02a4ff72": "Approuver et continuer",
   "e201f553d62bbf4f": ["Désépingler ", ["name"]],
   "6f912b1f808787d4": ["Épingler ", ["name"]],
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
@@ -8445,7 +8462,6 @@
     },
     ". Elles s’exécutent sur la machine de cet environnement avec vos autorisations, hors de tout bac à sable d’agent. La question vous sera reposée chaque fois que leur texte changera."
   ],
-  "46807acd02a4ff72": "Approuver et continuer",
   "720e66619feea1db": ["Dépôts dans le nouveau worktree : ", ["selection"]],
   "2dbf8e827eb27536": "Filtrer les dépôts",
   "d87b38032676a512": "Choisissez les dépôts sur lesquels ce fil travaille",
@@ -18013,6 +18029,28 @@
   "cd2acbace965052d": "Une ou deux lettres ou chiffres.",
   "fc10b8da35c8560e": "Ou collez n’importe quel emoji",
   "4051af9bdf152942": "Enregistrer l’icône",
+  "241a4b8c9006d3d2": "Serveurs MCP du projet",
+  "830c1360891a6314": "Impossible de charger les serveurs MCP du projet",
+  "d2e1732d775124e4": "Impossible d’approuver le serveur",
+  "010aab97503c9cb2": "Impossible de révoquer l’approbation",
+  "18f5d581b819017c": ["Révoquer l’approbation de ", ["name"]],
+  "5111fe5a488bbaf6": ["Approuver ", ["name"]],
+  "30d1f73cc1d0255b": "Remplacé par les paramètres",
+  "8e73b883d41d4102": "Désactivé",
+  "f6a91589456cca50": "Approuvée",
+  "50cfe500746f4006": "Refusé",
+  "c92657bb7f2293ff": "Approbation requise",
+  "cd9941658ad09aa3": [
+    "Le ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "t3.json"
+    },
+    " de ce projet déclare des serveurs MCP pour ses agents. Chacun n’atteint les agents que tel qu’approuvé ici : un serveur dont la configuration change doit être approuvé de nouveau. Les serveurs du même nom dans les paramètres de cet environnement ou de ce projet les remplacent."
+  ],
+  "f1e5c1be1ac92361": "Approuver",
+  "0da57b7fe2243152": "Cette connexion ne peut pas approuver de serveurs MCP. Utilisez un client qui peut gérer les fournisseurs.",
   "b752d257b98e76e8": "Dépôt Git",
   "bf3283f05a785a2d": "Dossier",
   "e9e59cea46148bff": "Introuvable",
@@ -18093,7 +18131,6 @@
   "fde32582280275c3": "Disposition des worktrees",
   "7acdb0a46d9d1b5b": "Impossible de charger les commandes de disposition des worktrees",
   "79088ee5bdc1853e": "Impossible d’approuver la commande",
-  "010aab97503c9cb2": "Impossible de révoquer l’approbation",
   "4a9a62174b3b0632": ["Révoquer l’approbation de la commande ", ["kind"]],
   "6bf1a44aeca7a170": ["Approuver la commande ", ["kind"]],
   "f206891e124c77b0": [
@@ -18105,10 +18142,6 @@
     },
     " de ce projet prépare les fils en worktree avec ses propres commandes. Elles s’exécutent sur la machine de cet environnement avec vos autorisations, et uniquement telles qu’approuvées ici : une commande dont le texte change doit être approuvée de nouveau."
   ],
-  "8e73b883d41d4102": "Désactivé",
-  "f6a91589456cca50": "Approuvée",
-  "c92657bb7f2293ff": "Approbation requise",
-  "f1e5c1be1ac92361": "Approuver",
   "fcb5f3c4d4753326": "Cette connexion ne peut pas approuver de commandes. Utilisez un client qui peut utiliser le terminal.",
   "8e312c92e9aaa529": "Choisissez un projet pour gérer son nom, son icône, ses checkouts et ses actions.",
   "067beea7d8f6e2c9": "Afficher tous les environnements",

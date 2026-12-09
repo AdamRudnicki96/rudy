@@ -254,6 +254,8 @@ import * as PortScanner from "./preview/PortScanner.ts";
 import * as WorkspaceEntries from "./workspace/WorkspaceEntries.ts";
 import * as WorkspaceFolders from "./workspace/WorkspaceFolders.ts";
 import * as LayoutCommandApprovalWrites from "./workspace/LayoutCommandApprovalWrites.ts";
+import * as ProjectMcpServerApprovalWrites from "./mcp/ProjectMcpServerApprovalWrites.ts";
+import * as ProjectMcpServers from "./mcp/ProjectMcpServers.ts";
 import * as TaskFolders from "./workspace/TaskFolders.ts";
 import * as KnownWorkspaces from "./workspace/KnownWorkspaces.ts";
 import * as WorkspaceFileSystem from "./workspace/WorkspaceFileSystem.ts";
@@ -1947,6 +1949,9 @@ export const layerWsRpc = (
       const mcpAppRequests = yield* McpAppRequests.McpAppRequests;
       const mcpSignIn = yield* McpSignIn.McpSignIn;
       const agentMcpServers = yield* AgentMcpServers.AgentMcpServers;
+      const projectMcpServers = yield* ProjectMcpServers.ProjectMcpServers;
+      const projectMcpServerApprovalWrites =
+        yield* ProjectMcpServerApprovalWrites.ProjectMcpServerApprovalWrites;
       const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
       const commandOutputHub = yield* CommandOutputHub.CommandOutputHub;
       const threadViewers = yield* ThreadViewers.ThreadViewers;
@@ -3472,6 +3477,17 @@ export const layerWsRpc = (
             Effect.andThen(peerLinkRequests.answer(input)),
           ),
         [WS_METHODS.toolsAgentMcpServers]: () => agentMcpServers.list,
+        [WS_METHODS.toolsProjectMcpServers]: (input) =>
+          projectMcpServers.listForProject(input.projectId),
+        // The one place a t3.json MCP server approval is recorded: a person's client session.
+        // The stored hash is of the transport they saw, so a t3.json edited since stays pending.
+        [WS_METHODS.toolsDecideProjectMcpServers]: (input) =>
+          Effect.forEach(
+            input.decisions,
+            (decision) =>
+              projectMcpServerApprovalWrites.set({ projectId: input.projectId, ...decision }),
+            { discard: true },
+          ).pipe(Effect.andThen(projectMcpServers.listForProject(input.projectId))),
         [WS_METHODS.toolsList]: Effect.fnUntraced(function* (input) {
           const thread =
             input.threadId === undefined
@@ -3518,6 +3534,8 @@ export const layerWsRpc = (
             overrides: thread?.toolOverrides,
             providers: yield* providerRegistry.getProviders,
             cwd,
+            approvedProjectFileMcpServers: (yield* projectMcpServers.loadApproved(projectId))
+              .approved,
           });
         }),
         [WS_METHODS.threadHandoffOptions]: ({ threadId }) =>

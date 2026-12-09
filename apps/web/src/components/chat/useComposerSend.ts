@@ -23,6 +23,7 @@ import {
 import { isUsageLimitsCommand } from "@t3tools/shared/usageLimits";
 import { isSkillReloadCommand } from "@t3tools/client-runtime/providerSkills";
 import {
+  AuthFilesystemReadScope,
   AuthOrchestrationOperateScope,
   type ComposerContextRecord,
   DEFAULT_MODEL,
@@ -140,8 +141,10 @@ import {
 } from "./preparingComposerImages";
 import { fileAttachmentCapabilityBlockReason } from "./composerAttachmentFiles";
 import { useLinkedEnvironments } from "../../state/peerLinks";
-import { readEnvironmentScope } from "../../state/session";
+import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
+import { useEnvironmentQuery } from "../../state/query";
 import { ensureWorktreeLayoutApproved } from "../../worktreeLayoutApproval";
+import { ensureProjectMcpServersDecided } from "../../projectMcpApproval";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import {
   ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
@@ -401,6 +404,17 @@ export function useComposerSend(input: ComposerSendInput) {
     linkCheckoutPullRequest,
   } = input;
   const linkedEnvironments = useLinkedEnvironments(environmentId);
+  // Read while the new thread's first message is written, so asking about the project's t3.json
+  // MCP servers adds no round trip to the send.
+  const canReadProjectFiles = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
+  const projectMcpServers = useEnvironmentQuery(
+    isLocalDraftThread && canReadProjectFiles && activeProject !== null && !activeProjectIsScratch
+      ? serverEnvironment.projectMcpServers({
+          environmentId,
+          input: { projectId: activeProject.id },
+        })
+      : null,
+  ).data;
   const handleNewThread = useNewThreadHandler();
   const navigate = useNavigate();
   const clientSettingsHydrated = useClientSettingsHydrated();
@@ -1130,6 +1144,41 @@ export function useComposerSend(input: ComposerSendInput) {
       if (
         composerDraftContentChanged(
           draftBeforeApproval,
+          useComposerDraftStore.getState().getComposerDraft(composerDraftTarget),
+        )
+      ) {
+        setThreadError(
+          threadIdForSend,
+          m(msg("Draft changed while preparing this message. Review it and send again.")),
+        );
+        return;
+      }
+    }
+    // A new thread's agents get the project's t3.json MCP servers only once a person decided.
+    // Undecided servers stay out on the server either way, so a list not loaded yet just proceeds.
+    if (isLocalDraftThread && projectMcpServers !== null && !activeProjectIsScratch) {
+      const draftBeforeDecision = useComposerDraftStore
+        .getState()
+        .getComposerDraft(composerDraftTarget);
+      sendInFlightRef.current = true;
+      const mcpDecision = await ensureProjectMcpServersDecided({
+        environmentId,
+        projectId: activeProject.id,
+        projectTitle: activeProject.title,
+        servers: projectMcpServers.servers,
+      }).finally(() => {
+        sendInFlightRef.current = false;
+      });
+      if (mcpDecision.status === "cancelled") {
+        return;
+      }
+      if (mcpDecision.status === "blocked") {
+        setThreadError(threadIdForSend, mcpDecision.message);
+        return;
+      }
+      if (
+        composerDraftContentChanged(
+          draftBeforeDecision,
           useComposerDraftStore.getState().getComposerDraft(composerDraftTarget),
         )
       ) {

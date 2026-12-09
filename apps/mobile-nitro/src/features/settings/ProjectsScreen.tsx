@@ -33,6 +33,7 @@ import {
   TextBlock,
   ToggleRow,
 } from "./controls.tsx";
+import { ProjectMcpServersSection } from "./ProjectMcpServersSection.tsx";
 import { ProjectRepositoriesSection } from "./ProjectRepositoriesSection.tsx";
 
 type Navigation = StackNavigationProp<SettingsRoutes & AddProjectRoutes>;
@@ -253,6 +254,17 @@ function ProjectOverview(props: { readonly group: ProjectGroup<EnvironmentProjec
             members.length === 1
               ? m(msg("Repositories"))
               : m(msg`Repositories · ${{ environment: labelOf(member) ?? m(msg("Environment")) }}`)
+          }
+        />
+      ))}
+      {members.map((member) => (
+        <ProjectMcpServersSection
+          key={`${member.environmentId}:${member.id}`}
+          member={member}
+          title={
+            members.length === 1
+              ? m(msg("MCP servers"))
+              : m(msg`MCP servers · ${{ environment: labelOf(member) ?? m(msg("Environment")) }}`)
           }
         />
       ))}

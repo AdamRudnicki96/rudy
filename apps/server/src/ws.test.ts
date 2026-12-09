@@ -202,6 +202,8 @@ import * as VcsStatusBroadcaster from "./vcs/VcsStatusBroadcaster.ts";
 import * as WorkspaceEntries from "./workspace/WorkspaceEntries.ts";
 import * as WorkspaceFolders from "./workspace/WorkspaceFolders.ts";
 import * as LayoutCommandApprovalWrites from "./workspace/LayoutCommandApprovalWrites.ts";
+import * as ProjectMcpServerApprovalWrites from "./mcp/ProjectMcpServerApprovalWrites.ts";
+import * as ProjectMcpServers from "./mcp/ProjectMcpServers.ts";
 import * as TaskFolders from "./workspace/TaskFolders.ts";
 import { ThreadWorktreeRestore } from "./workspace/restoreMissingWorktree.ts";
 import * as WorkspaceFileSystem from "./workspace/WorkspaceFileSystem.ts";
@@ -1697,6 +1699,10 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(TaskFolders.TaskFolders)({}),
   Layer.mock(ThreadWorktreeRestore)({}),
   Layer.mock(LayoutCommandApprovalWrites.LayoutCommandApprovalWrites)({}),
+  Layer.mock(ProjectMcpServers.ProjectMcpServers)({
+    loadApproved: () => Effect.succeed({ approved: {}, unapprovedNames: [] }),
+  }),
+  Layer.mock(ProjectMcpServerApprovalWrites.ProjectMcpServerApprovalWrites)({}),
   Layer.mock(WorkspaceFileSystem.WorkspaceFileSystem)({}),
   Layer.mock(WorktreeSetupTracker.WorktreeSetupTracker)({}),
   FeatureFlags.layerTest(),

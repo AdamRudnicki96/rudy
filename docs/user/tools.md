@@ -109,3 +109,7 @@ A server with a command or URL is added to the project, replacing an environment
 name. One with only `"enabled"` switches an environment server off or on for the project. Under
 `disabledSkills`, `true` hides a skill in the project and `false` brings back one the environment
 hides.
+
+## From the repository
+
+A project's `t3.json` can declare `mcpServers` too, so everyone who opens the repository gets the same servers. Each one reaches agents only after you approve it on that environment, and again after its config changes. Settings servers of the same name win: a project entry first, then the environment's, then `t3.json`. A project entry with only `"enabled"` can switch a `t3.json` server off or on. See [`t3.json`](./t3-json.md#mcp-servers-mcpservers).

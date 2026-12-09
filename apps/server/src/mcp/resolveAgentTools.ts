@@ -2,6 +2,7 @@ import {
   type AgentToolsList,
   type AgentToolsMcpServer,
   type AgentToolsSkill,
+  type McpServers,
   mcpServerTransportSummary,
   type ProjectId,
   type ProviderInstanceId,
@@ -11,9 +12,28 @@ import {
   type ThreadToolOverrides,
 } from "@t3tools/contracts";
 import { applyThreadToolOverrides, isSkillDisabled } from "@t3tools/shared/agentTools";
-import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import { mergeEffectiveMcpServers, resolveProjectSettings } from "@t3tools/shared/projectSettings";
 
 import type { McpProviderSessionTools } from "@t3tools/provider-core/server/mcpSession";
+
+function effectiveToolsWithProjectFile(
+  settings: ServerSettings,
+  projectId: ProjectId | null,
+  approvedProjectFileMcpServers?: McpServers,
+) {
+  const project = resolveProjectSettings(settings, projectId).settings;
+  if (approvedProjectFileMcpServers === undefined) return project;
+  const projectOverrides =
+    projectId === null ? undefined : settings.projectSettingsOverrides[projectId]?.mcpServers;
+  return {
+    ...project,
+    mcpServers: mergeEffectiveMcpServers({
+      projectFile: approvedProjectFileMcpServers,
+      environment: settings.mcpServers,
+      project: projectOverrides,
+    }),
+  };
+}
 
 /**
  * A thread's tools from secret-materialized settings: project overrides, then
@@ -24,9 +44,10 @@ export function resolveAgentTools(
   settings: ServerSettings,
   projectId: ProjectId | null,
   threadOverrides?: ThreadToolOverrides,
+  approvedProjectFileMcpServers?: McpServers,
 ): McpProviderSessionTools {
   const effective = applyThreadToolOverrides(
-    resolveProjectSettings(settings, projectId).settings,
+    effectiveToolsWithProjectFile(settings, projectId, approvedProjectFileMcpServers),
     threadOverrides,
   );
   const servers: ResolvedMcpServer[] = Object.entries(effective.mcpServers)
@@ -63,8 +84,13 @@ export function listAgentTools(input: {
   readonly providers: ReadonlyArray<ServerProvider>;
   /** The folder the thread's agents work in; its scanned skills replace the machine's, as in the composer. */
   readonly cwd?: string | undefined;
+  readonly approvedProjectFileMcpServers?: McpServers | undefined;
 }): AgentToolsList {
-  const project = resolveProjectSettings(input.settings, input.projectId).settings;
+  const project = effectiveToolsWithProjectFile(
+    input.settings,
+    input.projectId,
+    input.approvedProjectFileMcpServers,
+  );
   const effective = applyThreadToolOverrides(project, input.overrides);
   const projectEntries =
     input.projectId === null
@@ -72,11 +98,20 @@ export function listAgentTools(input: {
       : input.settings.projectSettingsOverrides[input.projectId]?.mcpServers;
   const mcpServers = Object.entries(project.mcpServers)
     .map(([name, server]): AgentToolsMcpServer => {
-      const own = projectEntries !== undefined && Object.hasOwn(projectEntries, name);
+      const own =
+        projectEntries !== undefined && Object.hasOwn(projectEntries, name)
+          ? projectEntries[name]
+          : undefined;
+      const definedBy: AgentToolsMcpServer["definedBy"] =
+        own?.transport !== undefined
+          ? "project"
+          : Object.hasOwn(input.settings.mcpServers, name)
+            ? "settings"
+            : "t3.json";
       return {
         name,
         summary: mcpServerTransportSummary(server.transport),
-        definedBy: own && projectEntries[name]!.transport !== undefined ? "project" : "settings",
+        definedBy,
         settingsEnabled: server.enabled,
         enabled: effective.mcpServers[name]!.enabled,
       };

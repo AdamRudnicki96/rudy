@@ -72,6 +72,13 @@ model.
   read. A command that waited for another one's turn is checked again, who asked, file and
   approval, before it starts; one refused then ran nothing, so the project's `remove` does not run
   for it either.
+- **A project's `t3.json` MCP servers reach agents only as a person approved them.** Their commands
+  and URLs come from the repository, so an approval, recorded by a client session holding
+  `providers:manage`, is keyed by a hash of the exact transport the person saw; any edit leaves the
+  server out until approved again. [`ProjectMcpServers`](../../apps/server/src/mcp/ProjectMcpServers.ts)
+  fails closed, and every path that hands servers out (session prep, `tools.list`, the MCP gateway's
+  route checks) merges only its approved set beneath settings. Recording a decision is a client RPC
+  only: `t3code/no-project-mcp-approval-writes` keeps the write side out of every other module.
 - **A repository's push hooks run for an agent below Full access only as a person approved
   them.** `pull_request_create` pushes as the server's OS user, and Git would run the checkout's
   `pre-push` and `reference-transaction` hooks, which the agent may have written. By the rule

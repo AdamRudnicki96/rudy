@@ -1751,12 +1751,18 @@ export function createServerEnvironmentAtoms<R, E>(
       Atom.withLabel(`environment-data:server:providers:${environmentId}`),
     ),
   );
-  // Changes only when what `tools.list` reads does: MCP/skill settings or providers' skill scans.
+  /** Bumped after a person decides on a project's t3.json MCP servers, which settings don't record. */
+  const projectMcpApprovalRevision = Atom.family((_environmentId: EnvironmentId) =>
+    Atom.make(0).pipe(Atom.keepAlive),
+  );
+  // Changes only when what `tools.list` reads does: MCP/skill settings, t3.json approvals, or
+  // providers' skill scans.
   const toolsListInputs = Atom.family((environmentId: EnvironmentId) =>
     Atom.make((get) => {
       const settings = get(settingsValueAtom(environmentId));
       const providers = get(providersValueAtom(environmentId));
       return {
+        projectMcpApprovals: get(projectMcpApprovalRevision(environmentId)),
         mcpServers: settings?.mcpServers ?? null,
         disabledSkills: settings?.disabledSkills ?? null,
         projectToolOverrides:
@@ -2011,6 +2017,26 @@ export function createServerEnvironmentAtoms<R, E>(
     agentMcpServers: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:agent-mcp-servers",
       tag: WS_METHODS.toolsAgentMcpServers,
+    }),
+    /** The MCP servers a project's `t3.json` declares as it holds them now, each with its approval. */
+    projectMcpServers: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:project-mcp-servers",
+      tag: WS_METHODS.toolsProjectMcpServers,
+      staleTimeMs: 0,
+      refreshTrigger: ({ environmentId }) => projectMcpApprovalRevision(environmentId),
+    }),
+    /** The same read as a one-off, for a check made as a thread is about to start. */
+    readProjectMcpServers: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:read-project-mcp-servers",
+      tag: WS_METHODS.toolsProjectMcpServers,
+    }),
+    decideProjectMcpServers: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:decide-project-mcp-servers",
+      tag: WS_METHODS.toolsDecideProjectMcpServers,
+      onSuccess: ({ environmentId }, registry) =>
+        Effect.sync(() =>
+          registry.update(projectMcpApprovalRevision(environmentId), (count) => count + 1),
+        ),
     }),
     mcpGatewaySignInStart: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:mcp-gateway-sign-in-start",

@@ -6755,6 +6755,7 @@
   "7ed26b9d8bbcd20a": "Jednorożec",
   "55f0ea2207e185b2": "Ośmiornica",
   "cef63eba7dc7839b": "Sadzonka",
+  "8c033ff301260065": "Nie udało się zatwierdzić serwerów MCP.",
   "cac09e9841b2fb51": "Podgląd planu jest niedostępny.",
   "16a8f79402aa42c5": "Nie udało się ukończyć logowania do ChatGPT",
   "c1301f048c3acc87": "Środowisko, dla którego było przeznaczone, nie jest dostępne na tym urządzeniu.",
@@ -8133,6 +8134,22 @@
   "006696ad3b4cd3fd": "Usuń projekt",
   "f09f5d0ff34c855e": ["Również na ", ["labels"]],
   "b288326dbc315f0e": ["Na ", ["labels"]],
+  "47728340e1f517db": "Udostępnić agentom tego projektu jego serwery MCP?",
+  "56181484bf37718c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " deklaruje serwery MCP w ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3.json"
+    },
+    ". Agenci uruchamiają polecenia na maszynie tego środowiska z Twoimi uprawnieniami i łączą się z adresami uzupełnionymi Twoimi zmiennymi środowiskowymi. Zostaniesz zapytany ponownie za każdym razem, gdy zmieni się konfiguracja serwera."
+  ],
+  "c2ac830eef1c002c": "Kontynuuj bez serwerów MCP",
+  "46807acd02a4ff72": "Zatwierdź i kontynuuj",
   "e201f553d62bbf4f": ["Odepnij ", ["name"]],
   "6f912b1f808787d4": ["Przypnij ", ["name"]],
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
@@ -9286,7 +9303,6 @@
     },
     ". Działają one na maszynie tego środowiska z Twoimi uprawnieniami, poza piaskownicą agenta. O każdej zmianie ich tekstu zostaniesz zapytany ponownie."
   ],
-  "46807acd02a4ff72": "Zatwierdź i kontynuuj",
   "720e66619feea1db": ["Repozytoria w nowym worktree: ", ["selection"]],
   "2dbf8e827eb27536": "Filtruj repozytoria",
   "d87b38032676a512": "Wybierz repozytoria, nad którymi pracuje ten wątek",
@@ -19343,6 +19359,28 @@
   "cd2acbace965052d": "Jedna lub dwie litery albo cyfry.",
   "fc10b8da35c8560e": "Albo wklej dowolny emoji",
   "4051af9bdf152942": "Zapisz ikonę",
+  "241a4b8c9006d3d2": "Serwery MCP projektu",
+  "830c1360891a6314": "Nie udało się wczytać serwerów MCP projektu",
+  "d2e1732d775124e4": "Nie udało się zatwierdzić serwera",
+  "010aab97503c9cb2": "Nie udało się cofnąć zatwierdzenia",
+  "18f5d581b819017c": ["Cofnij zatwierdzenie ", ["name"]],
+  "5111fe5a488bbaf6": ["Zatwierdź ", ["name"]],
+  "30d1f73cc1d0255b": "Zastąpiony przez ustawienia",
+  "8e73b883d41d4102": "Wył.",
+  "f6a91589456cca50": "Zatwierdzone",
+  "50cfe500746f4006": "Odrzucony",
+  "c92657bb7f2293ff": "Wymaga zatwierdzenia",
+  "cd9941658ad09aa3": [
+    "Plik ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "t3.json"
+    },
+    " tego projektu deklaruje serwery MCP dla jego agentów. Każdy z nich trafia do agentów wyłącznie w postaci zatwierdzonej tutaj: serwer, którego konfiguracja się zmieni, wymaga ponownego zatwierdzenia. Serwery o tej samej nazwie w ustawieniach tego środowiska lub projektu zastępują je."
+  ],
+  "f1e5c1be1ac92361": "Zatwierdź",
+  "0da57b7fe2243152": "To połączenie nie może zatwierdzać serwerów MCP. Użyj klienta, który może zarządzać dostawcami.",
   "b752d257b98e76e8": "Repozytorium gita",
   "bf3283f05a785a2d": "Folder",
   "e9e59cea46148bff": "Brak",
@@ -19422,7 +19460,6 @@
   "fde32582280275c3": "Układ worktree",
   "7acdb0a46d9d1b5b": "Nie udało się wczytać poleceń układu worktree",
   "79088ee5bdc1853e": "Nie udało się zatwierdzić polecenia",
-  "010aab97503c9cb2": "Nie udało się cofnąć zatwierdzenia",
   "4a9a62174b3b0632": ["Cofnij zatwierdzenie polecenia ", ["kind"]],
   "6bf1a44aeca7a170": ["Zatwierdź polecenie ", ["kind"]],
   "f206891e124c77b0": [
@@ -19434,10 +19471,6 @@
     },
     " własnymi poleceniami. Działają one na maszynie tego środowiska z Twoimi uprawnieniami i wyłącznie po zatwierdzeniu tutaj: polecenie, którego tekst się zmieni, wymaga ponownego zatwierdzenia."
   ],
-  "8e73b883d41d4102": "Wył.",
-  "f6a91589456cca50": "Zatwierdzone",
-  "c92657bb7f2293ff": "Wymaga zatwierdzenia",
-  "f1e5c1be1ac92361": "Zatwierdź",
   "fcb5f3c4d4753326": "To połączenie nie może zatwierdzać poleceń. Użyj klienta, który może korzystać z terminala.",
   "8e312c92e9aaa529": "Wybierz projekt, aby zarządzać jego nazwą, ikoną, checkoutami i akcjami.",
   "067beea7d8f6e2c9": "Pokaż wszystkie środowiska",

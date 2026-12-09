@@ -11,6 +11,10 @@ import {
   AgentToolsList,
   AgentToolsListError,
   AgentToolsListInput,
+  ProjectMcpApprovalError,
+  ToolsDecideProjectMcpServersInput,
+  ToolsProjectMcpServersInput,
+  ToolsProjectMcpServersResult,
 } from "./agentTools.ts";
 import {
   McpAppCallToolInput,
@@ -626,6 +630,8 @@ export const WS_METHODS = {
   serverRefreshProviders: "server.refreshProviders",
   toolsList: "tools.list",
   toolsAgentMcpServers: "tools.agentMcpServers",
+  toolsProjectMcpServers: "tools.projectMcpServers",
+  toolsDecideProjectMcpServers: "tools.decideProjectMcpServers",
   serverGetProviderRuntimeModeLimits: "server.getProviderRuntimeModeLimits",
   serverUpdateProvider: "server.updateProvider",
   serverUpdateServer: "server.updateServer",
@@ -1003,6 +1009,26 @@ const WsToolsAgentMcpServersRpc = Rpc.make(WS_METHODS.toolsAgentMcpServers, {
   payload: Schema.Struct({}),
   success: AgentMcpServers,
   error: EnvironmentAuthorizationError,
+});
+
+const WsToolsProjectMcpServersRpc = Rpc.make(WS_METHODS.toolsProjectMcpServers, {
+  payload: ToolsProjectMcpServersInput,
+  success: ToolsProjectMcpServersResult,
+  error: Schema.Union([
+    ProjectMcpApprovalError,
+    ServerSettingsError,
+    EnvironmentAuthorizationError,
+  ]),
+});
+
+const WsToolsDecideProjectMcpServersRpc = Rpc.make(WS_METHODS.toolsDecideProjectMcpServers, {
+  payload: ToolsDecideProjectMcpServersInput,
+  success: ToolsProjectMcpServersResult,
+  error: Schema.Union([
+    ProjectMcpApprovalError,
+    ServerSettingsError,
+    EnvironmentAuthorizationError,
+  ]),
 });
 
 const WsServerRunStorageCleanupRpc = Rpc.make(WS_METHODS.serverRunStorageCleanup, {
@@ -2701,6 +2727,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerRefreshProvidersRpc,
   WsToolsListRpc,
   WsToolsAgentMcpServersRpc,
+  WsToolsProjectMcpServersRpc,
+  WsToolsDecideProjectMcpServersRpc,
   WsServerUpdateProviderRpc,
   WsProviderConsumeResetCreditRpc,
   WsProviderAuthStartRpc,

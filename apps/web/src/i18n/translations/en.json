@@ -5933,6 +5933,7 @@
   "7ed26b9d8bbcd20a": "Unicorn",
   "55f0ea2207e185b2": "Octopus",
   "cef63eba7dc7839b": "Seedling",
+  "8c033ff301260065": "Could not approve the MCP servers.",
   "cac09e9841b2fb51": "Plan preview unavailable.",
   "16a8f79402aa42c5": "ChatGPT sign-in couldn't finish",
   "c1301f048c3acc87": "The environment it was for isn't available on this device.",
@@ -7248,6 +7249,22 @@
   "006696ad3b4cd3fd": "Remove project",
   "f09f5d0ff34c855e": ["Also on ", ["labels"]],
   "b288326dbc315f0e": ["On ", ["labels"]],
+  "47728340e1f517db": "Give this project's agents its MCP servers?",
+  "56181484bf37718c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " declares MCP servers in ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3.json"
+    },
+    ". Agents start commands on this environment's machine with your permissions and connect to addresses with your environment variables filled in. You are asked again whenever a server's config changes."
+  ],
+  "c2ac830eef1c002c": "Continue without",
+  "46807acd02a4ff72": "Approve and continue",
   "e201f553d62bbf4f": ["Unpin ", ["name"]],
   "6f912b1f808787d4": ["Pin ", ["name"]],
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
@@ -8258,7 +8275,6 @@
     },
     ". They run on this environment's machine with your permissions, outside any agent sandbox. You are asked again whenever their text changes."
   ],
-  "46807acd02a4ff72": "Approve and continue",
   "720e66619feea1db": ["Repositories in the new worktree: ", ["selection"]],
   "2dbf8e827eb27536": "Filter repositories",
   "d87b38032676a512": "Choose the repositories this thread works on",
@@ -17706,6 +17722,28 @@
   "cd2acbace965052d": "One or two letters or numbers.",
   "fc10b8da35c8560e": "Or paste any emoji",
   "4051af9bdf152942": "Save icon",
+  "241a4b8c9006d3d2": "Project MCP servers",
+  "830c1360891a6314": "Could not load the project's MCP servers",
+  "d2e1732d775124e4": "Could not approve the server",
+  "010aab97503c9cb2": "Could not revoke the approval",
+  "18f5d581b819017c": ["Revoke approval of ", ["name"]],
+  "5111fe5a488bbaf6": ["Approve ", ["name"]],
+  "30d1f73cc1d0255b": "Replaced by settings",
+  "8e73b883d41d4102": "Off",
+  "f6a91589456cca50": "Approved",
+  "50cfe500746f4006": "Declined",
+  "c92657bb7f2293ff": "Needs approval",
+  "cd9941658ad09aa3": [
+    "This project's ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "t3.json"
+    },
+    " declares MCP servers for its agents. Each one reaches agents only as approved here: a server whose config changes needs approval again. Servers in this environment's or project's settings with the same name replace them."
+  ],
+  "f1e5c1be1ac92361": "Approve",
+  "0da57b7fe2243152": "This connection cannot approve MCP servers. Use a client that can manage providers.",
   "b752d257b98e76e8": "Git repository",
   "bf3283f05a785a2d": "Folder",
   "e9e59cea46148bff": "Missing",
@@ -17785,7 +17823,6 @@
   "fde32582280275c3": "Worktree layout",
   "7acdb0a46d9d1b5b": "Could not load the worktree layout commands",
   "79088ee5bdc1853e": "Could not approve the command",
-  "010aab97503c9cb2": "Could not revoke the approval",
   "4a9a62174b3b0632": ["Revoke approval of the ", ["kind"], " command"],
   "6bf1a44aeca7a170": ["Approve the ", ["kind"], " command"],
   "f206891e124c77b0": [
@@ -17797,10 +17834,6 @@
     },
     " sets up worktree threads with its own commands. They run on this environment's machine with your permissions, and only as approved here: a command whose text changes needs approval again."
   ],
-  "8e73b883d41d4102": "Off",
-  "f6a91589456cca50": "Approved",
-  "c92657bb7f2293ff": "Needs approval",
-  "f1e5c1be1ac92361": "Approve",
   "fcb5f3c4d4753326": "This connection cannot approve commands. Use a client that can use the terminal.",
   "8e312c92e9aaa529": "Choose a project to manage its name, icon, checkouts and actions.",
   "067beea7d8f6e2c9": "Show all environments",
