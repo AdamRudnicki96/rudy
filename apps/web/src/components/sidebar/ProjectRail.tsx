@@ -13,7 +13,7 @@ import { CSS } from "@dnd-kit/utilities";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
-import { part, plural, useGT } from "gt-react";
+import { part, plural, useGT, useLocale } from "gt-react";
 import { HouseIcon, MessagesSquareIcon } from "lucide-react";
 import {
   memo,
@@ -28,7 +28,12 @@ import { cn } from "~/lib/utils";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { PreviewCard, PreviewCardPopup, PreviewCardTrigger } from "../ui/preview-card";
-import { HOME_RAIL_KEY, type ProjectRailSummary } from "./projectRail.logic";
+import {
+  HOME_RAIL_KEY,
+  type ProjectRailAttention,
+  type ProjectRailAttentionNeed,
+  type ProjectRailSummary,
+} from "./projectRail.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ThreadPreviewList } from "./ThreadPreviewList";
 
@@ -37,6 +42,14 @@ const RAIL_TILE_CLASS_NAME =
   "relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sidebar-foreground/80 outline-none transition-shadow hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 const RAIL_TILE_SELECTED_CLASS_NAME =
   "bg-sidebar-row-selected text-sidebar-foreground ring-2 ring-sidebar-foreground/70 ring-offset-2 ring-offset-sidebar";
+
+// The rows' status colours, so a badge matches the rows its card lists.
+const ATTENTION_BADGE_CLASS_NAME: Record<ProjectRailAttentionNeed, string> = {
+  approval: "bg-warning text-black",
+  input: "bg-indigo-500 text-white",
+  request: "bg-guest text-white",
+  limited: "bg-warning text-black",
+};
 
 export type ProjectRailSummaries = ReadonlyMap<string, ProjectRailSummary<EnvironmentThreadShell>>;
 
@@ -221,6 +234,7 @@ function SortableRailProject(props: Omit<RailProjectProps, "sortable">): ReactEl
 
 function RailProject(props: RailProjectProps): ReactElement {
   const gt = useGT();
+  const locale = useLocale();
   const cardActionsRef = useRef<PreviewCardPrimitive.Root.Actions | null>(null);
   const { project, summary, sortable } = props;
   const title = props.title ?? project.displayName;
@@ -228,14 +242,46 @@ function RailProject(props: RailProjectProps): ReactElement {
   const dot = summary?.dot ?? null;
   const hasAttention = attentionCount > 0;
   const needs = summary?.needs ?? [];
+  const topAttention = summary?.attention[0]?.need ?? null;
+  const attentionLabel = ({ need, count }: ProjectRailAttention): string => {
+    switch (need) {
+      case "approval":
+        return gt`${plural(
+          { count },
+          {
+            one: part`${{ count }} needs approval`,
+            other: part`${{ count }} need approval`,
+          },
+        )}`;
+      case "input":
+        return gt`${plural(
+          { count },
+          { one: part`${{ count }} question`, other: part`${{ count }} questions` },
+        )}`;
+      case "request":
+        return gt`${plural(
+          { count },
+          {
+            one: part`${{ count }} guest request`,
+            other: part`${{ count }} guest requests`,
+          },
+        )}`;
+      case "limited":
+        return gt`${plural(
+          { count },
+          {
+            one: part`${{ count }} hit a usage limit`,
+            other: part`${{ count }} hit a usage limit`,
+          },
+        )}`;
+    }
+  };
   const label = hasAttention
-    ? gt`${{ project: title }}, ${plural(
-        { count: attentionCount },
-        {
-          one: part`${{ count: attentionCount }} thread needs you`,
-          other: part`${{ count: attentionCount }} threads need you`,
-        },
-      )}`
+    ? gt`${{ project: title }}, ${{
+        needs: new Intl.ListFormat(locale, { type: "unit" }).format(
+          (summary?.attention ?? []).map(attentionLabel),
+        ),
+      }}`
     : dot === "failed"
       ? gt`${{ project: title }}, failed`
       : dot === "unread"
@@ -302,7 +348,10 @@ function RailProject(props: RailProjectProps): ReactElement {
       {hasAttention ? (
         <span
           aria-hidden
-          className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-3xs font-semibold tabular-nums leading-none text-white ring-2 ring-sidebar"
+          className={cn(
+            "absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-3xs font-semibold tabular-nums leading-none ring-2 ring-sidebar",
+            topAttention !== null && ATTENTION_BADGE_CLASS_NAME[topAttention],
+          )}
         >
           {attentionCount > 9 ? "9+" : attentionCount}
         </span>
@@ -311,7 +360,7 @@ function RailProject(props: RailProjectProps): ReactElement {
           aria-hidden
           className={cn(
             "absolute -right-0.5 -top-0.5 size-2.5 rounded-full ring-2 ring-sidebar",
-            dot === "failed" ? "bg-error" : "bg-sidebar-foreground",
+            dot === "failed" ? "bg-error" : "bg-success",
           )}
         />
       ) : dot === "working" ? (

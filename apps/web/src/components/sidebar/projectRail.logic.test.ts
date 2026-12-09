@@ -65,6 +65,10 @@ describe("summarizeProjectRail", () => {
 
     const web = summaries.get("web");
     expect(web?.attentionCount).toBe(2);
+    expect(web?.attention).toEqual([
+      { need: "approval", count: 1 },
+      { need: "input", count: 1 },
+    ]);
     expect(web?.dot).toBe("attention");
     expect(web?.needs.map((entry) => [entry.thread.id, entry.need])).toEqual([
       ["approval", "approval"],

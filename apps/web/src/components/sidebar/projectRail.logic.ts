@@ -10,7 +10,8 @@ import {
 
 export const HOME_RAIL_KEY = "home";
 
-export type ProjectRailNeed = "approval" | "input" | "request" | "limited" | "failed" | "unread";
+export type ProjectRailAttentionNeed = "approval" | "input" | "request" | "limited";
+export type ProjectRailNeed = ProjectRailAttentionNeed | "failed" | "unread";
 
 const NEED_RANK: Record<ProjectRailNeed, number> = {
   approval: 0,
@@ -32,10 +33,17 @@ export interface ProjectRailThreadNeed<TThread> {
   readonly need: ProjectRailNeed;
 }
 
+export interface ProjectRailAttention {
+  readonly need: ProjectRailAttentionNeed;
+  readonly count: number;
+}
+
 export interface ProjectRailSummary<TThread> {
   readonly dot: ProjectFolderDot | null;
   /** Threads waiting on the user: approvals, questions, guest requests and usage limits. */
   readonly attentionCount: number;
+  /** Attention counts per kind, most urgent first. */
+  readonly attention: ReadonlyArray<ProjectRailAttention>;
   readonly needs: ReadonlyArray<ProjectRailThreadNeed<TThread>>;
 }
 
@@ -73,8 +81,26 @@ function resolveProjectRailNeed(thread: ThreadListRowStatusInput): ProjectRailNe
   }
 }
 
-function isAttentionNeed(need: ProjectRailNeed): boolean {
+function isAttentionNeed(need: ProjectRailNeed): need is ProjectRailAttentionNeed {
   return need !== "failed" && need !== "unread";
+}
+
+function countAttention(
+  needs: ReadonlyArray<{ readonly need: ProjectRailNeed }>,
+): ProjectRailAttention[] {
+  const attention: ProjectRailAttention[] = [];
+  for (const { need } of needs) {
+    if (!isAttentionNeed(need)) {
+      continue;
+    }
+    const last = attention.at(-1);
+    if (last?.need === need) {
+      attention[attention.length - 1] = { need, count: last.count + 1 };
+    } else {
+      attention.push({ need, count: 1 });
+    }
+  }
+  return attention;
 }
 
 /** Summaries keyed by logical project key, for threads that are neither settled nor snoozed. */
@@ -107,9 +133,11 @@ export function summarizeProjectRail<TThread extends ProjectRailThread>(args: {
           NEED_RANK[left.need] - NEED_RANK[right.need] ||
           right.thread.updatedAt.localeCompare(left.thread.updatedAt),
       );
+    const attention = countAttention(needs);
     summaries.set(projectKey, {
       dot: resolveProjectFolderDot(threads),
-      attentionCount: needs.filter((entry) => isAttentionNeed(entry.need)).length,
+      attentionCount: attention.reduce((total, entry) => total + entry.count, 0),
+      attention,
       needs,
     });
   }

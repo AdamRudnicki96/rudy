@@ -21193,18 +21193,47 @@
   "a294d1740aa48375": "Press shortcut…",
   "9648647691fbd9e4": "Change shortcut",
   "5d79960ab601b701": "Choose shortcut",
-  "b83bb927a528a5c1": [
-    ["project"],
-    ", ",
+  "14863056b2bc1732": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " thread needs you"],
-        "other": [["count"], " threads need you"]
+        "one": [["count"], " needs approval"],
+        "other": [["count"], " need approval"]
       }
     ]
   ],
+  "a42873ec14e92426": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " question"],
+        "other": [["count"], " questions"]
+      }
+    ]
+  ],
+  "7bb9f99a27454286": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " guest request"],
+        "other": [["count"], " guest requests"]
+      }
+    ]
+  ],
+  "a46b4892042449c3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " hit a usage limit"],
+        "other": [["count"], " hit a usage limit"]
+      }
+    ]
+  ],
+  "c9224018dd3c57c4": [["project"], ", ", ["needs"]],
   "0b27c2ea7684e0ce": [["project"], ", failed"],
   "14f5d6a341385b4b": [["project"], ", done"],
   "330909a8f9f827e3": [["project"], ", working"],
