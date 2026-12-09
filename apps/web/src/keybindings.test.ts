@@ -252,7 +252,7 @@ describe("split/new/close terminal shortcuts", () => {
 
 describe("thread navigation helpers", () => {
   it("keeps default thread jumps off the web so the browser can switch tabs", () => {
-    const input = event({ key: "1", metaKey: true });
+    const input = event({ key: "1", ctrlKey: true });
     assert.isNull(
       resolveShortcutCommand(input, DEFAULT_RESOLVED_KEYBINDINGS, {
         platform: "MacIntel",
@@ -266,9 +266,16 @@ describe("thread navigation helpers", () => {
       }),
       "thread.jump.1",
     );
+    assert.strictEqual(
+      resolveShortcutCommand(event({ key: "1", altKey: true }), DEFAULT_RESOLVED_KEYBINDINGS, {
+        platform: "Win32",
+        context: { isDesktop: true },
+      }),
+      "thread.jump.1",
+    );
     assert.isFalse(
       shouldShowThreadJumpHintsForModifiers(
-        event({ metaKey: true }),
+        event({ ctrlKey: true }),
         DEFAULT_RESOLVED_KEYBINDINGS,
         {
           platform: "MacIntel",
@@ -278,13 +285,23 @@ describe("thread navigation helpers", () => {
     );
     assert.isTrue(
       shouldShowThreadJumpHintsForModifiers(
-        event({ metaKey: true }),
+        event({ ctrlKey: true }),
         DEFAULT_RESOLVED_KEYBINDINGS,
         {
           platform: "MacIntel",
           context: { isDesktop: true },
         },
       ),
+    );
+  });
+
+  it("gives mod+digit to project jumps on desktop", () => {
+    assert.strictEqual(
+      resolveShortcutCommand(event({ key: "2", metaKey: true }), DEFAULT_RESOLVED_KEYBINDINGS, {
+        platform: "MacIntel",
+        context: { isDesktop: true },
+      }),
+      "project.jump.2",
     );
   });
 });
@@ -310,7 +327,7 @@ describe("model picker navigation helpers", () => {
         platform: "MacIntel",
         context: { isDesktop: true, modelPickerOpen: false },
       }),
-      "thread.jump.3",
+      "project.jump.3",
     );
   });
 });
