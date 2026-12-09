@@ -22,11 +22,17 @@ export interface ProjectGroupingSettings {
 
 export type ProjectGroupingMode = SidebarProjectGroupingMode;
 
-export function selectProjectGroupingSettings(settings: ClientSettings): ProjectGroupingSettings {
-  return {
-    sidebarProjectGroupingMode: settings.sidebarProjectGroupingMode,
-    sidebarProjectGroupingOverrides: settings.sidebarProjectGroupingOverrides,
-  };
+const repositoryProjectGrouping: ProjectGroupingSettings = {
+  sidebarProjectGroupingMode: "repository",
+  sidebarProjectGroupingOverrides: {},
+};
+
+/**
+ * Rudy shows one project per repository on every machine, so stored grouping modes and
+ * per-checkout overrides from upstream settings are ignored.
+ */
+export function selectProjectGroupingSettings(_settings: ClientSettings): ProjectGroupingSettings {
+  return repositoryProjectGrouping;
 }
 
 function uniqueNonEmptyValues(values: ReadonlyArray<string | null | undefined>): string[] {
