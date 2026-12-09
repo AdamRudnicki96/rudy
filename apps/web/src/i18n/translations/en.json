@@ -21193,12 +21193,6 @@
   "a294d1740aa48375": "Press shortcut…",
   "9648647691fbd9e4": "Change shortcut",
   "5d79960ab601b701": "Choose shortcut",
-  "94bd7d48f52d4004": "Needs approval",
-  "5148a5ea1a1dd16e": "Asked a question",
-  "cdebd267f7018799": "Guest request",
-  "1d1d25f00c2bace3": "Usage limit",
-  "d566ecfca4089f66": "Failed",
-  "2ec446ff00e9874f": "Done",
   "b83bb927a528a5c1": [
     ["project"],
     ", ",
@@ -21214,18 +21208,6 @@
   "0b27c2ea7684e0ce": [["project"], ", failed"],
   "14f5d6a341385b4b": [["project"], ", done"],
   "330909a8f9f827e3": [["project"], ", working"],
-  "abfa60b4afa63584": [["reason"], " · ", ["machine"]],
-  "c81158e7a46eb453": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["and ", ["count"], " more"],
-        "other": ["and ", ["count"], " more"]
-      }
-    ]
-  ],
-  "f3b8228932c42842": "Nothing needs you here.",
   "2fbd421139ce3c29": "Go back",
   "c4828c33d09ed09c": "Go forward",
   "aba2fe3ecdb4e1ed": [

@@ -73,7 +73,7 @@ function resolveProjectRailNeed(thread: ThreadListRowStatusInput): ProjectRailNe
   }
 }
 
-export function isAttentionNeed(need: ProjectRailNeed): boolean {
+function isAttentionNeed(need: ProjectRailNeed): boolean {
   return need !== "failed" && need !== "unread";
 }
 
