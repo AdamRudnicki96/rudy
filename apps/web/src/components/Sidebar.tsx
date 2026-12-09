@@ -281,7 +281,7 @@ import {
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
-import { SidebarScopeTitle, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 import { ProjectRail } from "./sidebar/ProjectRail";
 import { sidebarProviderEntriesAtom } from "./sidebar/sidebarProviderEntries";
@@ -3631,19 +3631,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       </ComboboxPopup>
     </Combobox>
   );
-  const scopeTitle =
-    selectedRailKey === HOME_RAIL_KEY
-      ? gt`Home`
-      : scopedRailProject === undefined
-        ? gt`Projects`
-        : scopedRailProject.isScratch
-          ? gt`Chat`
-          : scopedRailProject.displayName;
-  const openScopeMenu =
-    scopedRailProject === undefined || scopedRailProject.isScratch
-      ? undefined
-      : (position: { readonly x: number; readonly y: number }) =>
-          handleProjectFolderContextMenu(scopedRailProject, position, "mouse");
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
@@ -3672,7 +3659,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             className="min-h-full"
             fixedHeader={
               <SidebarGroup className="z-[1]">
-                <SidebarScopeTitle title={scopeTitle} onOpenMenu={openScopeMenu} />
                 <SidebarThreadHeader
                   onNewThread={handleNewThreadClick}
                   newThreadDisabled={projects.length === 0}

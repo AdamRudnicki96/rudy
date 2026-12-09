@@ -36,7 +36,7 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 On web and desktop, a narrow rail on the left of the sidebar switches between projects. The sidebar then shows only that project's threads, in the usual **Pinned**, **Active**, **Working**, **Snoozed**, and **Settled** sections.
 
 - **Home** at the top shows threads from every project. **Chat** at the bottom holds threads you started without a project.
-- **Pinned projects** sit between them. Pin a project from its menu (right-click it in the rail, or click the project name above the thread list), then drag it in the rail to change the order. The order is saved on each device.
+- **Pinned projects** sit between them. Pin a project with the pin button in the **+** list, or right-click it in the rail, then drag it in the rail to change the order. The order is saved on each device.
 - **Add or open a project**: Click **+** to add a project, or to pick one that is not pinned. It shows in the rail while it is selected.
 - **Jump with the keyboard** (desktop): `mod+1` through `mod+9` open the pinned projects in rail order; hold `mod` to see each project's number. Thread jumps moved to `ctrl+1`–`ctrl+9` on macOS and `alt+1`–`alt+9` elsewhere. See [keybindings](./keybindings.md).
 - **Badges**: A number counts threads waiting on you, in the colour of the most urgent one, the same colours their rows use: amber for an approval or a usage limit, indigo for a question, pink for a guest request. Without one, a red dot means a thread failed, a green dot means a thread finished since you last looked, and a small blue dot means something is running.
