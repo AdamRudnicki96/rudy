@@ -3300,8 +3300,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       railLastThreadByProject[project.projectKey],
       threadShellKey,
     );
-    if (returnThread === null) return;
-    void navigateToThread(scopeThreadRef(returnThread.environmentId, returnThread.id));
+    if (returnThread !== null) {
+      void navigateToThread(scopeThreadRef(returnThread.environmentId, returnThread.id));
+      return;
+    }
+    const newThreadProjectRef = resolveScopedNewThreadProjectRef({
+      shiftKey: false,
+      scopedProjectGroups: [project],
+      viewed: newThreadContext.activeThread ?? newThreadContext.activeDraftThread,
+    });
+    if (newThreadProjectRef !== null) {
+      void handleNewThread(newThreadProjectRef);
+    }
   };
   const openRailHome = () => setProjectScopeKeys([]);
   const openRailChat = () => {
