@@ -9,7 +9,7 @@ import {
 } from "../i18n/locales";
 import { absoluteUrl, STATIC_PAGES } from "../lib/seo";
 
-// Each localized URL lists every translation plus x-default, as Google's sitemap hreflang format asks.
+// Each localized URL lists the English page plus x-default, as Google's sitemap hreflang format asks.
 const alternateLinks = (path: LocalizedPath) =>
   [
     ...LOCALES.map((entry) => ({ hreflang: entry.code, href: localizedHref(entry.code, path) })),

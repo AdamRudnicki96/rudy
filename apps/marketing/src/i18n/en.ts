@@ -1,5 +1,5 @@
-// Source strings. Every other locale must provide the same shape (see `Messages`).
-// `{name}` placeholders are filled at render time and must survive translation.
+// Source strings. English is the only locale.
+// `{name}` placeholders are filled at render time.
 export const en = {
   layout: {
     defaultTitle: "Rudy",
@@ -11,7 +11,6 @@ export const en = {
     download: "Download",
     starsLabel: "Star Rudy on GitHub, {stars} stars",
     githubStars: "{stars} GitHub stars",
-    language: "Language",
     mitLicensed: "MIT licensed",
     iosApp: "iOS app",
     androidApp: "Android app",

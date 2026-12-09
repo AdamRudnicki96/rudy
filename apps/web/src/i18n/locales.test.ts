@@ -4,19 +4,19 @@ import { resolveWebLocaleSelection } from "./locales";
 
 describe("resolveWebLocaleSelection", () => {
   it.each([
-    ["system", ["zh-TW", "en-GB"], "en", undefined],
-    ["de", ["en-US"], "de", "de"],
-  ] as const)("%s with browser languages %j", (language, browserLocales, catalog, formatting) => {
+    ["system", ["zh-TW", "en-GB"]],
+    ["de", ["en-US"]],
+  ] as const)("%s with browser languages %j resolves to English", (language, browserLocales) => {
     expect(resolveWebLocaleSelection(language, browserLocales)).toEqual({
-      catalogLocale: catalog,
-      formattingLocale: formatting,
+      catalogLocale: "en",
+      formattingLocale: undefined,
     });
   });
 
-  it("system follows the desktop OS languages over the pinned browser list", () => {
+  it("system ignores non-English desktop OS languages", () => {
     const pinned = ["en-US", "fr-FR", "fr"];
     expect(resolveWebLocaleSelection("system", pinned, ["fr-FR", "fr"])).toEqual({
-      catalogLocale: "fr",
+      catalogLocale: "en",
       formattingLocale: undefined,
     });
     expect(resolveWebLocaleSelection("system", pinned, [])).toEqual({
@@ -24,8 +24,8 @@ describe("resolveWebLocaleSelection", () => {
       formattingLocale: undefined,
     });
     expect(resolveWebLocaleSelection("de", pinned, ["fr-FR"])).toEqual({
-      catalogLocale: "de",
-      formattingLocale: "de",
+      catalogLocale: "en",
+      formattingLocale: undefined,
     });
   });
 });

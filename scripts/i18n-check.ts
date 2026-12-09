@@ -23,9 +23,7 @@ for (const app of APPS) {
 }
 
 if (failed) {
-  console.error(
-    "\nRun `vp run i18n:generate` in the app, then translate any new keys in every locale catalog.",
-  );
+  console.error("\nRun `vp run i18n:generate` in the app and commit the English catalog.");
   process.exitCode = 1;
 } else {
   console.log(`i18n catalogs match the source in ${APPS.join(", ")}.`);

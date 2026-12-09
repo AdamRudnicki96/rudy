@@ -16,7 +16,6 @@ import {
   fillTemplate,
   LOCALES,
   type Locale,
-  localeInfo,
   type LocalizedPath,
   localizedHref,
   templateParts,
@@ -30,7 +29,7 @@ interface Props {
   jsonLd?: ReadonlyArray<JsonLd>;
   noindex?: boolean;
   locale?: Locale;
-  /** Set when the page exists in every locale; enables the language picker and hreflang links. */
+  /** Set when the page exists in every locale; enables hreflang links. */
   localizedPath?: LocalizedPath;
 }
 
@@ -43,7 +42,6 @@ const {
   jsonLd = [],
   noindex = false,
 } = Astro.props;
-const currentLocale = localeInfo(locale);
 const homeHref = localizedHref(locale, "/");
 const downloadHref = localizedHref(locale, "/download");
 // English-only pages still declare themselves, so every indexable page carries hreflang and x-default.
@@ -120,32 +118,6 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
             <span class="nav-brand-name">Code</span>
           </a>
           <div class="nav-right">
-            {localizedPath && (
-              <details class="nav-lang">
-                <summary class="nav-lang-trigger" aria-label={t.language}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>
-                  <span class="nav-lang-current">{currentLocale.name}</span>
-                  <svg class="nav-lang-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                </summary>
-                <ul class="nav-lang-menu">
-                  {LOCALES.map((entry) => (
-                    <li>
-                      <a
-                        href={localizedHref(entry.code, localizedPath)}
-                        hreflang={entry.code}
-                        lang={entry.code}
-                        aria-current={entry.code === locale ? "true" : undefined}
-                      >
-                        {entry.name}
-                        {entry.code === locale && (
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>
-                        )}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
             <a class="nav-link" href="/docs">{t.docs}</a>
             <a class="nav-link" href={downloadHref}>{t.download}</a>
             <a
@@ -212,23 +184,6 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
       };
       window.addEventListener("scroll", onScroll, { passive: true });
       onScroll();
-
-      // <details> does not close itself on outside clicks or Escape.
-      const picker = document.querySelector<HTMLDetailsElement>(".nav-lang");
-      if (picker) {
-        document.addEventListener("click", (event) => {
-          if (picker.open && !picker.contains(event.target as Node)) picker.open = false;
-        });
-        picker.addEventListener("keydown", (event) => {
-          if (event.key !== "Escape" || !picker.open) return;
-          picker.open = false;
-          picker.querySelector("summary")?.focus();
-        });
-        picker.addEventListener("focusout", (event) => {
-          const next = event.relatedTarget as Node | null;
-          if (next && !picker.contains(next)) picker.open = false;
-        });
-      }
     </script>
   </body>
 </html>
@@ -510,88 +465,6 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
     flex-shrink: 0;
   }
 
-  .nav-lang {
-    position: relative;
-  }
-
-  .nav-lang-trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 36px;
-    padding: 0 10px;
-    color: var(--fg-muted);
-    font-size: 13px;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-    list-style: none;
-    cursor: pointer;
-    transition: color 0.18s ease;
-  }
-
-  .nav-lang-trigger::-webkit-details-marker {
-    display: none;
-  }
-
-  .nav-lang-trigger svg {
-    flex-shrink: 0;
-  }
-
-  .nav-lang-trigger:hover,
-  .nav-lang[open] .nav-lang-trigger {
-    color: var(--fg);
-  }
-
-  .nav-lang-chevron {
-    opacity: 0.6;
-    transition: transform 0.18s ease;
-  }
-
-  .nav-lang[open] .nav-lang-chevron {
-    transform: rotate(180deg);
-  }
-
-  .nav-lang-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    min-width: 200px;
-    padding: 6px;
-    list-style: none;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--bg-card);
-    box-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.65);
-    animation: fade-in 0.18s ease both;
-  }
-
-  .nav-lang-menu a {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 7px 10px;
-    border-radius: 6px;
-    color: var(--fg-muted);
-    font-size: 13px;
-    white-space: nowrap;
-    transition: color 0.18s ease, background 0.18s ease;
-  }
-
-  .nav-lang-menu a:hover {
-    color: var(--fg);
-    background: rgba(255, 255, 255, 0.04);
-  }
-
-  .nav-lang-menu a[aria-current="true"] {
-    color: var(--fg);
-  }
-
-  .nav-lang-menu svg {
-    color: var(--ok);
-    flex-shrink: 0;
-  }
-
   .main {
     flex: 1;
     display: flex;
@@ -657,12 +530,6 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
       display: none;
     }
 
-    /* The trigger sits near the left on narrow screens, so the menu opens rightward. */
-    .nav-lang-menu {
-      right: auto;
-      left: 0;
-    }
-
     .footer {
       padding-bottom: max(32px, env(safe-area-inset-bottom));
     }
@@ -685,16 +552,6 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
   @media (max-width: 420px) {
     .nav-inner {
       gap: 12px;
-    }
-
-    .nav-lang-current,
-    .nav-lang-chevron {
-      display: none;
-    }
-
-    .nav-lang-trigger {
-      height: 34px;
-      padding: 0 8px;
     }
   }
 
