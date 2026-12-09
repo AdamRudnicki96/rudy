@@ -4,7 +4,7 @@ Use a separate thread for each task. Choose **New worktree** when a task needs i
 
 ## Start a thread
 
-- **Web and desktop**: **New thread** opens the project picker when you have multiple open projects (unless the sidebar is filtered to one project). `Shift`-click to start in the current project. To reuse an existing worktree, choose **New thread in this worktree** from the branch toolbar.
+- **Web and desktop**: **New thread** starts in the project selected in the [project rail](#project-rail), or in **Chat** as a scratch thread. On **Home**, it opens the project picker when you have multiple open projects; `Shift`-click to start in the current project. To reuse an existing worktree, choose **New thread in this worktree** from the branch toolbar.
 - **Mobile**: **New thread** uses the current, filtered, or last-opened project. Disable **Settings → General → Use last project** to pick every time.
 - **Defaults**: New threads inherit your last model and mode unless the project sets its own model default.
 
@@ -31,6 +31,20 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 - **Change project folder** opens the folder picker on the thread's machine. Threads that use the project folder pick up the new path. For a thread in a missing worktree, **Choose folder** changes that thread's workspace.
 - **Continue without project** moves only this thread to an empty folder managed by Rudy. Use **Move to project…** when you want to attach it to a project again.
 
+## Project rail
+
+On web and desktop, a narrow rail on the left of the sidebar switches between projects. The sidebar then shows only that project's threads, in the usual **Pinned**, **Active**, **Working**, **Snoozed**, and **Settled** sections.
+
+- **Home** at the top shows threads from every project. **Chat** at the bottom holds threads you started without a project.
+- **Pinned projects** sit between them. Pin a project from its menu (right-click it in the rail, or click the project name above the thread list), then drag it in the rail to change the order. The order is saved on each device.
+- **Other projects**: Click **+** to pick any project. It shows in the rail while it is selected.
+- **Jump with the keyboard** (desktop): `mod+1` through `mod+9` open the pinned projects in rail order. Thread jumps moved to `ctrl+1`–`ctrl+9` on macOS and `alt+1`–`alt+9` elsewhere. See [keybindings](./keybindings.md).
+- **Badges**: A red number counts threads waiting on you: an approval, a question, a guest request, or a usage limit. Without one, a red dot means a thread failed, a plain dot means a thread finished since you last looked, and a small blue dot means something is running.
+- **Hover a project** to list the threads that need you. Click one to open it in that project.
+- **Return where you left off**: Switching to a project reopens the thread you visited last there. Opening a thread from anywhere else, such as search or a notification, switches the rail to its project.
+
+A project with checkouts on several machines is one item in the rail, and its threads from every machine are listed together.
+
 ## Sidebar layout and organization
 
 - **Resize or hide** (web/desktop): Drag the sidebar's right edge past its minimum width to hide it; hover the left window edge and click or drag the handle to bring it back.
@@ -45,26 +59,20 @@ Enabled by default (**Settings → General → Working section**, per device). U
 
 On web and desktop, drag a thread in **Active** to change its position. When a thread returns from **Working**, it goes to the top of **Active**. The other threads keep their order.
 
-### Thread groups (beta)
+### Thread groups
 
-Enable **Settings → Labs → Thread groups** for each machine. The setting belongs to the machine, so web, desktop, and mobile all follow it. A group keeps threads with a shared goal together in the sidebar. Its threads can be in different projects and on different machines.
+A group keeps threads with a shared goal together in the sidebar, like a topic inside a project. When the rail shows one project, its groups show the threads from that project. On **Home**, a group can hold threads from different projects and machines.
 
 - **Add threads** (web/desktop): Open **Add to group** in a thread's menu and pick a group, or choose **New group…** to name one. Select several threads first to add them together. **Remove from group** takes a thread out.
 - **Start a thread in a group** (web/desktop): Choose **New thread in group** in the group's **⋯** menu. It opens a draft that joins the group when you send it. When the group's threads are in more than one project or on more than one machine, pick where the thread starts. The draft is separate from the project's normal new-thread draft.
 - **Drag** (web/desktop): In **Pinned** and **Active**, drop a thread on a group's heading or between its threads to add it. Drag a thread out of the group to remove it. Drag the heading to move the whole group.
-- **Threads an agent starts**: When a thread starts another thread, the new thread joins its group. If the first thread has no group, both join a new group named after it. This also applies to a thread started on a linked machine when both machines have the setting on. A fork joins the group of the thread you forked, and a thread with no group joins a new group with its first fork. Subagents, side chats, delegated tasks, and workflow steps do not join groups, and a thread one of them starts gets no new group. A thread you take out of a group stays out. If you take the first thread out, the next thread it starts joins a new group with it.
+- **Threads an agent starts**: When a thread starts another thread, the new thread joins its group. If the first thread has no group, both join a new group named after it. This also applies to a thread started on a linked machine. A fork joins the group of the thread you forked, and a thread with no group joins a new group with its first fork. Subagents, side chats, delegated tasks, and workflow steps do not join groups, and a thread one of them starts gets no new group. A thread you take out of a group stays out. If you take the first thread out, the next thread it starts joins a new group with it.
 - **Ask an agent**: Agents can read each thread's group and add or remove threads, on this machine and on linked machines. Ask one to organize your threads, or schedule a task that keeps them organized.
 - **What each row shows**: Only the details that differ between the group's threads: machine, model, pull request, or project. Details that all threads share are left out.
 - **Act on the group** (web/desktop): The group's **⋯** menu renames or ungroups its threads. Settle, reopen, snooze, and wake act on the threads under that heading. A group with threads in more than one section has a heading in each. Each thread still has its own menu and hover controls. **Settled** lists a large group one page at a time: a count such as **10+** means more of the group's settled threads are below **Show more**.
 - **Working section**: While one thread in a group is running, the group's active threads wait in **Working** with it. They return when every thread finishes or one needs your input. Snoozed and settled threads stay in their sections. Pin any thread in the group to keep the group in view.
 
-While the setting is off for a machine, its threads list as normal threads on every device, and its agents cannot see or change groups. The threads keep their groups, which show again when you turn the setting on. A group with threads on several machines shows only the threads from machines that have it on.
-
 Mobile shows groups. Create and edit them on web or desktop. Threads on a machine with an older server cannot join a group until you update it. Rename and ungroup do not reach archived threads, or older settled threads this device has not loaded.
-
-### Group threads by project (beta)
-
-Enable **Settings → Labs → Boring sidebar (group by project)** on web, desktop, or mobile (per device) to group active threads into collapsible project folders. Pinned threads stay above; Snoozed and Settled stay below. In this mode, the Working section and active thread reordering are disabled (dragging a thread onto the composer on web/desktop still works).
 
 ## Settle, snooze, and archive
 
