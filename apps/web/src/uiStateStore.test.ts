@@ -18,6 +18,7 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     projectOrder: [],
     sidebarProjectScopeKeys: [],
     railProjectOrder: [],
+    railLastThreadByProject: {},
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
@@ -89,6 +90,7 @@ describe("parsePersistedState", () => {
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
       railProjectOrder: [],
+      railLastThreadByProject: {},
       pullRequestMergeMethod: "merge",
     });
   });
@@ -138,6 +140,7 @@ describe("uiStateStore persistence", () => {
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       railProjectOrder: ["logical-b", "logical-a"],
+      railLastThreadByProject: { "logical-a": "environment:thread-1" },
     });
 
     persistState(state);
@@ -157,6 +160,7 @@ describe("uiStateStore persistence", () => {
       sidebarProjectScopeKeys: [],
       sidebarProjectScopeKey: null,
       railProjectOrder: ["logical-b", "logical-a"],
+      railLastThreadByProject: { "logical-a": "environment:thread-1" },
       pullRequestMergeMethod: "merge",
     });
     expect(parsePersistedState(persisted)).toEqual({

@@ -6,6 +6,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
+import type { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
 import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -13,7 +14,13 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import { msg, type Msg, part, plural, T, useGT, useMessages } from "gt-react";
 import { HouseIcon, MessagesSquareIcon } from "lucide-react";
-import { memo, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode } from "react";
+import {
+  memo,
+  type MouseEvent as ReactMouseEvent,
+  type ReactElement,
+  type ReactNode,
+  useRef,
+} from "react";
 
 import { cn } from "~/lib/utils";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
@@ -68,6 +75,8 @@ export interface ProjectRailProps {
   readonly onSelectHome: () => void;
   readonly onSelectProject: (project: SidebarProjectSnapshot) => void;
   readonly onSelectChat: () => void;
+  /** Without a scratch thread yet, Chat shows only where one can start. */
+  readonly canStartChat: boolean;
   readonly onOpenThread: (thread: EnvironmentThreadShell, project: SidebarProjectSnapshot) => void;
   readonly onReorder: (movedKey: string, targetKey: string) => void;
   readonly onProjectContextMenu: (
@@ -142,11 +151,15 @@ export const ProjectRail = memo(function ProjectRail(props: ProjectRailProps): R
         )}
         {props.projectPicker}
       </div>
-      <div className="h-px w-6 shrink-0 bg-sidebar-border" aria-hidden />
+      {(chatProject !== null || props.canStartChat) && (
+        <div className="h-px w-6 shrink-0 bg-sidebar-border" aria-hidden />
+      )}
       {chatProject === null ? (
-        <RailTile label={gt`Chat`} isSelected={false} onSelect={props.onSelectChat}>
-          <MessagesSquareIcon className="size-[18px]" aria-hidden />
-        </RailTile>
+        props.canStartChat && (
+          <RailTile label={gt`Chat`} isSelected={false} onSelect={props.onSelectChat}>
+            <MessagesSquareIcon className="size-[18px]" aria-hidden />
+          </RailTile>
+        )
       ) : (
         <RailProject
           project={chatProject}
@@ -220,6 +233,7 @@ function SortableRailProject(props: Omit<RailProjectProps, "sortable">): ReactEl
 function RailProject(props: RailProjectProps): ReactElement {
   const gt = useGT();
   const m = useMessages();
+  const cardActionsRef = useRef<PreviewCardPrimitive.Root.Actions | null>(null);
   const { project, summary, sortable } = props;
   const title = props.title ?? project.displayName;
   const attentionCount = summary?.attentionCount ?? 0;
@@ -258,7 +272,7 @@ function RailProject(props: RailProjectProps): ReactElement {
   };
 
   return (
-    <PreviewCard>
+    <PreviewCard actionsRef={cardActionsRef}>
       <PreviewCardTrigger
         delay={350}
         closeDelay={150}
@@ -326,6 +340,7 @@ function RailProject(props: RailProjectProps): ReactElement {
           <ul className="flex flex-col py-1">
             {needs.slice(0, NEEDS_PREVIEW_LIMIT).map((entry) => {
               const handleOpen = (): void => {
+                cardActionsRef.current?.close();
                 props.onOpenThread(entry.thread, project);
               };
               const environmentLabel =

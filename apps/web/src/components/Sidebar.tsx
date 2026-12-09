@@ -3303,6 +3303,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
 
   const railProjectOrder = useUiStateStore((store) => store.railProjectOrder);
   const setRailProjectOrder = useUiStateStore((store) => store.setRailProjectOrder);
+  const railLastThreadByProject = useUiStateStore((store) => store.railLastThreadByProject);
+  const setRailLastThread = useUiStateStore((store) => store.setRailLastThread);
   const scratchProject = useScratchProject();
   const { summaries: railSummaries, openThreadsByProject } = useProjectRailSummaries({
     threads: listedThreads,
@@ -3334,21 +3336,30 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     routeThreadShell === undefined
       ? undefined
       : logicalProjectKeys.get(`${routeThreadShell.environmentId}:${routeThreadShell.projectId}`);
+  // Threads open from links, history, search and the palette as well as the rail, so the
+  // route is the one place that sees every visit.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records the open route thread as its project's last thread for the rail
+  useEffect(() => {
+    if (routeThreadProjectKey === undefined || routeRowThreadKey === null) return;
+    setRailLastThread(routeThreadProjectKey, routeRowThreadKey);
+  }, [routeRowThreadKey, routeThreadProjectKey, setRailLastThread]);
+  const scratchTargetEnvironmentId = scratchProject.scratchEnvironmentId(
+    newThreadContext.activeThread?.environmentId ??
+      newThreadContext.activeDraftThread?.environmentId ??
+      null,
+  );
   const startScratchThread = () => {
     if (isMobile) setOpenMobile(false);
-    const environmentId = scratchProject.scratchEnvironmentId(
-      newThreadContext.activeThread?.environmentId ??
-        newThreadContext.activeDraftThread?.environmentId ??
-        null,
-    );
-    if (environmentId === null) return;
-    void scratchProject.startScratchThread(environmentId);
+    if (scratchTargetEnvironmentId === null) return;
+    void scratchProject.startScratchThread(scratchTargetEnvironmentId);
   };
   const openRailProject = (project: SidebarProjectSnapshot) => {
     setProjectScopeKeys([project.projectKey]);
     if (routeThreadProjectKey === project.projectKey) return;
     const returnThread = resolveProjectReturnThread(
       openThreadsByProject.get(project.projectKey) ?? [],
+      railLastThreadByProject[project.projectKey],
+      threadShellKey,
     );
     if (returnThread === null) return;
     void navigateToThread(scopeThreadRef(returnThread.environmentId, returnThread.id));
@@ -3726,6 +3737,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           onSelectHome={openRailHome}
           onSelectProject={openRailProject}
           onSelectChat={openRailChat}
+          canStartChat={scratchTargetEnvironmentId !== null}
           onOpenThread={openRailThread}
           onReorder={reorderRailProject}
           onProjectContextMenu={showRailProjectMenu}

@@ -44,6 +44,17 @@ export interface RailProjectGroup {
   readonly pinned: boolean;
   readonly archived: boolean;
   readonly isScratch?: boolean | undefined;
+  readonly memberProjects: ReadonlyArray<{ readonly pinnedAt?: string | null | undefined }>;
+}
+
+function firstPinnedAt(group: RailProjectGroup): string {
+  let first: string | null = null;
+  for (const member of group.memberProjects) {
+    if (member.pinnedAt != null && (first === null || member.pinnedAt < first)) {
+      first = member.pinnedAt;
+    }
+  }
+  return first ?? "";
 }
 
 function resolveProjectRailNeed(thread: ThreadListRowStatusInput): ProjectRailNeed | null {
@@ -111,14 +122,19 @@ export function orderRailProjects<TGroup extends RailProjectGroup>(
   railOrder: ReadonlyArray<string>,
 ): TGroup[] {
   const rankByKey = new Map(railOrder.map((key, index) => [key, index] as const));
-  return groups
-    .filter((group) => group.pinned && !group.archived && group.isScratch !== true)
-    .map((group, index) => ({
-      group,
-      rank: rankByKey.get(group.projectKey) ?? railOrder.length + index,
-    }))
-    .toSorted((left, right) => left.rank - right.rank)
-    .map(({ group }) => group);
+  const pinned = groups.filter(
+    (group) => group.pinned && !group.archived && group.isScratch !== true,
+  );
+  const placed = pinned
+    .filter((group) => rankByKey.has(group.projectKey))
+    .toSorted(
+      (left, right) =>
+        (rankByKey.get(left.projectKey) ?? 0) - (rankByKey.get(right.projectKey) ?? 0),
+    );
+  const newlyPinned = pinned
+    .filter((group) => !rankByKey.has(group.projectKey))
+    .toSorted((left, right) => firstPinnedAt(left).localeCompare(firstPinnedAt(right)));
+  return [...placed, ...newlyPinned];
 }
 
 /** Moves `movedKey` to `targetKey`'s slot, writing the whole visible order so it stays stable. */
@@ -137,18 +153,11 @@ export function moveRailProject(
   return next;
 }
 
-/** The thread to reopen when switching to a project: the one visited last. */
-export function resolveProjectReturnThread<
-  TThread extends { readonly lastVisitedAt?: string | null | undefined },
->(threads: ReadonlyArray<TThread>): TThread | null {
-  let best: TThread | null = null;
-  for (const thread of threads) {
-    if (!thread.lastVisitedAt) {
-      continue;
-    }
-    if (best === null || thread.lastVisitedAt > (best.lastVisitedAt ?? "")) {
-      best = thread;
-    }
-  }
-  return best ?? threads[0] ?? null;
+/** The thread to reopen when switching to a project: the one open there last, while it is still listed. */
+export function resolveProjectReturnThread<TThread>(
+  threads: ReadonlyArray<TThread>,
+  lastThreadKey: string | undefined,
+  keyOf: (thread: TThread) => string,
+): TThread | null {
+  return threads.find((thread) => keyOf(thread) === lastThreadKey) ?? threads[0] ?? null;
 }

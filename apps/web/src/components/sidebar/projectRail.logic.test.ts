@@ -87,20 +87,27 @@ describe("summarizeProjectRail", () => {
 describe("orderRailProjects", () => {
   const group = (
     projectKey: string,
-    overrides: { pinned?: boolean; archived?: boolean; isScratch?: boolean } = {},
+    overrides: {
+      pinned?: boolean;
+      archived?: boolean;
+      isScratch?: boolean;
+      pinnedAt?: string;
+    } = {},
   ) => ({
     projectKey,
     pinned: overrides.pinned ?? true,
     archived: overrides.archived ?? false,
     isScratch: overrides.isScratch ?? false,
+    memberProjects: [{ pinnedAt: overrides.pinnedAt ?? "2026-01-01T00:00:00.000Z" }],
   });
 
-  it("keeps pinned, open, non-scratch projects in rail order and appends new pins", () => {
+  it("keeps pinned, open, non-scratch projects in rail order and appends new pins by pin time", () => {
     const ordered = orderRailProjects(
       [
+        group("late", { pinnedAt: "2026-03-01T00:00:00.000Z" }),
         group("a"),
         group("unpinned", { pinned: false }),
-        group("b"),
+        group("early", { pinnedAt: "2026-02-01T00:00:00.000Z" }),
         group("archived", { archived: true }),
         group("scratch", { isScratch: true }),
         group("c"),
@@ -108,7 +115,7 @@ describe("orderRailProjects", () => {
       ["c", "a"],
     );
 
-    expect(ordered.map((project) => project.projectKey)).toEqual(["c", "a", "b"]);
+    expect(ordered.map((project) => project.projectKey)).toEqual(["c", "a", "early", "late"]);
   });
 });
 
@@ -121,14 +128,14 @@ describe("moveRailProject", () => {
 });
 
 describe("resolveProjectReturnThread", () => {
-  it("reopens the thread visited last, or the first one when none was visited", () => {
-    const older = railThread("older", { lastVisitedAt: "2026-01-01T00:00:00.000Z" });
-    const newer = railThread("newer", { lastVisitedAt: "2026-01-03T00:00:00.000Z" });
-    const unvisited = railThread("unvisited");
+  it("reopens the thread open last while it is listed, else the first one", () => {
+    const first = railThread("first");
+    const last = railThread("last");
+    const keyOf = (thread: RailThreadFixture) => thread.id;
 
-    expect(resolveProjectReturnThread([older, newer, unvisited])).toBe(newer);
-    expect(resolveProjectReturnThread([unvisited, older])).toBe(older);
-    expect(resolveProjectReturnThread([unvisited])).toBe(unvisited);
-    expect(resolveProjectReturnThread([])).toBeNull();
+    expect(resolveProjectReturnThread([first, last], "last", keyOf)).toBe(last);
+    expect(resolveProjectReturnThread([first, last], "settled", keyOf)).toBe(first);
+    expect(resolveProjectReturnThread([first], undefined, keyOf)).toBe(first);
+    expect(resolveProjectReturnThread([], "last", keyOf)).toBeNull();
   });
 });
