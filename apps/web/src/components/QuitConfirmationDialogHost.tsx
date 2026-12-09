@@ -12,7 +12,7 @@ import {
   subscribeQuitConfirmationHost,
 } from "../quitConfirmation";
 import { buildThreadRouteParams } from "../threadRoutes";
-import { ThreadPreviewFolders } from "./sidebar/ThreadPreviewFolders";
+import { ThreadPreviewList } from "./sidebar/ThreadPreviewList";
 import {
   AlertDialog,
   AlertDialogDescription,
@@ -112,5 +112,7 @@ function WorkingThreadFolders({
     void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(threadRef) });
   };
 
-  return <ThreadPreviewFolders className="mx-6" threads={threads} onOpenThread={openThread} />;
+  return (
+    <ThreadPreviewList byProject className="mx-6" threads={threads} onOpenThread={openThread} />
+  );
 }

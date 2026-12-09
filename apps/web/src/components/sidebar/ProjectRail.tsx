@@ -30,7 +30,7 @@ import { ProjectFavicon } from "../ProjectFavicon";
 import { PreviewCard, PreviewCardPopup, PreviewCardTrigger } from "../ui/preview-card";
 import { HOME_RAIL_KEY, type ProjectRailSummary } from "./projectRail.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { ThreadPreviewFolders } from "./ThreadPreviewFolders";
+import { ThreadPreviewList } from "./ThreadPreviewList";
 
 const RAIL_DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];
 const RAIL_TILE_CLASS_NAME =
@@ -104,7 +104,7 @@ export const ProjectRail = memo(function ProjectRail(props: ProjectRailProps): R
       <div className="h-px w-6 shrink-0 bg-sidebar-border" aria-hidden />
       <div
         ref={scrollerRef}
-        className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-y-auto overflow-x-hidden py-1 [scrollbar-width:none]"
+        className="flex min-h-0 w-full flex-col items-center gap-2 overflow-y-auto overflow-x-hidden py-1 [scrollbar-width:none]"
       >
         <DndContext
           sensors={sensors}
@@ -139,8 +139,9 @@ export const ProjectRail = memo(function ProjectRail(props: ProjectRailProps): R
             className="opacity-70"
           />
         )}
-        {props.projectPicker}
       </div>
+      {props.projectPicker}
+      <div className="flex-1" aria-hidden />
       {(chatProject !== null || props.canStartChat) && (
         <div className="h-px w-6 shrink-0 bg-sidebar-border" aria-hidden />
       )}
@@ -349,7 +350,8 @@ function RailProject(props: RailProjectProps): ReactElement {
         {tileContent}
       </PreviewCardTrigger>
       <PreviewCardPopup side="right" align="start" sideOffset={10} className="w-80">
-        <ThreadPreviewFolders
+        <ThreadPreviewList
+          byProject={false}
           className="m-1.5"
           threads={needs.map((entry) => entry.thread)}
           onOpenThread={handleOpenThread}

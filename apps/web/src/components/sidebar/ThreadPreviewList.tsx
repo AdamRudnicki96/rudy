@@ -21,23 +21,28 @@ import { resolveSidebarRowLayout } from "./sidebarRowLayout";
 
 export type OpenThreadPreview = (threadRef: ScopedThreadRef) => void;
 
-export interface ThreadPreviewFoldersProps {
+export interface ThreadPreviewListProps {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly onOpenThread: OpenThreadPreview;
+  /** Groups the rows under the sidebar's project folders; otherwise lists only the rows. */
+  readonly byProject: boolean;
   readonly className?: string | undefined;
 }
 
 const EMPTY_THREADS: readonly EnvironmentThreadShell[] = [];
 
-/** Threads as the sidebar shows them, in its project folders, outside the sidebar: rows only open their thread. */
-export function ThreadPreviewFolders(props: ThreadPreviewFoldersProps): ReactElement {
+/** Threads as the sidebar rows show them, outside the sidebar: rows only open their thread. */
+export function ThreadPreviewList(props: ThreadPreviewListProps): ReactElement {
   const projectGroups = useSidebarProjectGroups();
   const [collapsedKeys, setCollapsedKeys] = useState<ReadonlySet<string>>(() => new Set());
   const renderThreadRow = useThreadPreviewRow(props.onOpenThread);
 
-  const folders = groupSidebarThreadsByProject(projectGroups, props.threads, () => false);
+  const folders = props.byProject
+    ? groupSidebarThreadsByProject(projectGroups, props.threads, () => false)
+    : [];
   const foldered = new Set(folders.flatMap((folder) => folder.threads.map((thread) => thread.id)));
   const unfoldered = props.threads.filter((thread) => !foldered.has(thread.id));
+  const loosePlacement: ThreadRowPlacement = props.byProject ? { kind: "loose" } : { kind: "flat" };
 
   const toggleFolder = (group: SidebarProjectSnapshot): void => {
     setCollapsedKeys((current) => {
@@ -73,10 +78,12 @@ export function ThreadPreviewFolders(props: ThreadPreviewFoldersProps): ReactEle
               />,
               ...(collapsed
                 ? []
-                : folder.threads.map((thread) => renderThreadRow(thread, folderRow))),
+                : folder.threads.map((thread) =>
+                    renderThreadRow(thread, { kind: "folder", folderRow }),
+                  )),
             ];
           })}
-          {unfoldered.map((thread) => renderThreadRow(thread))}
+          {unfoldered.map((thread) => renderThreadRow(thread, loosePlacement))}
         </ul>
       </ScrollArea>
     </div>
@@ -87,10 +94,15 @@ const EMPTY_PROVIDER_ENTRIES: ReadonlyMap<string, SidebarProviderEntry> = new Ma
 const noop = (): void => {};
 const readsPullRequestsInPlace = (): boolean => false;
 
-/** Without `folderRow` the row stands alone, outside any folder. */
+/** `loose` rows sit beside folders; `flat` rows are the whole list and still show their status. */
+type ThreadRowPlacement =
+  | { readonly kind: "loose" }
+  | { readonly kind: "flat" }
+  | { readonly kind: "folder"; readonly folderRow: string };
+
 type ThreadPreviewRowRenderer = (
   thread: EnvironmentThreadShell,
-  folderRow?: string,
+  placement: ThreadRowPlacement,
 ) => ReactElement;
 
 function useThreadPreviewRow(onOpenThread: OpenThreadPreview): ThreadPreviewRowRenderer {
@@ -121,16 +133,17 @@ function useThreadPreviewRow(onOpenThread: OpenThreadPreview): ThreadPreviewRowR
     ),
   );
 
-  return (thread, folderRow) => {
+  return (thread, placement) => {
     const threadKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
     const projectKey = `${thread.environmentId}:${thread.projectId}` as const;
     return (
       <SidebarThreadRow
         key={threadKey}
         thread={thread}
-        variant={folderRow === undefined ? "slim" : "folder"}
+        variant={placement.kind === "loose" ? "slim" : "folder"}
         layout={rowLayout}
-        navigationParent={folderRow}
+        navigationParent={placement.kind === "folder" ? placement.folderRow : undefined}
+        withoutFolderHeading={placement.kind === "flat"}
         multiplePullRequestsSupported={serverConfigs.has(thread.environmentId)}
         variantAction="settle"
         settlementSupported={false}
