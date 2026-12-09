@@ -28,12 +28,10 @@ describe("mobile-nitro i18n (GT v12)", () => {
     ).toBe("Open merge request");
   });
 
-  it("switches to a non-English catalog and resolves both plain and templated messages", async () => {
-    await applyLanguage("de", []);
-    expect(m(msg("Cancel"))).toBe("Abbrechen");
-    // Second call exercises the plain-string cache path.
-    expect(m(msg("Cancel"))).toBe("Abbrechen");
-    expect(m(msg`#${{ number: 42 }} changes`)).not.toBe("#42 changes");
+  it("stays English when asked for an unsupported language", async () => {
+    await applyLanguage("de", ["de-DE"]);
+    expect(m(msg("Cancel"))).toBe("Cancel");
+    expect(m(msg`#${{ number: 42 }} changes`)).toBe("#42 changes");
     await applyLanguage("en", []);
     expect(m(msg("Cancel"))).toBe("Cancel");
   });

@@ -9,21 +9,8 @@ import { mobilePreferencesAtom } from "../state/preferences";
 import { FormattingLocaleContext } from "./formattingLocale";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "./locales";
 
-// Committed catalogs, so forks and offline installs never reach GT's CDN. English is the source.
-// Required on demand: Metro runs every statically imported module at startup, and only one
-// locale's catalog is ever used.
-const CATALOGS: Readonly<Record<string, () => unknown>> = {
-  es: () => require("./translations/es.json"),
-  zh: () => require("./translations/zh.json"),
-  "pt-BR": () => require("./translations/pt-BR.json"),
-  fr: () => require("./translations/fr.json"),
-  de: () => require("./translations/de.json"),
-  ja: () => require("./translations/ja.json"),
-  ko: () => require("./translations/ko.json"),
-  pl: () => require("./translations/pl.json"),
-  ru: () => require("./translations/ru.json"),
-  sv: () => require("./translations/sv.json"),
-};
+// English is the source text and the only locale, so no catalog is ever loaded.
+const CATALOGS: Readonly<Record<string, () => unknown>> = {};
 
 initializeGT({
   defaultLocale: DEFAULT_LOCALE,
@@ -38,7 +25,7 @@ export function useLanguagePreference(): string {
     : DEFAULT_LOCALE;
 }
 
-/** Translates the app into the saved language; "system" follows the device. Mounted once in App. */
+/** Provides the English UI locale; legacy saved languages resolve to English. Mounted once in App. */
 export function I18nProvider(props: { readonly children: ReactNode }) {
   const { catalogLocale, formattingLocale } = resolveLocaleSelection(
     useLanguagePreference(),

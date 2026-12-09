@@ -86,7 +86,6 @@ function selectedSettingsRowId(detail: SelectedSplitDetail | null): string | nul
     case "Notifications":
       return "notifications";
     case "General":
-    case "Language":
       return "general";
     case "Appearance":
       return "appearance";
@@ -228,8 +227,6 @@ function settingsSections(input: {
           icon: "gearshape",
           title: m(msg("General")),
           terms: [
-            msg({ context: "settings search keyword" })`language`,
-            msg({ context: "settings search keyword" })`locale`,
             msg({ context: "settings search keyword" })`project grouping`,
             msg({ context: "settings search keyword" })`group projects`,
             msg({ context: "settings search keyword" })`organization`,
