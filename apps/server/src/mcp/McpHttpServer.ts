@@ -322,12 +322,12 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
     Effect.map((settings) => ({
       linkedEnvironments: settings.linkedEnvironmentsEnabled,
       workflows: settings.workflowsEnabled,
-      threadGroups: settings.threadGroupsEnabled,
+      threadGroups: true,
     })),
     Effect.orElseSucceed(() => ({
       linkedEnvironments: false,
       workflows: false,
-      threadGroups: false,
+      threadGroups: true,
     })),
   );
   const pullRequests = yield* Effect.serviceOption(PullRequestService.PullRequestService);

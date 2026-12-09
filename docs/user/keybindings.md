@@ -74,7 +74,7 @@ Combine with `!`, `&&`, `||`, and parentheses:
 { "key": "mod+j", "command": "terminal.toggle", "when": "terminalOpen && !terminalFocus" }
 ```
 
-> Tip: `mod+1`–`mod+9` default to `isDesktop` so they don't hijack browser tabs. Remove that condition in Settings if you want thread jumps on web.
+> Tip: Number jumps default to `isDesktop` so they don't hijack browser tabs. Remove that condition in Settings if you want them on web.
 
 ## Precedence
 
@@ -85,6 +85,8 @@ The last matching rule in `keybindings.json` wins, even across different command
 - `thread.stop`: Interrupts the running turn (unbound by default).
 - `thread.regenerateTitle`: Regenerates the focused thread's title (unbound by default).
 - `thread.undo` (`mod+z`): Undoes recent sidebar actions (unpin, settle, snooze, archive, discard draft) within 5 seconds, including consecutive actions of the same kind.
+- `project.jump.1`–`project.jump.9` (`mod+1`–`mod+9`): Opens the Nth pinned project in the [project rail](./thread-sidebar.md#project-rail).
+- `thread.jump.1`–`thread.jump.9` (`ctrl+1`–`ctrl+9` on macOS, `alt+1`–`alt+9` elsewhere): Opens the Nth thread in the sidebar. Before the project rail these used `mod+1`–`mod+9`; Rudy moves them for you unless you had changed them.
 - `navigation.back` (`mod+[`) / `navigation.forward` (`mod+]`): Moves through visited pages.
 - `chat.new` / `chat.newLocal` / `chat.newWithoutProject` (`mod+alt+n`): Start new threads using your [new-thread defaults](./thread-sidebar.md#start-a-thread) or [without a project](./thread-sidebar.md#start-without-a-project).
 

@@ -290,6 +290,37 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
     );
   });
 
+  it.effect("moves default thread jumps off mod+digit once, keeping changed ones", () =>
+    Effect.gen(function* () {
+      const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
+      yield* writeKeybindingsConfig(keybindingsConfigPath, [
+        { key: "mod+1", command: "thread.jump.1", when: "!modelPickerOpen && isDesktop" },
+        { key: "mod+2", command: "thread.jump.2" },
+      ]);
+      const keybindings = yield* Keybindings.Keybindings;
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+
+      const persisted = yield* readKeybindingsConfig(keybindingsConfigPath);
+      const keysOf = (command: string) =>
+        persisted.filter((entry) => entry.command === command).map((entry) => entry.key);
+      assert.deepEqual(keysOf("thread.jump.1"), ["ctrl+1", "alt+1"]);
+      assert.deepEqual(keysOf("thread.jump.2"), ["mod+2"]);
+      assert.deepEqual(keysOf("project.jump.1"), ["mod+1"]);
+
+      // A user who puts mod+1 back on thread jumps keeps it after the next start.
+      yield* writeKeybindingsConfig(keybindingsConfigPath, [
+        { key: "mod+1", command: "thread.jump.1", when: "!modelPickerOpen && isDesktop" },
+      ]);
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+      assert.deepEqual(
+        (yield* readKeybindingsConfig(keybindingsConfigPath))
+          .filter((entry) => entry.command === "thread.jump.1")
+          .map((entry) => entry.key),
+        ["mod+1"],
+      );
+    }).pipe(Effect.provide(layerKeybindings())),
+  );
+
   it.effect("appends additional custom keybindings for the same command", () =>
     Effect.gen(function* () {
       const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;

@@ -6,6 +6,7 @@ import {
   MAX_KEYBINDINGS_COUNT,
   MAX_WHEN_EXPRESSION_DEPTH,
   MODEL_PICKER_JUMP_KEYBINDING_COMMANDS,
+  PROJECT_JUMP_KEYBINDING_COMMANDS,
   type ResolvedKeybindingRule,
   type ResolvedKeybindingsConfig,
   THREAD_JUMP_KEYBINDING_COMMANDS,
@@ -150,11 +151,16 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+shift+s", command: "thread.settle", when: "!terminalFocus" },
   { key: "mod+shift+p", command: "thread.pin", when: "!terminalFocus" },
   { key: "mod+z", command: "thread.undo", when: "!terminalFocus && !editableFocus" },
-  ...THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
+  ...PROJECT_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
     key: `mod+${index + 1}`,
     command,
     when: "!modelPickerOpen && isDesktop",
   })),
+  // Ctrl is mod off macOS, so thread jumps take Alt there.
+  ...THREAD_JUMP_KEYBINDING_COMMANDS.flatMap((command, index) => [
+    { key: `ctrl+${index + 1}`, command, when: "!modelPickerOpen && isDesktop && isMac" },
+    { key: `alt+${index + 1}`, command, when: "!modelPickerOpen && isDesktop && !isMac" },
+  ]),
   ...MODEL_PICKER_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
     key: `mod+${index + 1}`,
     command,

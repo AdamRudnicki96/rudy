@@ -109,16 +109,13 @@ function project(id: string): Project {
 
 describe("sidebar header new thread", () => {
   it.each([
-    { mode: "normal", count: 2, shift: false, picker: true },
-    { mode: "boring", count: 1, shift: false, picker: false },
-  ] as const)("$mode sidebar, $count projects, shift=$shift: picker=$picker", async (scenario) => {
+    { count: 2, shift: false, picker: true },
+    { count: 1, shift: false, picker: false },
+  ] as const)("$count projects, shift=$shift: picker=$picker", async (scenario) => {
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({
-      ...DEFAULT_CLIENT_SETTINGS,
-      boringSidebarEnabled: scenario.mode === "boring",
-    });
+    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
     const projects = [project("active"), project("idle")].slice(0, scenario.count);
     const currentProjectRef = {
       environmentId: projects[0]!.environmentId,
@@ -882,8 +879,8 @@ describe("sidebar thread card layout", () => {
     });
     await using screen = await render(
       <SidebarProvider>
-        {/* The app sidebar's width, so crowded lines have to fit it. */}
-        <div className="flex w-64 min-w-0 flex-col overflow-hidden">
+        {/* The app sidebar's default width with its project rail, so crowded lines have to fit it. */}
+        <div className="flex w-[19.5rem] min-w-0 flex-col overflow-hidden">
           <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
         </div>
       </SidebarProvider>,
