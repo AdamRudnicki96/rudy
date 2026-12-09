@@ -123,19 +123,26 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
 ];
 
 // Project jumps took mod+digit from thread jumps. Rules a user changed stay as they wrote them.
-const MOVED_DEFAULTS_MIGRATION_ID = "thread.jump:moved-for-project.jump";
+// Older installs persisted earlier forms of the thread jump default, so each one counts as
+// a default; the v2 id reruns the move for configs the first pass skipped.
+const MOVED_DEFAULTS_MIGRATION_ID = "thread.jump:moved-for-project.jump:v2";
+const RETIRED_THREAD_JUMP_WHEN = [undefined, "isDesktop", "!modelPickerOpen && isDesktop"];
 const MOVED_DEFAULT_KEYBINDINGS: ReadonlyArray<{
-  readonly from: KeybindingRule;
+  readonly from: ReadonlyArray<KeybindingRule>;
   readonly to: ReadonlyArray<KeybindingRule>;
 }> = THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
-  from: { key: `mod+${index + 1}`, command, when: "!modelPickerOpen && isDesktop" },
+  from: RETIRED_THREAD_JUMP_WHEN.map((when) =>
+    when === undefined
+      ? { key: `mod+${index + 1}`, command }
+      : { key: `mod+${index + 1}`, command, when },
+  ),
   to: DEFAULT_KEYBINDINGS.filter((rule) => rule.command === command),
 }));
 
 function moveRetiredDefaults(config: ReadonlyArray<KeybindingRule>): KeybindingRule[] {
   return config.flatMap((entry) => {
     const moved = MOVED_DEFAULT_KEYBINDINGS.find((candidate) =>
-      isSameKeybindingRule(entry, candidate.from),
+      candidate.from.some((retired) => isSameKeybindingRule(entry, retired)),
     );
     if (moved === undefined) {
       return [entry];

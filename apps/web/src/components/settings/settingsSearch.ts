@@ -501,12 +501,6 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/appearance",
   },
   {
-    id: "project-grouping",
-    title: msg("Project grouping"),
-    to: "/settings/general",
-    searchTerms: [msg("combine matching repositories environments sidebar")],
-  },
-  {
     id: "navigation-entries",
     title: msg("Navigation entries"),
     to: "/settings/general",

@@ -1,4 +1,3 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useComposerMenuState } from "../chat/useComposerMenuState";
 import { m as resolveMessage } from "../../i18n/messages";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
@@ -7,7 +6,7 @@ import { useEnvironmentsWithScope } from "../../state/session";
 import { mapAtomCommandResult, settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { planProjectRemoval } from "@t3tools/client-runtime/state/projects";
-import { type EnvironmentId, type SidebarProjectGroupingMode } from "@t3tools/contracts";
+import { type EnvironmentId } from "@t3tools/contracts";
 import {
   checkProjectAccess,
   reportProjectFailure,
@@ -17,16 +16,12 @@ import {
 import { Navigate, useLocation, useNavigate } from "@tanstack/react-router";
 import { InfoIcon, Trash2Icon } from "lucide-react";
 import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
-import { T, useGT, useMessages, plural, part } from "gt-react";
+import { T, useGT, plural, part } from "gt-react";
 
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { releaseProjectDraftUploads } from "../../lib/composerDraftUploads";
-import { persistClientSettingsUpdate, useClientSettings } from "../../hooks/useSettings";
 import { readLocalApi } from "../../localApi";
-import { derivePhysicalProjectKey } from "@t3tools/client-runtime/state/project-grouping";
 import {
-  PROJECT_GROUPING_MODE_LABELS,
-  withProjectGroupingOverride,
   type SidebarProjectGroupMember,
   type SidebarProjectSnapshot,
 } from "../../sidebarProjectGrouping";
@@ -38,9 +33,8 @@ import { ProjectFavicon } from "../ProjectFavicon";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
-import { stackedThreadToast, toastManager } from "../ui/toast";
+import { toastManager } from "../ui/toast";
 import {
   SettingResetButton,
   SettingsPageContainer,
@@ -74,83 +68,6 @@ const ProjectIconPickerDialog = lazy(() =>
     default: module.ProjectIconPickerDialog,
   })),
 );
-
-function isGroupingSelection(value: unknown): value is SidebarProjectGroupingMode | "inherit" {
-  return (
-    value === "inherit" ||
-    value === "repository" ||
-    value === "repository_path" ||
-    value === "separate"
-  );
-}
-
-// Grouping overrides are client settings, so they stay editable without project write access.
-function CheckoutGroupingSelect({ member }: { member: SidebarProjectGroupMember }) {
-  const gt = useGT();
-  const m = useMessages();
-  const overrideKey = derivePhysicalProjectKey(member);
-  const globalMode = useClientSettings((settings) => settings.sidebarProjectGroupingMode);
-  const selection = useClientSettings(
-    (settings) => settings.sidebarProjectGroupingOverrides?.[overrideKey] ?? "inherit",
-  );
-  return (
-    <Select
-      value={selection}
-      onValueChange={(value) => {
-        if (!isGroupingSelection(value)) return;
-        persistClientSettingsUpdate((current) => ({
-          ...current,
-          sidebarProjectGroupingOverrides: withProjectGroupingOverride(
-            current.sidebarProjectGroupingOverrides,
-            overrideKey,
-            value,
-          ),
-        })).catch((error) => {
-          console.error("Failed to save checkout grouping rule", error);
-          toastManager.add(
-            stackedThreadToast({
-              type: "error",
-              title: gt`Could not save grouping rule`,
-              description:
-                error instanceof Error
-                  ? (thrownErrorMessage(error, resolveMessage) ?? error.message)
-                  : gt`An error occurred.`,
-            }),
-          );
-        });
-      }}
-    >
-      <SelectTrigger
-        size="sm"
-        aria-label={gt`Grouping rule for ${{ path: member.workspaceRoot }} on ${{
-          environment: member.environmentLabel
-            ? `${member.environmentLabel} (${member.environmentId})`
-            : member.environmentId,
-        }}`}
-      >
-        <SelectValue>
-          {selection === "inherit"
-            ? gt`Default (${{ mode: m(PROJECT_GROUPING_MODE_LABELS[globalMode]) }})`
-            : m(PROJECT_GROUPING_MODE_LABELS[selection])}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectPopup align="end" alignItemWithTrigger={false}>
-        <SelectItem hideIndicator value="inherit">
-          <T>Use global default</T>
-        </SelectItem>
-        <SelectItem hideIndicator value="repository">
-          {m(PROJECT_GROUPING_MODE_LABELS.repository)}
-        </SelectItem>
-        <SelectItem hideIndicator value="repository_path">
-          {m(PROJECT_GROUPING_MODE_LABELS.repository_path)}
-        </SelectItem>
-        <SelectItem hideIndicator value="separate">
-          {m(PROJECT_GROUPING_MODE_LABELS.separate)}
-        </SelectItem>
-      </SelectPopup>
-    </Select>
-  );
-}
 
 export type ProjectSettingsCategory = "general" | "source-control" | "project";
 
@@ -440,34 +357,20 @@ function ProjectDetail({
     if (members) members.push(member);
     else checkoutsByEnvironment.set(member.environmentId, [member]);
   }
-  // A lone checkout is removed from the Danger section, but it still needs its grouping
-  // rule here so "Keep separate" can be undone.
-  const checkoutControls = (member: SidebarProjectGroupMember) => (
-    <div className="flex w-full min-w-0 items-center gap-2 @min-[32rem]/settings-row:w-auto">
-      <div className="min-w-0 flex-1 @min-[32rem]/settings-row:w-72 @min-[32rem]/settings-row:flex-none">
-        <CheckoutGroupingSelect member={member} />
-      </div>
-      {hasMultipleCheckouts ? (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={!editableIds.has(member.environmentId)}
-          onClick={() => void removeMembers([member])}
-          aria-label={gt`Remove checkout ${{ path: member.workspaceRoot }}`}
-        >
-          {gt({ context: "verb, removes a checkout" })`Remove`}
-        </Button>
-      ) : null}
-    </div>
-  );
+  const checkoutControls = (member: SidebarProjectGroupMember) =>
+    hasMultipleCheckouts ? (
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={!editableIds.has(member.environmentId)}
+        onClick={() => void removeMembers([member])}
+        aria-label={gt`Remove checkout ${{ path: member.workspaceRoot }}`}
+      >
+        {gt({ context: "verb, removes a checkout" })`Remove`}
+      </Button>
+    ) : null;
   const checkoutChoices = (
     <SettingsSection title={gt`Checkouts`}>
-      <p className="px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
-        <T>
-          Grouping rule decides how each checkout joins project groups in the sidebar. Changing it
-          can move a checkout to a different project.
-        </T>
-      </p>
       {Array.from(checkoutsByEnvironment, ([environmentId, members]) => {
         if (checkoutsByEnvironment.size === 1) {
           return members.map((member) => (

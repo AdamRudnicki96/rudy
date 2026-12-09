@@ -1,8 +1,4 @@
-import type {
-  EnvironmentId,
-  ScopedProjectRef,
-  SidebarProjectGroupingMode,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ScopedProjectRef } from "@t3tools/contracts";
 import {
   buildProjectGroups,
   derivePhysicalProjectKey,
@@ -11,27 +7,9 @@ import {
   selectGroupDefaultProject,
   type ProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
-import { msg, type Msg } from "gt-react";
 
 import { m, type MessageResolver } from "./i18n/messages";
 import type { Project } from "./types";
-
-export const PROJECT_GROUPING_MODE_LABELS: Record<SidebarProjectGroupingMode, string | Msg> = {
-  repository: msg({ context: "sidebar project grouping mode" })`Group by repository`,
-  repository_path: msg({ context: "sidebar project grouping mode" })`Group by repository path`,
-  separate: msg({ context: "sidebar project grouping mode" })`Keep separate`,
-};
-
-export function withProjectGroupingOverride(
-  overrides: Readonly<Record<string, SidebarProjectGroupingMode>> | undefined,
-  overrideKey: string,
-  selection: SidebarProjectGroupingMode | "inherit",
-): Record<string, SidebarProjectGroupingMode> {
-  const next = { ...overrides };
-  if (selection === "inherit") delete next[overrideKey];
-  else next[overrideKey] = selection;
-  return next;
-}
 
 export type EnvironmentPresence = "local-only" | "remote-only" | "mixed";
 

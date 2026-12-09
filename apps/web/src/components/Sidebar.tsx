@@ -76,14 +76,7 @@ import {
 } from "@t3tools/contracts";
 import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/threads";
 
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  FolderIcon,
-  FolderPlusIcon,
-  PlusIcon,
-  SettingsIcon,
-} from "lucide-react";
+import { CheckIcon, ChevronDownIcon, FolderPlusIcon, PlusIcon, SettingsIcon } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -288,7 +281,7 @@ import {
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
-import { SidebarScopeTitle, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 import { ProjectRail } from "./sidebar/ProjectRail";
 import { sidebarProviderEntriesAtom } from "./sidebar/sidebarProviderEntries";
@@ -776,7 +769,6 @@ function useSidebarLookups() {
   );
   const projectScopeItems = [
     { value: ADD_PROJECT_SCOPE_ITEM_VALUE, label: gt`Add project` },
-    { value: "all", label: gt`All projects` },
     ...pickableProjectGroups(projectGroups).map((project) => ({
       value: project.projectKey,
       label: project.displayName,
@@ -1167,10 +1159,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     projectScopeMenuState.open,
   );
   const selectedProjectScopeItem =
-    projectScopeKeys.length > 1
-      ? null
-      : (projectScopeItems.find((item) => item.value === (projectScopeKeys[0] ?? "all")) ??
-        projectScopeItems.find((item) => item.value === "all")!);
+    projectScopeKeys.length === 1
+      ? (projectScopeItems.find((item) => item.value === projectScopeKeys[0]) ?? null)
+      : null;
   const filteredProjectScopeItems = filterSidebarProjectScopeItems({
     items: projectScopeItems,
     query: projectScopeMenuState.query,
@@ -3309,8 +3300,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       railLastThreadByProject[project.projectKey],
       threadShellKey,
     );
-    if (returnThread === null) return;
-    void navigateToThread(scopeThreadRef(returnThread.environmentId, returnThread.id));
+    if (returnThread !== null) {
+      void navigateToThread(scopeThreadRef(returnThread.environmentId, returnThread.id));
+      return;
+    }
+    const newThreadProjectRef = resolveScopedNewThreadProjectRef({
+      shiftKey: false,
+      scopedProjectGroups: [project],
+      viewed: newThreadContext.activeThread ?? newThreadContext.activeDraftThread,
+    });
+    if (newThreadProjectRef !== null) {
+      void handleNewThread(newThreadProjectRef);
+    }
   };
   const openRailHome = () => setProjectScopeKeys([]);
   const openRailChat = () => {
@@ -3500,8 +3501,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         if (item.value === ADD_PROJECT_SCOPE_ITEM_VALUE) {
           dispatchProjectScopeMenu({ type: "open-changed", open: false });
           openAddProjectCommandPalette();
-        } else if (item.value === "all") {
-          setProjectScopeKeys([]);
         } else {
           const project = projectGroupByScopeKey.get(item.value);
           if (project) openRailProject(project);
@@ -3510,13 +3509,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     >
       <SharedTooltipTrigger
         side="right"
-        label={gt`All projects`}
+        label={gt`Add project`}
         render={
           <ComboboxTrigger
             render={
               <button
                 type="button"
-                aria-label={gt`All projects`}
+                aria-label={gt`Add project`}
                 className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-dashed border-sidebar-border text-sidebar-muted-foreground outline-none hover:border-sidebar-foreground/40 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-popup-open:border-sidebar-foreground/40 data-popup-open:text-sidebar-foreground"
               />
             }
@@ -3580,10 +3579,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 </ComboboxItem>
               );
             }
-            const project = projectGroupByScopeKey.get(item.value) ?? null;
-            const isSelected = project
-              ? projectScopeKeys.includes(item.value)
-              : projectScopeKeys.length === 0;
+            const project = projectGroupByScopeKey.get(item.value);
+            if (project === undefined) return null;
+            const isSelected = projectScopeKeys.includes(item.value);
             return (
               <ComboboxItem
                 key={item.value}
@@ -3592,61 +3590,50 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 aria-selected={isSelected}
                 // The icon badge marks selection; Base UI's single value would shade one row.
                 data-selected={undefined}
-                onContextMenu={(event) => {
-                  if (project) handleProjectSettings(event, project);
-                }}
+                onContextMenu={(event) => handleProjectSettings(event, project)}
               >
                 <ProjectScopeRowIcon isSelected={isSelected}>
-                  {project ? (
-                    <ProjectFavicon
-                      project={project}
-                      fallbackProjects={groupIconFallbacks(project.memberProjects, project)}
-                      className="size-4 shrink-0"
-                    />
-                  ) : (
-                    <FolderIcon className="size-4 shrink-0" />
-                  )}
+                  <ProjectFavicon
+                    project={project}
+                    fallbackProjects={groupIconFallbacks(project.memberProjects, project)}
+                    className="size-4 shrink-0"
+                  />
                 </ProjectScopeRowIcon>
                 <span className="min-w-0 truncate text-sm">{item.label}</span>
-                {project && showProjectEnvironments ? (
+                {showProjectEnvironments ? (
                   <ProjectEnvironmentBadge
                     group={project}
                     primaryEnvironmentId={primaryEnvironmentId}
                     machineByEnvironmentId={environmentMachineById}
                   />
                 ) : null}
-                {project ? (
-                  <ProjectRowActions
-                    pin={
-                      canPinProject(project) ? (
-                        <ProjectPinButton
-                          name={project.displayName}
-                          pinned={project.pinned}
-                          shortcutLabel={shortcutLabelForCommand(keybindings, "thread.pin")}
-                          onToggle={() => toggleProjectGroupPin(project)}
-                        />
-                      ) : null
-                    }
-                    settings={
-                      <Button
-                        size="icon-xs"
-                        variant="ghost-muted"
-                        tabIndex={-1}
-                        aria-hidden="true"
-                        title={gt`Project settings for ${{ project: project.displayName }}`}
-                        onPointerDown={(event) => event.stopPropagation()}
-                        onClick={(event) => {
-                          void handleProjectSettings(event, project);
-                        }}
-                      >
-                        <SettingsIcon className="size-3.5" />
-                      </Button>
-                    }
-                  />
-                ) : (
-                  // Keeps "All projects" as tall as the project rows.
-                  <span className="ml-auto size-7 shrink-0 sm:size-6" />
-                )}
+                <ProjectRowActions
+                  pin={
+                    canPinProject(project) ? (
+                      <ProjectPinButton
+                        name={project.displayName}
+                        pinned={project.pinned}
+                        shortcutLabel={shortcutLabelForCommand(keybindings, "thread.pin")}
+                        onToggle={() => toggleProjectGroupPin(project)}
+                      />
+                    ) : null
+                  }
+                  settings={
+                    <Button
+                      size="icon-xs"
+                      variant="ghost-muted"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      title={gt`Project settings for ${{ project: project.displayName }}`}
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        void handleProjectSettings(event, project);
+                      }}
+                    >
+                      <SettingsIcon className="size-3.5" />
+                    </Button>
+                  }
+                />
               </ComboboxItem>
             );
           }}
@@ -3654,19 +3641,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       </ComboboxPopup>
     </Combobox>
   );
-  const scopeTitle =
-    selectedRailKey === HOME_RAIL_KEY
-      ? gt`Home`
-      : scopedRailProject === undefined
-        ? gt`Projects`
-        : scopedRailProject.isScratch
-          ? gt`Chat`
-          : scopedRailProject.displayName;
-  const openScopeMenu =
-    scopedRailProject === undefined || scopedRailProject.isScratch
-      ? undefined
-      : (position: { readonly x: number; readonly y: number }) =>
-          handleProjectFolderContextMenu(scopedRailProject, position, "mouse");
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
@@ -3678,6 +3652,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           selectedKey={selectedRailKey}
           summaries={railSummaries}
           jumpShortcutLabels={projectJumpShortcutLabels}
+          keybindings={keybindings}
+          routeThreadRef={routeThreadRef}
           projectPicker={projectGroups.length > 0 ? projectPicker : null}
           onSelectHome={openRailHome}
           onSelectProject={openRailProject}
@@ -3693,7 +3669,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             className="min-h-full"
             fixedHeader={
               <SidebarGroup className="z-[1]">
-                <SidebarScopeTitle title={scopeTitle} onOpenMenu={openScopeMenu} />
                 <SidebarThreadHeader
                   onNewThread={handleNewThreadClick}
                   newThreadDisabled={projects.length === 0}

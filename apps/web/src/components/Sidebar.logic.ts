@@ -56,7 +56,10 @@ import { observeIntersection } from "../lib/observeIntersection";
 import { deadlineAfter, deadlineStore, type ClockStore } from "@t3tools/client-runtime/clock";
 import { useDeadlinePassed } from "../hooks/useDeadline";
 import { isElectron } from "../env";
-import { shouldShowThreadJumpHintsForModifiers } from "../keybindings";
+import {
+  shouldShowProjectJumpHintsForModifiers,
+  shouldShowThreadJumpHintsForModifiers,
+} from "../keybindings";
 import { isTerminalFocused, subscribeToTerminalFocusChanges } from "../lib/terminalFocus";
 import { isPreviewFocused } from "../lib/previewFocus";
 import { isModelPickerOpen, subscribeToModelPickerVisibility } from "../modelPickerVisibility";
@@ -914,11 +917,27 @@ export function useThreadJumpHintsVisible(
   keybindings: ResolvedKeybindingsConfig,
   routeThreadRef: ScopedThreadRef | null,
 ): boolean {
+  return useJumpHintsVisible(shouldShowThreadJumpHintsForModifiers, keybindings, routeThreadRef);
+}
+
+/** The rail's project jump hints, held and hidden like thread jump hints. */
+export function useProjectJumpHintsVisible(
+  keybindings: ResolvedKeybindingsConfig,
+  routeThreadRef: ScopedThreadRef | null,
+): boolean {
+  return useJumpHintsVisible(shouldShowProjectJumpHintsForModifiers, keybindings, routeThreadRef);
+}
+
+function useJumpHintsVisible(
+  shouldShow: typeof shouldShowThreadJumpHintsForModifiers,
+  keybindings: ResolvedKeybindingsConfig,
+  routeThreadRef: ScopedThreadRef | null,
+): boolean {
   return React.useSyncExternalStore(
     subscribeToThreadJumpHintInputs,
     () =>
       threadJumpModifierHold.getSnapshot() &&
-      shouldShowThreadJumpHintsForModifiers(shortcutModifierStore.getSnapshot(), keybindings, {
+      shouldShow(shortcutModifierStore.getSnapshot(), keybindings, {
         platform: navigator.platform,
         context: threadShortcutContext(routeThreadRef),
       }),
@@ -1150,10 +1169,7 @@ export function filterSidebarProjectScopeItems<TItem extends { readonly value: s
   const query = input.query.trim();
   if (query.length === 0) return input.items;
   return input.items.filter(
-    (item) =>
-      item.value !== "all" &&
-      item.value !== ADD_PROJECT_SCOPE_ITEM_VALUE &&
-      input.matches(item, query),
+    (item) => item.value !== ADD_PROJECT_SCOPE_ITEM_VALUE && input.matches(item, query),
   );
 }
 

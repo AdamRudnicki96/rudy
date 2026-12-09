@@ -19,6 +19,7 @@ import {
   isTerminalSplitShortcut,
   resolveChatShortcutCommand,
   resolveShortcutCommand,
+  shouldShowProjectJumpHintsForModifiers,
   shouldShowThreadJumpHintsForModifiers,
   shortcutLabelForCommand,
   terminalNavigationShortcutData,
@@ -302,6 +303,14 @@ describe("thread navigation helpers", () => {
         context: { isDesktop: true },
       }),
       "project.jump.2",
+    );
+    const desktopMac = { platform: "MacIntel", context: { isDesktop: true } };
+    const holdingCmd = event({ metaKey: true });
+    assert.isTrue(
+      shouldShowProjectJumpHintsForModifiers(holdingCmd, DEFAULT_RESOLVED_KEYBINDINGS, desktopMac),
+    );
+    assert.isFalse(
+      shouldShowThreadJumpHintsForModifiers(holdingCmd, DEFAULT_RESOLVED_KEYBINDINGS, desktopMac),
     );
   });
 });
