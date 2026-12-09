@@ -132,7 +132,6 @@ function WorkingThreadFolders({
   const environmentMachineById = useEnvironmentMachines();
   const providerEntriesByEnvironment = useAtomValue(sidebarProviderEntriesAtom);
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
-  const multiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const rowLayout = resolveSidebarRowLayout(
     useClientSettings((settings) => settings.sidebarRowLayout),
   );
@@ -176,7 +175,7 @@ function WorkingThreadFolders({
       <SidebarThreadRow
         key={threadKey}
         thread={thread}
-        variant={folderRow === undefined ? "slim" : multiline ? "folder-multiline" : "folder"}
+        variant={folderRow === undefined ? "slim" : "folder"}
         layout={rowLayout}
         navigationParent={folderRow}
         multiplePullRequestsSupported={serverConfigs.has(thread.environmentId)}

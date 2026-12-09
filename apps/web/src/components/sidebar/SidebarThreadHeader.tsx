@@ -1,9 +1,10 @@
 import { useGT } from "gt-react";
-import { HistoryIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, HistoryIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
 import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type ReactElement,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -15,9 +16,41 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Menu, MenuTrigger, MenuPopup, MenuItem, MenuItemLabel, MenuSeparator } from "../ui/menu";
 import { useSearchQueryHistoryStore } from "../../searchQueryHistoryStore";
 
+export interface SidebarScopeTitleProps {
+  readonly title: string;
+  /** Without it the title is plain text, as for Home and Chat. */
+  readonly onOpenMenu: ((position: { readonly x: number; readonly y: number }) => void) | undefined;
+}
+
+export function SidebarScopeTitle({ title, onOpenMenu }: SidebarScopeTitleProps): ReactElement {
+  const gt = useGT();
+
+  const handleClick = (event: ReactMouseEvent<HTMLButtonElement>): void => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    onOpenMenu?.({ x: bounds.left, y: bounds.bottom + 4 });
+  };
+
+  if (onOpenMenu === undefined) {
+    return (
+      <h2 className="truncate px-2 pb-1 pt-0.5 text-sm font-semibold text-sidebar-foreground">
+        {title}
+      </h2>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-label={gt`${{ project: title }} menu`}
+      onClick={handleClick}
+      className="mb-1 flex max-w-full cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 text-left text-sm font-semibold text-sidebar-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+    >
+      <span className="truncate">{title}</span>
+      <ChevronDownIcon className="size-3.5 shrink-0 text-sidebar-muted-foreground" aria-hidden />
+    </button>
+  );
+}
+
 export interface SidebarThreadHeaderProps {
-  hasProjects: boolean;
-  projectScope: ReactNode;
   onNewThread: (event: ReactMouseEvent) => void;
   newThreadDisabled: boolean;
   newThreadShortcutLabel: string | null | undefined;
@@ -34,8 +67,6 @@ export interface SidebarThreadHeaderProps {
 }
 
 export function SidebarThreadHeader({
-  hasProjects,
-  projectScope,
   onNewThread,
   newThreadDisabled,
   newThreadShortcutLabel,
@@ -127,7 +158,6 @@ export function SidebarThreadHeader({
         ) : null}
       </div>
       <div className="flex shrink-0 items-center">
-        {hasProjects ? projectScope : null}
         <SidebarHeaderIconButton
           label={gt`New thread`}
           tooltip={
@@ -154,7 +184,7 @@ export function SidebarThreadHeader({
   );
 }
 
-export function SidebarHeaderIconButton({
+function SidebarHeaderIconButton({
   label,
   tooltip = label,
   className,

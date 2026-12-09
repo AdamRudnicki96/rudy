@@ -1,6 +1,8 @@
 export const THREAD_SIDEBAR_WIDTH_STORAGE_KEY = "chat_thread_sidebar_width";
-const THREAD_SIDEBAR_DEFAULT_WIDTH = 16 * 16;
-const THREAD_SIDEBAR_MIN_WIDTH_REM = 13;
+// The width covers the project rail (w-14) as well as the thread column beside it.
+const PROJECT_RAIL_WIDTH_REM = 3.5;
+const THREAD_SIDEBAR_DEFAULT_WIDTH = (16 + PROJECT_RAIL_WIDTH_REM) * 16;
+const THREAD_SIDEBAR_MIN_WIDTH_REM = 13 + PROJECT_RAIL_WIDTH_REM;
 const THREAD_SIDEBAR_MIN_WIDTH = THREAD_SIDEBAR_MIN_WIDTH_REM * 16;
 export const THREAD_MAIN_CONTENT_MIN_WIDTH = 40 * 16;
 
