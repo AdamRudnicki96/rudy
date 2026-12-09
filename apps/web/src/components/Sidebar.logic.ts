@@ -56,7 +56,10 @@ import { observeIntersection } from "../lib/observeIntersection";
 import { deadlineAfter, deadlineStore, type ClockStore } from "@t3tools/client-runtime/clock";
 import { useDeadlinePassed } from "../hooks/useDeadline";
 import { isElectron } from "../env";
-import { shouldShowThreadJumpHintsForModifiers } from "../keybindings";
+import {
+  shouldShowProjectJumpHintsForModifiers,
+  shouldShowThreadJumpHintsForModifiers,
+} from "../keybindings";
 import { isTerminalFocused, subscribeToTerminalFocusChanges } from "../lib/terminalFocus";
 import { isPreviewFocused } from "../lib/previewFocus";
 import { isModelPickerOpen, subscribeToModelPickerVisibility } from "../modelPickerVisibility";
@@ -914,11 +917,27 @@ export function useThreadJumpHintsVisible(
   keybindings: ResolvedKeybindingsConfig,
   routeThreadRef: ScopedThreadRef | null,
 ): boolean {
+  return useJumpHintsVisible(shouldShowThreadJumpHintsForModifiers, keybindings, routeThreadRef);
+}
+
+/** The rail's project jump hints, held and hidden like thread jump hints. */
+export function useProjectJumpHintsVisible(
+  keybindings: ResolvedKeybindingsConfig,
+  routeThreadRef: ScopedThreadRef | null,
+): boolean {
+  return useJumpHintsVisible(shouldShowProjectJumpHintsForModifiers, keybindings, routeThreadRef);
+}
+
+function useJumpHintsVisible(
+  shouldShow: typeof shouldShowThreadJumpHintsForModifiers,
+  keybindings: ResolvedKeybindingsConfig,
+  routeThreadRef: ScopedThreadRef | null,
+): boolean {
   return React.useSyncExternalStore(
     subscribeToThreadJumpHintInputs,
     () =>
       threadJumpModifierHold.getSnapshot() &&
-      shouldShowThreadJumpHintsForModifiers(shortcutModifierStore.getSnapshot(), keybindings, {
+      shouldShow(shortcutModifierStore.getSnapshot(), keybindings, {
         platform: navigator.platform,
         context: threadShortcutContext(routeThreadRef),
       }),

@@ -3655,6 +3655,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           selectedKey={selectedRailKey}
           summaries={railSummaries}
           jumpShortcutLabels={projectJumpShortcutLabels}
+          keybindings={keybindings}
+          routeThreadRef={routeThreadRef}
           projectPicker={projectGroups.length > 0 ? projectPicker : null}
           onSelectHome={openRailHome}
           onSelectProject={openRailProject}

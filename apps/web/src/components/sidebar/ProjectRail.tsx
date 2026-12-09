@@ -11,7 +11,7 @@ import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ResolvedKeybindingsConfig, ScopedThreadRef } from "@t3tools/contracts";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import { part, plural, useGT, useLocale } from "gt-react";
 import { HouseIcon, MessagesSquareIcon } from "lucide-react";
@@ -35,6 +35,8 @@ import {
   type ProjectRailSummary,
 } from "./projectRail.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { useProjectJumpHintsVisible } from "../Sidebar.logic";
+import { JumpHintBadge } from "./SidebarThreadRow";
 import { ThreadPreviewList } from "./ThreadPreviewList";
 
 const RAIL_DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];
@@ -61,6 +63,8 @@ export interface ProjectRailProps {
   readonly selectedKey: string | null;
   readonly summaries: ProjectRailSummaries;
   readonly jumpShortcutLabels: ReadonlyArray<string | null>;
+  readonly keybindings: ResolvedKeybindingsConfig;
+  readonly routeThreadRef: ScopedThreadRef | null;
   readonly projectPicker: ReactNode;
   readonly onSelectHome: () => void;
   readonly onSelectProject: (project: SidebarProjectSnapshot) => void;
@@ -80,6 +84,7 @@ export const ProjectRail = memo(function ProjectRail(props: ProjectRailProps): R
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const scrollerRef = useRef<HTMLDivElement>(null);
   const selectedKey = props.selectedKey;
+  const isShowingJumpHints = useProjectJumpHintsVisible(props.keybindings, props.routeThreadRef);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the DOM so a tile selected from the picker, a jump, or a route change is on screen in a long rail
   useEffect(() => {
@@ -133,6 +138,7 @@ export const ProjectRail = memo(function ProjectRail(props: ProjectRailProps): R
                 isSelected={props.selectedKey === project.projectKey}
                 summary={props.summaries.get(project.projectKey)}
                 shortcutLabel={props.jumpShortcutLabels[index] ?? null}
+                isShowingJumpHint={isShowingJumpHints}
                 onSelect={props.onSelectProject}
                 onOpenThread={props.onOpenThread}
                 onContextMenu={props.onProjectContextMenu}
@@ -214,6 +220,7 @@ interface RailProjectProps {
   readonly isSelected: boolean;
   readonly summary: ProjectRailSummary<EnvironmentThreadShell> | undefined;
   readonly shortcutLabel: string | null;
+  readonly isShowingJumpHint?: boolean | undefined;
   readonly onSelect: (project: SidebarProjectSnapshot) => void;
   readonly onOpenThread: (thread: EnvironmentThreadShell, project: SidebarProjectSnapshot) => void;
   readonly onContextMenu?:
@@ -368,6 +375,11 @@ function RailProject(props: RailProjectProps): ReactElement {
           aria-hidden
           className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-info ring-2 ring-sidebar"
         />
+      ) : null}
+      {props.isShowingJumpHint === true && props.shortcutLabel !== null ? (
+        <span className="pointer-events-none absolute -bottom-1.5 -left-1.5">
+          <JumpHintBadge label={props.shortcutLabel} />
+        </span>
       ) : null}
     </>
   );
