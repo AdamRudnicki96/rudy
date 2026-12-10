@@ -4,7 +4,7 @@ const DIALOG_MEDIA_BACKDROP_CLASS = `${DIALOG_BACKDROP_CLASS} bg-black/75`;
 const DIALOG_POPUP_BASE_CLASS =
   "-translate-y-[calc(1.25rem*var(--nested-dialogs))] relative flex min-h-0 w-full min-w-0 scale-[calc(1-0.1*var(--nested-dialogs))] flex-col opacity-[calc(1-0.1*var(--nested-dialogs))] outline-none will-change-transform data-nested-dialog-open:origin-top [-webkit-app-region:no-drag]";
 
-const DIALOG_POPUP_CLASS = `dialog-glass ${DIALOG_POPUP_BASE_CLASS} rounded-2xl border`;
+const DIALOG_POPUP_CLASS = `${DIALOG_POPUP_BASE_CLASS} rounded-xl border bg-popover shadow-[0_16px_48px_-12px_rgb(0_0_0/0.45)] dark:shadow-[inset_0_1px_rgb(255_255_255/0.04),0_20px_56px_-16px_rgb(0_0_0/0.85)]`;
 const DIALOG_MEDIA_POPUP_CLASS = `${DIALOG_POPUP_BASE_CLASS} max-h-[92vh] w-auto max-w-[92vw] overflow-visible rounded-none border border-transparent bg-transparent p-0 shadow-none`;
 
 const DIALOG_MOBILE_SHEET_CLASS =

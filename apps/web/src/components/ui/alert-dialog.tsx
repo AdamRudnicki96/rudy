@@ -91,16 +91,34 @@ function AlertDialogPopup({
   );
 }
 
-function AlertDialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+function AlertDialogHeader({
+  className,
+  icon,
+  children,
+  ...props
+}: React.ComponentProps<"div"> & { icon?: React.ReactNode }) {
+  if (icon === undefined) {
+    return (
+      <div
+        className={cn("flex min-h-0 flex-col gap-1.5 px-5 pt-4 pb-3 text-left", className)}
+        data-slot="alert-dialog-header"
+        {...props}
+      >
+        {children}
+      </div>
+    );
+  }
   return (
     <div
-      className={cn(
-        "flex min-h-0 flex-col gap-2 p-6 text-center max-sm:pb-4 sm:text-left",
-        className,
-      )}
+      className={cn("flex min-h-0 items-start gap-3 px-5 pt-5 pb-3 text-left", className)}
       data-slot="alert-dialog-header"
       {...props}
-    />
+    >
+      <span className="mt-px flex shrink-0 [&_svg]:size-6" aria-hidden>
+        {icon}
+      </span>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">{children}</div>
+    </div>
   );
 }
 
@@ -114,9 +132,9 @@ function AlertDialogFooter({
   return (
     <div
       className={cn(
-        "flex flex-col-reverse gap-2 px-6 sm:flex-row sm:flex-wrap sm:justify-end sm:rounded-b-[calc(var(--radius-2xl)-1px)]",
-        variant === "default" && "border-t bg-muted/72 py-4",
-        variant === "bare" && "pb-6",
+        "flex flex-col-reverse gap-2 px-5 sm:flex-row sm:flex-wrap sm:justify-end",
+        variant === "default" && "pt-2 pb-4",
+        variant === "bare" && "pb-4",
         className,
       )}
       data-slot="alert-dialog-footer"
@@ -128,7 +146,7 @@ function AlertDialogFooter({
 function AlertDialogTitle({ className, ...props }: AlertDialogPrimitive.Title.Props) {
   return (
     <AlertDialogPrimitive.Title
-      className={cn("wrap-anywhere shrink-0 font-semibold text-xl leading-snug", className)}
+      className={cn("wrap-anywhere shrink-0 font-semibold text-sm leading-snug", className)}
       data-slot="alert-dialog-title"
       {...props}
     />
@@ -139,7 +157,7 @@ function AlertDialogDescription({ className, ...props }: AlertDialogPrimitive.De
   return (
     <AlertDialogPrimitive.Description
       className={cn(
-        "wrap-anywhere max-h-[min(24rem,60dvh)] min-h-0 overflow-y-auto overscroll-contain text-muted-foreground text-sm select-text",
+        "wrap-anywhere max-h-[min(24rem,60dvh)] min-h-0 overflow-y-auto overscroll-contain text-muted-foreground text-[13px] select-text",
         className,
       )}
       data-slot="alert-dialog-description"

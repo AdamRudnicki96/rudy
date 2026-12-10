@@ -1,4 +1,5 @@
 import { msg, T, useMessages } from "gt-react";
+import { CircleHelpIcon, TriangleAlertIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
 import {
@@ -80,8 +81,16 @@ export function ConfirmDialogHost() {
         if (!open) completeConfirmDialogClose();
       }}
     >
-      <AlertDialogPopup>
-        <AlertDialogHeader>
+      <AlertDialogPopup className="max-w-md">
+        <AlertDialogHeader
+          icon={
+            confirmVariant === "destructive" ? (
+              <TriangleAlertIcon className="text-warning" />
+            ) : (
+              <CircleHelpIcon className="text-primary" />
+            )
+          }
+        >
           <AlertDialogTitle>{copy.title}</AlertDialogTitle>
           {copy.description ? (
             <AlertDialogDescription className="whitespace-pre-line">
@@ -90,15 +99,15 @@ export function ConfirmDialogHost() {
           ) : null}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>
+          <AlertDialogClose render={<Button size="sm" variant="outline" />}>
             <T>Cancel</T>
           </AlertDialogClose>
           {focusConfirm && confirmVariant === "default" ? (
-            <AlertDialogAction onClick={onConfirm}>
+            <AlertDialogAction size="sm" onClick={onConfirm}>
               <T>Confirm</T>
             </AlertDialogAction>
           ) : (
-            <Button variant={confirmVariant} onClick={onConfirm}>
+            <Button size="sm" variant={confirmVariant} onClick={onConfirm}>
               <T>Confirm</T>
             </Button>
           )}
