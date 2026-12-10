@@ -5,29 +5,18 @@ import type { ReactElement } from "react";
 
 import { openCommandPalette } from "~/commandPaletteBus";
 import { isElectron } from "~/env";
-import { useEnvironmentIdentificationMode } from "~/hooks/useSettings";
 import { shortcutLabelForCommand } from "~/keybindings";
 import { cn } from "~/lib/utils";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 
-import {
-  resolveEnvironmentIdentificationPillLabel,
-  useEnvironmentStageLabel,
-} from "../SidebarStageBackdrop";
 import { HistoryNavigationButton } from "../sidebar/SidebarChrome";
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 
 export function AppTitleBar(): ReactElement {
   const gt = useGT();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const stageLabel = useEnvironmentStageLabel();
-  const identificationMode = useEnvironmentIdentificationMode();
 
-  // The title bar never paints stage artwork; artwork modes fall back to the pill.
-  const pillLabel =
-    identificationMode === "none" ? null : resolveEnvironmentIdentificationPillLabel(stageLabel);
   const paletteShortcut = shortcutLabelForCommand(keybindings, "commandPalette.toggle");
 
   const handleOpenPalette = (): void => {
@@ -47,11 +36,6 @@ export function AppTitleBar(): ReactElement {
           <HistoryNavigationButton direction="back" onBackdrop={false} />
           <HistoryNavigationButton direction="forward" onBackdrop={false} />
         </div>
-      )}
-      {pillLabel && (
-        <Badge data-environment-identification="pill" size="sm" variant="secondary">
-          {pillLabel}
-        </Badge>
       )}
       <div className="relative mx-auto flex min-w-0 max-w-sm flex-1 justify-center px-3">
         <Button
