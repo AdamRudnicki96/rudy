@@ -9,7 +9,7 @@ interface Props extends Pick<
   handlers: ResizableWidthHandlers;
   className?: string;
   label?: string;
-  /** Sits in the gutter left of an island instead of on the panel's own edge. */
+  /** Grabs the gutter left of an island, with no visible line. */
   isInGutter?: boolean;
 }
 
@@ -37,7 +37,7 @@ export function RightPanelResizeHandle({
         aria-hidden
         className={cn(
           "pointer-events-none absolute inset-y-0 left-0 w-px -translate-x-1/2 bg-transparent transition-colors duration-150 group-hover:bg-border group-focus-visible:bg-primary/60 group-active:bg-primary/60",
-          isInGutter && "md:left-1/2",
+          isInGutter && "md:hidden",
         )}
       />
     </div>

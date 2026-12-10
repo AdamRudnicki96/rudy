@@ -132,8 +132,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   /* Islands: rounded surfaces float on the window frame, split by one gutter. */
   --island-gap: 6px;
   --island-radius: 14px;
-  /* Pulls the 2px resize line from the sidebar's edge back to the middle of the gutter. */
-  --island-rail-offset: calc(var(--island-gap) / 2 + 1px);
   --app-statusbar-height: 0px;
   /* Clear of the fixed panel toggles (and native window controls) at the title bar's end. */
   --app-titlebar-end-inset: calc(var(--workspace-native-controls-inset) + 8.5rem);
