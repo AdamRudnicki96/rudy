@@ -86,6 +86,7 @@ import type { DesktopPreviewOverlay } from "~/previewStateStore";
 import { linkedThreadTitle } from "~/linkedThreadSurface";
 import { isPreviewFileSurface, type RightPanelSurface } from "~/rightPanelStore";
 import { cn } from "~/lib/utils";
+import { beginDragCursor, endDragCursor } from "~/lib/dragCursor";
 import { issueStatePresentation } from "~/components/issue/issuePresentation";
 import { issueEnvironment } from "~/state/issues";
 import { resolveShortcutCommand, type ShortcutMatchContext } from "~/keybindings";
@@ -992,9 +993,14 @@ function SortableTabList(props: {
       collisionDetection={closestCenter}
       modifiers={TAB_DRAG_MODIFIERS}
       onDragStart={({ active }) => {
+        beginDragCursor();
         if (mounted.current && !selectedIds.includes(String(active.id))) props.onClearSelection();
       }}
-      onDragEnd={handleDragEnd}
+      onDragEnd={(event) => {
+        endDragCursor();
+        handleDragEnd(event);
+      }}
+      onDragCancel={() => endDragCursor()}
     >
       <SortableContext items={surfaceIds} strategy={strategy}>
         {props.children}

@@ -59,6 +59,7 @@ import {
 } from "@t3tools/client-runtime/thread-row-preview-threads";
 
 import { cn } from "~/lib/utils";
+import { beginDragCursor, endDragCursor } from "~/lib/dragCursor";
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
 import { IssueGlyph } from "../issue/issuePresentation";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
@@ -369,10 +370,19 @@ function SidebarRowLayoutEditor({
             gt`Put ${{ item: label(tokenIdOf(layout, active.id)) }} back.`,
         },
       }}
-      onDragStart={handleDragStart}
+      onDragStart={(event) => {
+        beginDragCursor();
+        handleDragStart(event);
+      }}
       onDragMove={handleDragMove}
-      onDragEnd={handleDragEnd}
-      onDragCancel={endDrag}
+      onDragEnd={() => {
+        endDragCursor();
+        handleDragEnd();
+      }}
+      onDragCancel={() => {
+        endDragCursor();
+        endDrag();
+      }}
     >
       <div ref={rootRef} className="flex flex-col gap-5">
         <div aria-live="polite" className="sr-only">

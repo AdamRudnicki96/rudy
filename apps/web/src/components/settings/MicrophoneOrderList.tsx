@@ -13,6 +13,7 @@ import { T, useGT } from "gt-react";
 import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon, XIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
+import { beginDragCursor, endDragCursor } from "~/lib/dragCursor";
 import { type BrowserMicrophone, updateMicrophoneOrder } from "../../speech/browserMicrophones";
 import {
   type MicrophoneEntry,
@@ -49,7 +50,12 @@ export function MicrophoneOrderList(props: {
       sensors={sensors}
       collisionDetection={closestCenter}
       modifiers={[restrictToVerticalAxis, restrictToParentElement]}
-      onDragEnd={handleDragEnd}
+      onDragStart={() => beginDragCursor()}
+      onDragEnd={(event) => {
+        endDragCursor();
+        handleDragEnd(event);
+      }}
+      onDragCancel={() => endDragCursor()}
     >
       <SortableContext items={keys} strategy={verticalListSortingStrategy}>
         <ol

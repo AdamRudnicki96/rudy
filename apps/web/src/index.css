@@ -1959,6 +1959,16 @@ code {
   -webkit-app-region: initial;
 }
 
+/* A dnd-kit drag can end over any element, so the window, not the hovered
+   element, has to say the item is moving. Resize handles never enter this state. */
+body[data-drag-cursor] {
+  cursor: grabbing;
+}
+
+body[data-drag-cursor] * {
+  cursor: grabbing !important;
+}
+
 /* Keep parent scrollbar styles off iframe owners to avoid WebKit resize loops: https://webkit.org/b/324485 */
 :where(:not(iframe))::-webkit-scrollbar {
   width: var(--app-scrollbar-width);

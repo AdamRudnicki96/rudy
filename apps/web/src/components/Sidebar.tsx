@@ -106,6 +106,7 @@ import {
   threadTraversalDirectionFromCommand,
 } from "../keybindings";
 import { isModelPickerOpen } from "../modelPickerVisibility";
+import { beginDragCursor, endDragCursor } from "~/lib/dragCursor";
 import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "../localApi";
 import { configuredHostedAppUrl } from "../hostedPairing";
@@ -3703,8 +3704,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     sensors={dndSensors}
                     autoScroll={false}
                     onDragStart={(event) => {
+                      beginDragCursor();
                       contextDragKeyRef.current = String(event.active.id);
                     }}
+                    onDragEnd={() => endDragCursor()}
+                    onDragCancel={() => endDragCursor()}
                   >
                     <ul
                       ref={searchResultsListRef}
@@ -3831,9 +3835,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   autoScroll={isContextDrag ? false : SIDEBAR_AUTO_SCROLL}
                   collisionDetection={dndCollisionDetection}
                   modifiers={dndModifiers}
-                  onDragStart={handleThreadDragStart}
+                  onDragStart={(event) => {
+                    beginDragCursor();
+                    handleThreadDragStart(event);
+                  }}
                   onDragOver={handleThreadDragOver}
-                  onDragEnd={handleThreadDragEnd}
+                  onDragEnd={(event) => {
+                    endDragCursor();
+                    handleThreadDragEnd(event);
+                  }}
+                  onDragCancel={() => endDragCursor()}
                 >
                   <SortableContext items={sortableIds} strategy={sidebarSortingStrategy}>
                     <ul
