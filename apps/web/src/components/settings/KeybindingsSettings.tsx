@@ -9,7 +9,6 @@ import {
   FileJsonIcon,
   MinusIcon,
   PlusIcon,
-  SearchIcon,
   TriangleAlertIcon,
   XIcon,
 } from "lucide-react";
@@ -56,6 +55,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { Kbd, KbdGroup } from "../ui/kbd";
+import { SearchField } from "../ui/search-field";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import {
@@ -128,32 +128,26 @@ function KeybindingsSearchInput({
 }) {
   const gt = useGT();
   return (
-    <InputGroup className="min-w-0 basis-full **:[input]:h-9 sm:basis-0 sm:flex-1 sm:**:[input]:h-8">
-      <InputGroupAddon>
-        <SearchIcon aria-hidden className="size-3.5" />
-      </InputGroupAddon>
-      {/* Native search inputs clear on Escape even during IME composition. */}
-      <InputGroupInput
-        ref={inputRef}
-        type="text"
-        role="searchbox"
-        enterKeyHint="search"
-        value={query}
-        onChange={(event) => onChange(event.currentTarget.value)}
-        onKeyDown={(event) => {
-          if (!isBareEscape(event) || event.nativeEvent.isComposing || event.keyCode === 229)
-            return;
-          event.preventDefault();
-          if (query.length > 0 || event.repeat) {
-            event.stopPropagation();
-            onChange("");
-          } else event.currentTarget.blur();
-        }}
-        placeholder={gt`Search keybindings`}
-        aria-label={gt`Search keybindings`}
-        size="sm"
-      />
-    </InputGroup>
+    // Native search inputs clear on Escape even during IME composition.
+    <SearchField
+      className="basis-full sm:basis-0 sm:flex-1"
+      ref={inputRef}
+      type="text"
+      role="searchbox"
+      enterKeyHint="search"
+      value={query}
+      onChange={(event) => onChange(event.currentTarget.value)}
+      onKeyDown={(event) => {
+        if (!isBareEscape(event) || event.nativeEvent.isComposing || event.keyCode === 229) return;
+        event.preventDefault();
+        if (query.length > 0 || event.repeat) {
+          event.stopPropagation();
+          onChange("");
+        } else event.currentTarget.blur();
+      }}
+      placeholder={gt`Search keybindings`}
+      aria-label={gt`Search keybindings`}
+    />
   );
 }
 

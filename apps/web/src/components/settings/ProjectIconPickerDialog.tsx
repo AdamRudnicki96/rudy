@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Input } from "../ui/input";
+import { SearchField } from "../ui/search-field";
 import { ScrollArea } from "../ui/scroll-area";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 
@@ -172,7 +173,7 @@ function ProjectIconPickerBody({
         {mode === "lucide" ? (
           <>
             {/* Native search inputs clear on Escape even during IME composition. */}
-            <Input
+            <SearchField
               type="text"
               role="searchbox"
               value={query}

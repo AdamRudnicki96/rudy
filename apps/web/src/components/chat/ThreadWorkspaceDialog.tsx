@@ -4,7 +4,7 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { ProjectId, ScopedThreadRef } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
-import { FolderXIcon, SearchIcon } from "lucide-react";
+import { FolderXIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { m } from "../../i18n/messages";
@@ -27,8 +27,8 @@ import {
   DialogPopup,
   DialogTitle,
 } from "../ui/dialog";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { Radio, RadioGroup } from "../ui/radio-group";
+import { SearchField } from "../ui/search-field";
 import { toastManager } from "../ui/toast";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 
@@ -179,20 +179,14 @@ function ThreadWorkspaceDialog({ request }: { readonly request: ThreadWorkspaceD
             )}
           </DialogDescription>
           {mode === "project" ? (
-            <InputGroup>
-              <InputGroupAddon>
-                <SearchIcon aria-hidden="true" />
-              </InputGroupAddon>
-              <InputGroupInput
-                ref={searchInputRef}
-                type="search"
-                aria-label={searchLabel}
-                placeholder={searchLabel}
-                value={search}
-                onValueChange={setSearch}
-                disabled={pending}
-              />
-            </InputGroup>
+            <SearchField
+              ref={searchInputRef}
+              aria-label={searchLabel}
+              placeholder={searchLabel}
+              value={search}
+              onValueChange={setSearch}
+              disabled={pending}
+            />
           ) : null}
         </DialogHeader>
         <DialogPanel>

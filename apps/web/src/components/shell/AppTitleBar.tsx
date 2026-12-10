@@ -10,8 +10,8 @@ import { cn } from "~/lib/utils";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 
 import { HistoryNavigationButton } from "../sidebar/SidebarChrome";
-import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
+import { searchFieldFrameClassName } from "../ui/search-field";
 
 export function AppTitleBar(): ReactElement {
   const gt = useGT();
@@ -40,21 +40,24 @@ export function AppTitleBar(): ReactElement {
       {/* bottom-px: centre against the islands' 1px ring, which sits inside the bar's last pixel. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 bottom-px flex items-center justify-center">
         <div className="pointer-events-auto flex titlebar-search-width">
-          <Button
-            variant="outline"
-            className="@container w-full justify-start [-webkit-app-region:no-drag]"
+          <button
+            type="button"
+            className={cn(
+              searchFieldFrameClassName,
+              "@container cursor-pointer outline-none hover:border-foreground/20 [-webkit-app-region:no-drag]",
+            )}
             aria-label={gt`Search threads, projects and commands`}
             onClick={handleOpenPalette}
           >
-            <SearchIcon className="size-3.5" />
-            <span className="hidden truncate font-normal text-muted-foreground @xs:inline">
+            <SearchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            <span className="hidden truncate text-placeholder @xs:inline">
               {gt`Search threads, projects, commands`}
             </span>
-            <span className="truncate font-normal text-muted-foreground @xs:hidden">
+            <span className="truncate text-placeholder @xs:hidden">
               {gt({ context: "search field placeholder" })`Search`}
             </span>
             {paletteShortcut && <Kbd className="ms-auto">{paletteShortcut}</Kbd>}
-          </Button>
+          </button>
         </div>
       </div>
     </div>

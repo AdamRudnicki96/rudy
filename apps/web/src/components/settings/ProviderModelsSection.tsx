@@ -16,6 +16,7 @@ import { sortModelsForProviderInstance } from "../../modelOrdering";
 import { MAX_CUSTOM_MODEL_LENGTH } from "../../modelSelection";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { SearchField } from "../ui/search-field";
 import { Switch } from "../ui/switch";
 import { CustomModelEditor } from "./CustomModelEditor";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -350,7 +351,11 @@ export function ProviderModelsSection({
     <div className="lg:flex lg:h-full lg:min-h-0 lg:flex-col">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {showFilter ? (
-          <Input
+          // Native search inputs clear on Escape even during IME composition.
+          <SearchField
+            className="w-56 max-w-full"
+            type="text"
+            role="searchbox"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
             onKeyDown={(event) => {
@@ -361,8 +366,6 @@ export function ProviderModelsSection({
               setFilter("");
             }}
             placeholder={gt`Filter models`}
-            size="sm"
-            className="w-56 max-w-full"
             spellCheck={false}
             aria-label={gt`Filter models`}
           />

@@ -34,6 +34,7 @@ import { useViewportSize } from "../../hooks/useViewportSize";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { SearchField } from "../ui/search-field";
 import { Switch } from "../ui/switch";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -1017,9 +1018,10 @@ export function ThemeEditorPanel({
       </div>
       <div className="flex min-w-0 items-start gap-3">
         {isAdvanced ? (
-          <Input
+          // Native search inputs clear on Escape even during IME composition.
+          <SearchField
             aria-label={gt`Filter colors`}
-            className="min-w-0 flex-1"
+            className="flex-1"
             onChange={(event) => setRoleQuery(event.currentTarget.value)}
             onKeyDown={(event) => {
               if (event.key !== "Escape" || !roleQuery) return;
@@ -1030,7 +1032,8 @@ export function ThemeEditorPanel({
               setRoleQuery("");
             }}
             placeholder={gt`Filter colors`}
-            size="sm"
+            role="searchbox"
+            type="text"
             value={roleQuery}
           />
         ) : null}

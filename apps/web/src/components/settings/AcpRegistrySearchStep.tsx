@@ -15,7 +15,7 @@ import type {
   EnvironmentId,
   ProviderInstanceConfig,
 } from "@t3tools/contracts";
-import { ExternalLinkIcon, SearchIcon } from "lucide-react";
+import { ExternalLinkIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { type FormEvent, useState } from "react";
 
@@ -26,8 +26,8 @@ import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { ScrollArea } from "../ui/scroll-area";
+import { SearchField } from "../ui/search-field";
 import { isConfiguredAcpRegistryAgent } from "./AddProviderInstanceDialog.logic";
 import { ProviderDriverKind } from "@t3tools/contracts";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
@@ -174,34 +174,29 @@ export function AcpRegistrySearchStep({
       </h3>
 
       <form className="flex flex-wrap items-center gap-2" onSubmit={handleSearch}>
-        <InputGroup className="min-w-40 flex-1">
-          <InputGroupAddon>
-            <SearchIcon />
-          </InputGroupAddon>
-          {/* Native search inputs clear on Escape even during IME composition. */}
-          <InputGroupInput
-            aria-label={gt`Search ACP Registry`}
-            maxLength={ACP_REGISTRY_SEARCH_QUERY_MAX_LENGTH}
-            disabled={preparingId !== null}
-            enterKeyHint="search"
-            onChange={(event) => registry.type(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Escape" || event.defaultPrevented) return;
-              if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-              const composing = event.nativeEvent.isComposing || event.keyCode === 229;
-              if (!composing && !query && !event.repeat) return;
-              event.stopPropagation();
-              if (composing) return;
-              event.preventDefault();
-              if (query) registry.type("");
-            }}
-            placeholder={gt`Search agents…`}
-            role="searchbox"
-            size="sm"
-            type="text"
-            value={query}
-          />
-        </InputGroup>
+        {/* Native search inputs clear on Escape even during IME composition. */}
+        <SearchField
+          className="min-w-40 flex-1"
+          aria-label={gt`Search ACP Registry`}
+          maxLength={ACP_REGISTRY_SEARCH_QUERY_MAX_LENGTH}
+          disabled={preparingId !== null}
+          enterKeyHint="search"
+          onChange={(event) => registry.type(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || event.defaultPrevented) return;
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const composing = event.nativeEvent.isComposing || event.keyCode === 229;
+            if (!composing && !query && !event.repeat) return;
+            event.stopPropagation();
+            if (composing) return;
+            event.preventDefault();
+            if (query) registry.type("");
+          }}
+          placeholder={gt`Search agents…`}
+          role="searchbox"
+          type="text"
+          value={query}
+        />
         <Button
           disabled={preparingId !== null}
           onClick={onManualConfiguration}

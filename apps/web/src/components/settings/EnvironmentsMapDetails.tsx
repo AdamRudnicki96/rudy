@@ -21,7 +21,7 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { useClientSettings } from "../../hooks/useSettings";
 import { accessConfig } from "../auth/ConnectAgentSurface";
 import { Button } from "../ui/button";
-import { Input } from "../ui/input";
+import { SearchField } from "../ui/search-field";
 import { formatAccessTimestamp } from "./ConnectionsSettings.logic";
 import { EnvironmentRow, EnvironmentTransportLabel } from "./EnvironmentRow";
 import {
@@ -504,28 +504,26 @@ function StackDetails({
       </div>
       {members.length > MEMBER_LIST_ROWS ? (
         <div className="mb-1.5 flex items-center gap-3">
-          <div className="w-56">
-            {/* Native search inputs clear on Escape even during IME composition. */}
-            <Input
-              size="compact"
-              type="text"
-              role="searchbox"
-              value={query}
-              aria-label={gt`Filter these machines by name`}
-              placeholder={gt`Filter by name`}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== "Escape" || event.defaultPrevented) return;
-                if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-                const composing = event.nativeEvent.isComposing || event.keyCode === 229;
-                if (!composing && !query && !event.repeat) return;
-                event.stopPropagation();
-                if (composing) return;
-                event.preventDefault();
-                setQuery("");
-              }}
-            />
-          </div>
+          {/* Native search inputs clear on Escape even during IME composition. */}
+          <SearchField
+            className="w-56"
+            type="text"
+            role="searchbox"
+            value={query}
+            aria-label={gt`Filter these machines by name`}
+            placeholder={gt`Filter by name`}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || event.defaultPrevented) return;
+              if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+              const composing = event.nativeEvent.isComposing || event.keyCode === 229;
+              if (!composing && !query && !event.repeat) return;
+              event.stopPropagation();
+              if (composing) return;
+              event.preventDefault();
+              setQuery("");
+            }}
+          />
           {filtering ? (
             <span role="status" className="text-muted-foreground">
               {gt`${{ shown: shown.length }} of ${{ count: members.length }}`}

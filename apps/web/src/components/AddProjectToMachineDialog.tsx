@@ -57,6 +57,7 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import { Input } from "./ui/input";
+import { SearchField } from "./ui/search-field";
 import { Label } from "./ui/label";
 import { MiddleTruncate } from "./ui/middle-truncate";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "./ui/select";
@@ -434,8 +435,7 @@ function AddProjectToMachineDialog({ request }: { request: AddProjectToMachineRe
                 </div>
                 {canSearchFiles && (allIgnoredFiles.data?.truncated || fileQuery.length > 0) ? (
                   // Native search inputs clear on Escape even during IME composition.
-                  <Input
-                    size="sm"
+                  <SearchField
                     type="text"
                     role="searchbox"
                     enterKeyHint="search"

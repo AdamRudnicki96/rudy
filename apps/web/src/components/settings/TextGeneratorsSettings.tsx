@@ -54,6 +54,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Input } from "../ui/input";
+import { SearchField } from "../ui/search-field";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Label } from "../ui/label";
 import { Spinner } from "../ui/spinner";
@@ -666,7 +667,7 @@ function TextGeneratorModelList({
     <div className="grid gap-2">
       {models.length > 8 ? (
         // Native search inputs clear on Escape even during IME composition.
-        <Input
+        <SearchField
           type="text"
           role="searchbox"
           enterKeyHint="search"
