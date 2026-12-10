@@ -170,7 +170,7 @@ function ProjectIconGlyphView(props: { readonly glyph: ProjectIconGlyph; readonl
         className={`font-mono ${colors.text}`}
         style={{
           fontWeight: "700",
-          fontSize: size * (countGlyphs(glyph.text) === 1 ? 0.6 : 0.515625),
+          fontSize: size * (countGlyphs(glyph.text) === 1 ? 0.4875 : 0.45),
           lineHeight: size,
           textAlign: "center",
           includeFontPadding: false,
