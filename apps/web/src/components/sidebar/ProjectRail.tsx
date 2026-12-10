@@ -349,7 +349,7 @@ function RailProject(props: RailProjectProps): ReactElement {
         <ProjectFavicon
           project={project}
           fallbackProjects={groupIconFallbacks(project.memberProjects, project)}
-          className="size-5"
+          className="size-full rounded-lg"
         />
       )}
       {hasAttention ? (
