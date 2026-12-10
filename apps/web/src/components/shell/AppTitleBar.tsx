@@ -15,8 +15,6 @@ import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { ProjectFavicon } from "../ProjectFavicon";
 import {
   resolveEnvironmentIdentificationPillLabel,
-  resolveSidebarStageBackdropVariant,
-  SidebarStageBackdrop,
   useEnvironmentStageLabel,
 } from "../SidebarStageBackdrop";
 import { HistoryNavigationButton } from "../sidebar/SidebarChrome";
@@ -34,9 +32,9 @@ export function AppTitleBar(): ReactElement {
   const environment = useEnvironment(environmentId);
   const machineByEnvironmentId = useEnvironmentMachines();
 
-  const backdropVariant = resolveSidebarStageBackdropVariant(stageLabel, identificationMode);
+  // The title bar never paints stage artwork; artwork modes fall back to the pill.
   const pillLabel =
-    identificationMode === "pill" ? resolveEnvironmentIdentificationPillLabel(stageLabel) : null;
+    identificationMode === "none" ? null : resolveEnvironmentIdentificationPillLabel(stageLabel);
   const paletteShortcut = shortcutLabelForCommand(keybindings, "commandPalette.toggle");
 
   const handleOpenPalette = (): void => {
@@ -51,11 +49,6 @@ export function AppTitleBar(): ReactElement {
         isElectron && "drag-region",
       )}
     >
-      {backdropVariant && (
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-(--sidebar-width) overflow-hidden mask-r-from-60%">
-          <SidebarStageBackdrop variant={backdropVariant} />
-        </div>
-      )}
       {isElectron && (
         <div className="relative flex shrink-0 items-center gap-0.5">
           <HistoryNavigationButton direction="back" onBackdrop={false} />
