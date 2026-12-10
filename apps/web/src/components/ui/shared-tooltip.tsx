@@ -21,6 +21,7 @@ import {
   type SafePolygonSide,
 } from "~/lib/safePolygon";
 
+import { FLOATING_SIDE_OFFSET } from "./floatingSurface";
 import {
   Tooltip,
   TooltipPopup,
@@ -362,7 +363,7 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
             anchor={state.positionAnchor ?? state.anchor}
             side={state.side ?? "top"}
             align={state.align ?? "center"}
-            sideOffset={state.sideOffset ?? 4}
+            sideOffset={state.sideOffset ?? FLOATING_SIDE_OFFSET}
             variant={state.variant ?? "default"}
             className={cn("pointer-events-auto", state.className)}
             onMouseEnter={() => api.holdOpen()}

@@ -2,6 +2,8 @@ import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card
 
 import { cn } from "~/lib/utils";
 
+import { FLOATING_SIDE_OFFSET } from "./floatingSurface";
+
 const PreviewCard = PreviewCardPrimitive.Root;
 
 function PreviewCardTrigger(props: PreviewCardPrimitive.Trigger.Props) {
@@ -12,7 +14,7 @@ function PreviewCardPopup({
   className,
   align = "start",
   side = "top",
-  sideOffset = 6,
+  sideOffset = FLOATING_SIDE_OFFSET,
   ...props
 }: PreviewCardPrimitive.Popup.Props & {
   align?: PreviewCardPrimitive.Positioner.Props["align"];

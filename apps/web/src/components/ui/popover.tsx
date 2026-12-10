@@ -3,6 +3,7 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "~/lib/utils";
 
 import { renderClosingPositioner } from "./closing-positioner";
+import { FLOATING_SIDE_OFFSET } from "./floatingSurface";
 import { OpenPopupRegistration, PopupActionsProvider, usePopupActionsRef } from "./open-popups";
 
 const PopoverCreateHandle = PopoverPrimitive.createHandle;
@@ -45,7 +46,7 @@ function PopoverPopup({
   width = "auto",
   side = "bottom",
   align = "center",
-  sideOffset = 4,
+  sideOffset = FLOATING_SIDE_OFFSET,
   alignOffset = 0,
   collisionAvoidance,
   tooltipStyle = false,

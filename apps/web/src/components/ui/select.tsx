@@ -6,6 +6,7 @@ import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import type * as React from "react";
 
 import { cn } from "~/lib/utils";
+import { FLOATING_SIDE_OFFSET } from "./floatingSurface";
 import { OpenPopupRegistration, PopupActionsProvider, usePopupActionsRef } from "./open-popups";
 
 function Select<Value, Multiple extends boolean | undefined = false>(
@@ -109,7 +110,7 @@ function SelectPopup({
   className,
   children,
   side = "bottom",
-  sideOffset = 4,
+  sideOffset = FLOATING_SIDE_OFFSET,
   align = "start",
   alignOffset = 0,
   alignItemWithTrigger = true,

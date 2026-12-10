@@ -12,6 +12,8 @@ import {
 import { cn } from "~/lib/utils";
 import { useNativeTitlebarHeight } from "~/lib/windowControlsOverlay";
 
+import { FLOATING_SIDE_OFFSET } from "./floatingSurface";
+
 // Base UI's default, restated because a padding object zeroes the sides it omits.
 const COLLISION_PADDING = 5;
 
@@ -147,7 +149,7 @@ function TooltipPath({ children }: { children: string }) {
 function TooltipPopup({
   className,
   align = "center",
-  sideOffset = 4,
+  sideOffset = FLOATING_SIDE_OFFSET,
   side = "top",
   variant = "default",
   anchor,

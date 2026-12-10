@@ -5,6 +5,8 @@ import { cn } from "~/lib/utils";
 import { Input } from "~/components/ui/input";
 import { ScrollArea } from "~/components/ui/scroll-area";
 
+import { FLOATING_SIDE_OFFSET } from "./floatingSurface";
+
 const Autocomplete = AutocompletePrimitive.Root;
 
 function AutocompleteInput({
@@ -77,7 +79,7 @@ function AutocompletePopup({
   className,
   children,
   side = "bottom",
-  sideOffset = 4,
+  sideOffset = FLOATING_SIDE_OFFSET,
   alignOffset,
   align = "start",
   anchor,

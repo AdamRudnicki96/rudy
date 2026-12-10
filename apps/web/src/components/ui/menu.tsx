@@ -5,6 +5,7 @@ import type * as React from "react";
 import { cn } from "~/lib/utils";
 import { buttonVariants } from "./button";
 import { renderClosingPositioner } from "./closing-positioner";
+import { FLOATING_SIDE_OFFSET } from "./floatingSurface";
 import { Input, type InputProps } from "./input";
 import { SearchFieldFrame, searchFieldInputClassName } from "./search-field";
 import { OpenPopupRegistration, PopupActionsProvider, usePopupActionsRef } from "./open-popups";
@@ -29,7 +30,7 @@ function MenuTrigger({ className, children, ...props }: MenuPrimitive.Trigger.Pr
 function MenuPopup({
   children,
   className,
-  sideOffset = 4,
+  sideOffset = FLOATING_SIDE_OFFSET,
   align = "center",
   alignOffset,
   side = "bottom",

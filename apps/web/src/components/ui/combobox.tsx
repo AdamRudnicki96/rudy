@@ -6,6 +6,7 @@ import { cn } from "~/lib/utils";
 import { Input } from "~/components/ui/input";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { SearchFieldFrame, searchFieldInputClassName } from "~/components/ui/search-field";
+import { FLOATING_SIDE_OFFSET } from "./floatingSurface";
 import { OpenPopupRegistration, PopupActionsProvider, usePopupActionsRef } from "./open-popups";
 
 const ComboboxContext = React.createContext<{
@@ -137,7 +138,7 @@ function ComboboxPopup({
   className,
   children,
   side = "bottom",
-  sideOffset = 4,
+  sideOffset = FLOATING_SIDE_OFFSET,
   alignOffset,
   align = "start",
   collisionAvoidance,
