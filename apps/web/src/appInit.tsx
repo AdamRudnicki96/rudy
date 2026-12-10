@@ -29,6 +29,7 @@ import { startDesktopUpdateLaunchNotice } from "./components/sidebar/updateEvery
 import { startSlowRpcRequestToasts } from "./components/SlowRpcRequestToastCoordinator";
 import { startThreadNotifications } from "./components/ThreadNotificationCoordinator";
 import { startQuitConfirmation } from "./quitConfirmation";
+import { startDesktopEditMenu } from "./desktopEditMenu";
 import { startGuideRunNotifications } from "./components/pullRequest/guide/PullRequestGuideRunCoordinator";
 import { APP_BASE_NAME, APP_DISPLAY_NAME, APP_STAGE_LABEL } from "./branding";
 import { resolveServerBackedAppDisplayName, resolveWindowTitle } from "./branding.logic";
@@ -322,6 +323,7 @@ export function startAppServices(): AppRouter {
   startGuideRunNotifications(appAtomRegistry, router);
   if (isElectron) startDesktopUpdateLaunchNotice();
   if (isElectron) startQuitConfirmation(appAtomRegistry);
+  if (window.desktopBridge) startDesktopEditMenu(window.desktopBridge);
 
   return router;
 }

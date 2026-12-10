@@ -43,7 +43,7 @@ import * as ElectronMenu from "../electron/ElectronMenu.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
-import { SNAP_SHOT_EVENT_CHANNEL } from "../ipc/channels.ts";
+import { EDIT_MENU_REQUEST_CHANNEL, SNAP_SHOT_EVENT_CHANNEL } from "../ipc/channels.ts";
 import * as DesktopServerExposure from "../backend/DesktopServerExposure.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
 import {
@@ -64,6 +64,13 @@ const environmentInput = {
   resourcesPath: "/repo/resources",
   runningUnderArm64Translation: false,
 } satisfies DesktopEnvironment.MakeDesktopEnvironmentInput;
+
+const decodeEditMenuRequest = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    requestId: Schema.String,
+    items: Schema.Array(Schema.Struct({ id: Schema.String })),
+  }),
+);
 
 function makeFakeBrowserWindow() {
   const windowListeners = new Map<string, (...args: readonly unknown[]) => void>();
@@ -101,6 +108,7 @@ function makeFakeBrowserWindow() {
     }),
     once: vi.fn<(eventName: string, listener: (...args: readonly unknown[]) => void) => void>(),
     openDevTools: vi.fn(),
+    paste: vi.fn(),
     reload: vi.fn(),
     reloadIgnoringCache: vi.fn(),
     replaceMisspelling: vi.fn(),
@@ -152,6 +160,7 @@ function makeFakeBrowserWindow() {
     loadURL: window.loadURL,
     maximize: window.maximize,
     openDevTools: webContents.openDevTools,
+    paste: webContents.paste,
     reload: webContents.reload,
     reloadIgnoringCache: webContents.reloadIgnoringCache,
     toggleDevTools: webContents.toggleDevTools,
@@ -986,6 +995,59 @@ describe("DesktopWindow", () => {
         assert.equal(preventDefault.mock.calls.length, 1);
         assert.equal(yield* Ref.get(popups), 0);
         assert.equal(vi.mocked(fakeWindow.window.webContents.focus).mock.calls.length, 0);
+      }).pipe(Effect.provide(layer));
+    }),
+  );
+
+  it.effect("asks the app window to draw the edit menu and runs only the item it picks", () =>
+    Effect.gen(function* () {
+      const fakeWindow = makeFakeBrowserWindow();
+      const createCount = yield* Ref.make(0);
+      const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+      const popups = yield* Ref.make(0);
+      const layer = layerTest({
+        window: fakeWindow.window,
+        createCount,
+        mainWindow,
+        onPopupTemplate: () => Ref.update(popups, (count) => count + 1).pipe(Effect.asVoid),
+      });
+
+      yield* Effect.gen(function* () {
+        const desktopWindow = yield* DesktopWindow.DesktopWindow;
+        yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3773"));
+
+        const contextMenu = fakeWindow.webContentsListeners.get("context-menu");
+        if (!contextMenu) {
+          return yield* Effect.die("context-menu listener was not registered");
+        }
+        contextMenu(
+          { preventDefault: vi.fn() },
+          {
+            linkURL: "",
+            misspelledWord: "",
+            dictionarySuggestions: [],
+            mediaType: "none",
+            isEditable: true,
+            editFlags: { canCut: false, canCopy: false, canPaste: true, canSelectAll: true },
+          },
+        );
+
+        assert.equal(yield* Ref.get(popups), 0);
+        const request = fakeWindow.send.mock.calls.find(
+          ([channel]) => channel === EDIT_MENU_REQUEST_CHANNEL,
+        )?.[1];
+        const { requestId, items } = yield* decodeEditMenuRequest(request);
+        assert.deepEqual(
+          items.map(({ id }) => id),
+          ["cut", "copy", "paste", "select-all"],
+        );
+
+        yield* desktopWindow.respondEditMenu({ requestId, itemId: "paste" }, 2);
+        assert.equal(fakeWindow.paste.mock.calls.length, 0);
+
+        yield* desktopWindow.respondEditMenu({ requestId, itemId: "paste" }, 1);
+        yield* desktopWindow.respondEditMenu({ requestId, itemId: "paste" }, 1);
+        assert.equal(fakeWindow.paste.mock.calls.length, 1);
       }).pipe(Effect.provide(layer));
     }),
   );

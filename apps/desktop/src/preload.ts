@@ -1,5 +1,7 @@
 import type {
+  ContextMenuItem,
   DesktopBridge,
+  DesktopEditMenuRequest,
   DesktopPreviewAnnotationVoiceEvent,
   DesktopPreviewFindResultEvent,
   DesktopPreviewOpenLinkEvent,
@@ -20,6 +22,22 @@ const SNAP_SHOT_EVENT_TYPES = new Set([
   "failed",
   "shortcut-changed",
 ]);
+function isEditMenuItem(value: unknown): value is ContextMenuItem {
+  if (typeof value !== "object" || value === null) return false;
+  const { id, label, detail, disabled, separatorBefore } = value as Record<string, unknown>;
+  return (
+    typeof id === "string" &&
+    typeof label === "string" &&
+    (detail === undefined || typeof detail === "string") &&
+    (disabled === undefined || typeof disabled === "boolean") &&
+    (separatorBefore === undefined || typeof separatorBefore === "boolean")
+  );
+}
+function isEditMenuRequest(value: unknown): value is DesktopEditMenuRequest {
+  if (typeof value !== "object" || value === null) return false;
+  const { requestId, items } = value as Record<string, unknown>;
+  return typeof requestId === "string" && Array.isArray(items) && items.every(isEditMenuItem);
+}
 function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
   if (typeof value !== "object" || value === null) return false;
   const { type, id } = value as { type?: unknown; id?: unknown };
@@ -291,6 +309,18 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     return () => {
       ipcRenderer.removeListener(IpcChannels.SNAP_SHOT_EVENT_CHANNEL, wrappedListener);
     };
+  },
+  editMenu: {
+    onRequest: (listener) => {
+      const wrappedListener = (_event: Electron.IpcRendererEvent, request: unknown) => {
+        if (isEditMenuRequest(request)) listener(request);
+      };
+      ipcRenderer.on(IpcChannels.EDIT_MENU_REQUEST_CHANNEL, wrappedListener);
+      return () => {
+        ipcRenderer.removeListener(IpcChannels.EDIT_MENU_REQUEST_CHANNEL, wrappedListener);
+      };
+    },
+    respond: (response) => ipcRenderer.invoke(IpcChannels.EDIT_MENU_RESPONSE_CHANNEL, response),
   },
   quitConfirmation: {
     onRequest: (listener) => {

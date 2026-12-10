@@ -12,7 +12,13 @@ import * as Semaphore from "effect/Semaphore";
 import * as Electron from "electron";
 import { msg } from "gt-i18n";
 
-import { type DatabaseMigrationProgress, type DesktopSnapShotEvent } from "@t3tools/contracts";
+import {
+  type ContextMenuItem,
+  type DatabaseMigrationProgress,
+  type DesktopEditMenuRequest,
+  type DesktopEditMenuResponse,
+  type DesktopSnapShotEvent,
+} from "@t3tools/contracts";
 
 import * as DesktopAssets from "../app/DesktopAssets.ts";
 import * as DesktopClerk from "../app/DesktopClerk.ts";
@@ -26,6 +32,7 @@ import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import {
+  EDIT_MENU_REQUEST_CHANNEL,
   MENU_ACTION_CHANNEL,
   SNAP_SHOT_EVENT_CHANNEL,
   TRACKPAD_SCROLL_BEGIN_CHANNEL,
@@ -115,6 +122,29 @@ type DesktopWindowRuntimeServices =
   | DesktopRendererHistory.DesktopRendererHistory
   | PreviewManager.PreviewManager;
 
+interface EditMenuEntry {
+  readonly id: string;
+  readonly label: string;
+  readonly detail?: string;
+  readonly disabled?: boolean;
+  readonly separatorBefore: boolean;
+  readonly run?: () => void;
+}
+
+interface PendingEditMenu {
+  readonly requestId: string;
+  readonly contentsId: number;
+  readonly entries: ReadonlyArray<EditMenuEntry>;
+}
+
+const toContextMenuItem = (entry: EditMenuEntry): ContextMenuItem => ({
+  id: entry.id,
+  label: entry.label,
+  ...(entry.detail === undefined ? {} : { detail: entry.detail }),
+  ...(entry.disabled === true ? { disabled: true } : {}),
+  ...(entry.separatorBefore ? { separatorBefore: true } : {}),
+});
+
 export type DesktopWindowError =
   | ElectronWindow.ElectronWindowCreateError
   | PreviewManager.PreviewManagerError;
@@ -146,6 +176,11 @@ export class DesktopWindow extends Context.Service<
     readonly zoomMain: (direction: MainWindowZoomDirection) => Effect.Effect<void>;
     readonly runMainContentsCommand: (command: MainWindowContentsCommand) => Effect.Effect<void>;
     readonly syncAppearance: Effect.Effect<void>;
+    /** Runs the item the app window picked from the edit menu it was asked to draw. */
+    readonly respondEditMenu: (
+      response: DesktopEditMenuResponse,
+      senderId: number,
+    ) => Effect.Effect<void>;
   }
 >()("@t3tools/desktop/window/DesktopWindow") {}
 
@@ -388,6 +423,8 @@ export const make = Effect.gen(function* () {
   const electronApp = yield* ElectronApp.ElectronApp;
   const rendererHistory = yield* DesktopRendererHistory.DesktopRendererHistory;
   const backendReadyRef = yield* Ref.make(false);
+  let pendingEditMenu: PendingEditMenu | undefined;
+  let editMenuRequestCount = 0;
   let backendHasStarted = false;
   let mainClosedDuringStartup = false;
   const splashWindowRef = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
@@ -645,6 +682,8 @@ export const make = Effect.gen(function* () {
     });
 
     const contextMenuContents = new WeakSet<Electron.WebContents>();
+    const editShortcut = (key: string) =>
+      environment.platform === "darwin" ? `⌘${key}` : `Ctrl+${key}`;
     const installContextMenu = (
       ownerWindow: Electron.BrowserWindow,
       contents: Electron.WebContents,
@@ -656,73 +695,67 @@ export const make = Effect.gen(function* () {
         event.preventDefault();
         if (contents.isDestroyed() || ownerWindow.isDestroyed()) return;
 
-        const menuTemplate: Electron.MenuItemConstructorOptions[] = [];
+        const entries: EditMenuEntry[] = [];
+        let startsSection = false;
+        const add = (entry: Omit<EditMenuEntry, "separatorBefore">) => {
+          entries.push({ ...entry, separatorBefore: startsSection && entries.length > 0 });
+          startsSection = false;
+        };
+        const ifAlive = (action: () => void) => () => {
+          if (!contents.isDestroyed()) action();
+        };
 
         if (isBrowserContents) {
-          menuTemplate.push(
-            {
-              label: m(msg("Reload")),
-              click: () => {
-                if (!contents.isDestroyed()) contents.reload();
-              },
-            },
-            { type: "separator" },
-          );
+          add({ id: "reload", label: m(msg("Reload")), run: ifAlive(() => contents.reload()) });
+          startsSection = true;
         }
 
         if (params.misspelledWord) {
-          for (const suggestion of params.dictionarySuggestions.slice(0, 5)) {
-            menuTemplate.push({
+          params.dictionarySuggestions.slice(0, 5).forEach((suggestion, index) => {
+            add({
+              id: `suggestion-${index}`,
               label: suggestion,
-              click: () => {
-                if (!contents.isDestroyed()) contents.replaceMisspelling(suggestion);
-              },
+              run: ifAlive(() => contents.replaceMisspelling(suggestion)),
             });
-          }
+          });
           if (params.dictionarySuggestions.length === 0) {
-            menuTemplate.push({ label: m(msg("No suggestions")), enabled: false });
+            add({ id: "no-suggestions", label: m(msg("No suggestions")), disabled: true });
           }
-          menuTemplate.push({ type: "separator" });
+          startsSection = true;
         }
 
         if (Option.isSome(ElectronShell.parseSafeExternalUrl(params.linkURL))) {
-          menuTemplate.push(
-            {
-              label: m(msg("Copy Link")),
-              click: () => {
-                void runPromise(electronShell.copyText(params.linkURL));
-              },
-            },
-            { type: "separator" },
-          );
+          add({
+            id: "copy-link",
+            label: m(msg("Copy Link")),
+            run: () => void runPromise(electronShell.copyText(params.linkURL)),
+          });
+          startsSection = true;
         }
 
         const mailtoAddress = parseMailtoAddress(params.linkURL);
         if (Option.isSome(mailtoAddress)) {
-          menuTemplate.push(
-            {
-              label: m(msg("Copy Email Address")),
-              click: () => {
-                void runPromise(electronShell.copyText(mailtoAddress.value));
-              },
-            },
-            { type: "separator" },
-          );
+          add({
+            id: "copy-email",
+            label: m(msg("Copy Email Address")),
+            run: () => void runPromise(electronShell.copyText(mailtoAddress.value)),
+          });
+          startsSection = true;
         }
 
         if (params.mediaType === "image") {
-          menuTemplate.push({
+          add({
+            id: "copy-image",
             label: m(msg("Copy Image")),
-            click: () => {
+            run: () =>
               void runPromise(
                 Effect.tryPromise({
                   try: () => copyContextMenuImage(contents, params),
                   catch: (cause) => new ContextMenuImageCopyError({ cause }),
                 }).pipe(Effect.catch(() => logWindowWarning("failed to copy context-menu image"))),
-              );
-            },
+              ),
           });
-          menuTemplate.push({ type: "separator" });
+          startsSection = true;
         }
 
         if (
@@ -732,32 +765,49 @@ export const make = Effect.gen(function* () {
             editFlags: params.editFlags,
           })
         ) {
-          menuTemplate.push(
-            {
-              role: "cut",
-              label: m(msg({ context: "Edit menu item" })`Cut`),
-              enabled: params.editFlags.canCut,
-            },
-            {
-              role: "copy",
-              label: m(msg({ context: "Edit menu item" })`Copy`),
-              enabled: params.editFlags.canCopy,
-            },
-            {
-              role: "paste",
-              label: m(msg({ context: "Edit menu item" })`Paste`),
-              enabled: params.editFlags.canPaste,
-            },
-            {
-              role: "selectAll",
-              label: m(msg({ context: "Edit menu item" })`Select All`),
-              enabled: params.editFlags.canSelectAll,
-            },
-          );
+          add({
+            id: "cut",
+            label: m(msg({ context: "Edit menu item" })`Cut`),
+            detail: editShortcut("X"),
+            disabled: !params.editFlags.canCut,
+            run: ifAlive(() => contents.cut()),
+          });
+          add({
+            id: "copy",
+            label: m(msg({ context: "Edit menu item" })`Copy`),
+            detail: editShortcut("C"),
+            disabled: !params.editFlags.canCopy,
+            run: ifAlive(() => contents.copy()),
+          });
+          add({
+            id: "paste",
+            label: m(msg({ context: "Edit menu item" })`Paste`),
+            detail: editShortcut("V"),
+            disabled: !params.editFlags.canPaste,
+            run: ifAlive(() => contents.paste()),
+          });
+          add({
+            id: "select-all",
+            label: m(msg({ context: "Edit menu item" })`Select All`),
+            detail: editShortcut("A"),
+            disabled: !params.editFlags.canSelectAll,
+            run: ifAlive(() => contents.selectAll()),
+          });
         }
 
-        while (menuTemplate.at(-1)?.type === "separator") menuTemplate.pop();
-        if (menuTemplate.length === 0) return;
+        if (entries.length === 0) return;
+
+        // The app window draws the menu itself so it matches the app's own context menus.
+        if (!isBrowserContents && contents === ownerWindow.webContents) {
+          editMenuRequestCount += 1;
+          const request = {
+            requestId: `edit-menu-${editMenuRequestCount}`,
+            items: entries.map(toContextMenuItem),
+          } satisfies DesktopEditMenuRequest;
+          pendingEditMenu = { requestId: request.requestId, contentsId: contents.id, entries };
+          contents.send(EDIT_MENU_REQUEST_CHANNEL, request);
+          return;
+        }
 
         // Right-clicking a guest may leave native editing roles targeting the host renderer.
         contents.focus();
@@ -765,7 +815,15 @@ export const make = Effect.gen(function* () {
         void runPromise(
           electronMenu.popupTemplate({
             window: ownerWindow,
-            template: menuTemplate,
+            template: entries.flatMap((entry): Electron.MenuItemConstructorOptions[] => [
+              ...(entry.separatorBefore ? [{ type: "separator" as const }] : []),
+              {
+                // Electron reads a single & as a mnemonic marker and drops it.
+                label: entry.label.replaceAll("&", "&&"),
+                enabled: entry.disabled !== true,
+                ...(entry.run ? { click: entry.run } : {}),
+              },
+            ]),
             ...(params.frame ? { frame: params.frame } : {}),
             source: Option.some(params.menuSourceType),
           }),
@@ -1254,6 +1312,15 @@ export const make = Effect.gen(function* () {
     flushMainWindowBounds: Effect.suspend(() => flushMainWindowBounds).pipe(
       Effect.withSpan("desktop.window.flushMainWindowBounds"),
     ),
+    respondEditMenu: Effect.fn("desktop.window.respondEditMenu")(function* (response, senderId) {
+      const pending = pendingEditMenu;
+      if (pending?.requestId !== response.requestId || pending.contentsId !== senderId) return;
+      pendingEditMenu = undefined;
+      const entry = pending.entries.find(
+        ({ id, disabled }) => id === response.itemId && disabled !== true,
+      );
+      yield* Effect.sync(() => entry?.run?.());
+    }),
     dispatchMenuAction: Effect.fn("desktop.window.dispatchMenuAction")(function* (action, options) {
       yield* Effect.annotateCurrentSpan({ action });
       yield* dispatchRendererEvent(MENU_ACTION_CHANNEL, action, options);

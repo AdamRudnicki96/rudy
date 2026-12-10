@@ -37,20 +37,35 @@ export interface ContextMenuItem<T extends string = string> {
   children?: readonly ContextMenuItem<T>[];
 }
 
-const DesktopQuitRequestId = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(64));
+const DesktopRequestId = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(64));
 
 /** The desktop app asks its window whether quitting would stop local work. */
-export const DesktopQuitRequest = Schema.Struct({ requestId: DesktopQuitRequestId });
+export const DesktopQuitRequest = Schema.Struct({ requestId: DesktopRequestId });
 export type DesktopQuitRequest = typeof DesktopQuitRequest.Type;
 
 /** "prompting" means the window is asking the user; "quit" or "cancel" follows. */
 export const DesktopQuitResponse = Schema.Struct({
-  requestId: DesktopQuitRequestId,
+  requestId: DesktopRequestId,
   decision: Schema.Literals(["quit", "prompting", "cancel"]),
 });
 export type DesktopQuitResponse = typeof DesktopQuitResponse.Type;
 
 export type ContextMenuSource = "mouse" | "keyboard";
+
+/**
+ * The desktop app asks the window to draw its text menu (spelling, links, cut/copy/paste),
+ * then runs the item the window answers with. Only the main process sees spelling and edit state.
+ */
+export interface DesktopEditMenuRequest {
+  readonly requestId: string;
+  readonly items: readonly ContextMenuItem[];
+}
+
+export const DesktopEditMenuResponse = Schema.Struct({
+  requestId: DesktopRequestId,
+  itemId: Schema.NullOr(Schema.String),
+});
+export type DesktopEditMenuResponse = typeof DesktopEditMenuResponse.Type;
 
 export type DesktopUpdateStatus =
   | "disabled"
@@ -1200,6 +1215,10 @@ export interface DesktopBridge {
   pasteAsText: () => Promise<void>;
   onMenuAction: (listener: (action: string) => void) => () => void;
   onSnapShotEvent: (listener: (event: DesktopSnapShotEvent) => void) => () => void;
+  editMenu: {
+    onRequest: (listener: (request: DesktopEditMenuRequest) => void) => () => void;
+    respond: (response: DesktopEditMenuResponse) => Promise<void>;
+  };
   quitConfirmation: {
     onRequest: (listener: (request: DesktopQuitRequest) => void) => () => void;
     respond: (response: DesktopQuitResponse) => Promise<void>;

@@ -1,5 +1,6 @@
 import {
   DesktopAppBrandingSchema,
+  DesktopEditMenuResponse,
   DatabaseMigrationProgress,
   DesktopEnvironmentBootstrapSchema,
   DesktopMediaReadSchema,
@@ -46,6 +47,7 @@ import * as MacPermissions from "../../permissions/MacPermissions.ts";
 import { safariPermissionCheck } from "../../preview/BrowserImport/SafariPermission.ts";
 import { m } from "../../i18n/messages.ts";
 import * as IpcChannels from "../channels.ts";
+import * as DesktopWindow from "../../window/DesktopWindow.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
 import {
   extractDistroFromUncPath,
@@ -444,6 +446,17 @@ export const probeRemoteEditors = DesktopIpc.makeIpcMethod({
       { concurrency: REMOTE_EDITOR_PROBE_CONCURRENCY },
     );
     return REMOTE_CAPABLE_EDITOR_IDS.filter((_, index) => resolved[index]);
+  }),
+});
+
+export const respondEditMenu = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.EDIT_MENU_RESPONSE_CHANNEL,
+  payload: DesktopEditMenuResponse,
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.window.respondEditMenu")(function* (response, event) {
+    if (event === undefined) return;
+    const desktopWindow = yield* DesktopWindow.DesktopWindow;
+    yield* desktopWindow.respondEditMenu(response, event.sender.id);
   }),
 });
 
