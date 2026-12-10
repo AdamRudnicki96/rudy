@@ -173,14 +173,18 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
     if (visible) focusTerminal(threadRef, launched.terminalId);
     void launched.result;
   };
-  const splitTerminal = useStableCallback(() =>
-    launchDrawerTerminal((terminalId) => storeSplitTerminal(threadRef, terminalId)),
+  const splitTerminal = useStableCallback((targetTerminalId?: string) =>
+    launchDrawerTerminal((terminalId) =>
+      storeSplitTerminal(threadRef, terminalId, targetTerminalId),
+    ),
   );
-  const splitTerminalVertical = useStableCallback(() =>
-    launchDrawerTerminal((terminalId) => storeSplitTerminalVertical(threadRef, terminalId)),
+  const splitTerminalVertical = useStableCallback((targetTerminalId?: string) =>
+    launchDrawerTerminal((terminalId) =>
+      storeSplitTerminalVertical(threadRef, terminalId, targetTerminalId),
+    ),
   );
-  const createNewTerminal = useStableCallback(() =>
-    launchDrawerTerminal((terminalId) => storeNewTerminal(threadRef, terminalId)),
+  const createNewTerminal = useStableCallback((targetTerminalId?: string) =>
+    launchDrawerTerminal((terminalId) => storeNewTerminal(threadRef, terminalId, targetTerminalId)),
   );
 
   const activateTerminal = (terminalId: string) => {
@@ -262,9 +266,9 @@ export interface PersistentThreadTerminalPanelProps {
   launchContext: PersistentTerminalLaunchContext | null;
   keybindings: ResolvedKeybindingsConfig;
   onAddTerminalContext: (selection: TerminalContextSelection) => void;
-  onSplitTerminal: () => void;
-  onSplitTerminalVertical: () => void;
-  onNewTerminal: () => void;
+  onSplitTerminal: (targetTerminalId?: string) => void;
+  onSplitTerminalVertical: (targetTerminalId?: string) => void;
+  onNewTerminal: (targetTerminalId?: string) => void;
   onActiveTerminalChange: (terminalId: string) => void;
   onCloseTerminal: (terminalId: string, threadRef?: ScopedThreadRef) => void;
   splitShortcutLabel?: string | undefined;
@@ -367,6 +371,7 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
           {
             id: surface.id,
             terminalIds: surface.terminalIds,
+            ...(surface.panes ? { panes: surface.panes } : {}),
             ...(surface.splitDirection === "vertical"
               ? { splitDirection: "vertical" as const }
               : {}),

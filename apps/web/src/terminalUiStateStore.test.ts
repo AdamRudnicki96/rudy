@@ -56,6 +56,46 @@ describe("terminalUiStateStore actions", () => {
     ]);
   });
 
+  it("should keep independent tabs in each split when switching and closing terminals", () => {
+    const store = useTerminalUiStateStore.getState();
+    store.setTerminalOpen(THREAD_REF, true);
+    store.splitTerminal(THREAD_REF, "term-2");
+    store.newTerminal(THREAD_REF, "term-3", DEFAULT_THREAD_TERMINAL_ID);
+    store.newTerminal(THREAD_REF, "term-4", "term-2");
+
+    expect(layout().terminalGroups).toEqual([
+      {
+        id: `group-${DEFAULT_THREAD_TERMINAL_ID}`,
+        terminalIds: [DEFAULT_THREAD_TERMINAL_ID, "term-3", "term-2", "term-4"],
+        panes: [
+          {
+            id: `pane-${DEFAULT_THREAD_TERMINAL_ID}`,
+            terminalIds: [DEFAULT_THREAD_TERMINAL_ID, "term-3"],
+            activeTerminalId: "term-3",
+          },
+          {
+            id: "pane-term-2",
+            terminalIds: ["term-2", "term-4"],
+            activeTerminalId: "term-4",
+          },
+        ],
+      },
+    ]);
+
+    store.setActiveTerminal(THREAD_REF, DEFAULT_THREAD_TERMINAL_ID);
+    expect(layout().terminalGroups[0]?.panes).toMatchObject([
+      { activeTerminalId: DEFAULT_THREAD_TERMINAL_ID },
+      { activeTerminalId: "term-4" },
+    ]);
+
+    store.closeTerminal(THREAD_REF, "term-3");
+    expect(layout().terminalGroups[0]?.panes).toMatchObject([
+      { terminalIds: [DEFAULT_THREAD_TERMINAL_ID] },
+      { terminalIds: ["term-2", "term-4"], activeTerminalId: "term-4" },
+    ]);
+    expect(layout().terminalIds).toEqual([DEFAULT_THREAD_TERMINAL_ID, "term-2", "term-4"]);
+  });
+
   it("does not import a closed panel terminal from stale metadata", () => {
     const store = useTerminalUiStateStore.getState();
     store.newTerminal(THREAD_REF, "term-2");

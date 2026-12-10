@@ -720,6 +720,38 @@ describe("rightPanelStore", () => {
     });
   });
 
+  it("should add and close tabs independently within each terminal split", () => {
+    const store = useRightPanelStore.getState();
+    store.openTerminal(refA, "term-1");
+    store.splitTerminal(refA, "terminal:term-1", "term-2");
+    store.newTerminalTab(refA, "terminal:term-1", "term-3", "term-1");
+    store.newTerminalTab(refA, "terminal:term-1", "term-4", "term-2");
+
+    expect(
+      selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA),
+    ).toMatchObject({
+      terminalIds: ["term-1", "term-2", "term-3", "term-4"],
+      activeTerminalId: "term-4",
+      panes: [
+        { terminalIds: ["term-1", "term-3"], activeTerminalId: "term-3" },
+        { terminalIds: ["term-2", "term-4"], activeTerminalId: "term-4" },
+      ],
+    });
+
+    store.activateTerminal(refA, "terminal:term-1", "term-1");
+    store.closeTerminal(refA, "terminal:term-1", "term-3");
+    expect(
+      selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA),
+    ).toMatchObject({
+      terminalIds: ["term-1", "term-2", "term-4"],
+      activeTerminalId: "term-1",
+      panes: [
+        { terminalIds: ["term-1"], activeTerminalId: "term-1" },
+        { terminalIds: ["term-2", "term-4"], activeTerminalId: "term-4" },
+      ],
+    });
+  });
+
   it("closing the final terminal pane removes its surface and closes the panel", () => {
     useRightPanelStore.getState().openTerminal(refA, "term-1");
     useRightPanelStore.getState().closeTerminal(refA, "terminal:term-1", "term-1");

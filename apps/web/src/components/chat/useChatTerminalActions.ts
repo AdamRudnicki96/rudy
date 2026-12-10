@@ -133,7 +133,8 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     ) ??
     null;
   const hasReachedSplitLimit =
-    (activeTerminalGroup?.terminalIds.length ?? 0) >= MAX_TERMINALS_PER_GROUP;
+    (activeTerminalGroup?.panes?.length ?? activeTerminalGroup?.terminalIds.length ?? 0) >=
+    MAX_TERMINALS_PER_GROUP;
   /*__HOOK__*/
   const addTerminalContextToDraft = (selection: TerminalContextSelection) => {
     composerRef.current?.addTerminalContext(selection);
@@ -176,23 +177,26 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     setTerminalOpen(nextOpen);
   };
   const toggleTerminalVisibilityStable = useStableCallback(toggleTerminalVisibility);
-  const splitTerminal = (direction: "horizontal" | "vertical" = "horizontal") => {
+  const splitTerminal = (
+    direction: "horizontal" | "vertical" = "horizontal",
+    targetTerminalId?: string,
+  ) => {
     if (!activeThreadRef || hasReachedSplitLimit) return;
     const launched = terminalActions.launchTerminal({
       place: (terminalId) =>
         direction === "vertical"
-          ? storeSplitTerminalVertical(activeThreadRef, terminalId)
-          : storeSplitTerminal(activeThreadRef, terminalId),
+          ? storeSplitTerminalVertical(activeThreadRef, terminalId, targetTerminalId)
+          : storeSplitTerminal(activeThreadRef, terminalId, targetTerminalId),
     });
     if (!launched) return;
     focusTerminal(activeThreadRef, launched.terminalId);
     void launched.result;
   };
   const splitTerminalStable = useStableCallback(splitTerminal);
-  const createNewTerminal = () => {
+  const createNewTerminal = (targetTerminalId?: string) => {
     if (!activeThreadRef) return;
     const launched = terminalActions.launchTerminal({
-      place: (terminalId) => storeNewTerminal(activeThreadRef, terminalId),
+      place: (terminalId) => storeNewTerminal(activeThreadRef, terminalId, targetTerminalId),
     });
     if (!launched) return;
     focusTerminal(activeThreadRef, launched.terminalId);
@@ -335,39 +339,51 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     );
   };
   const runShellCommandStable = useStableCallback(runShellCommand);
-  const addTerminalSurface = () => {
+  const addTerminalSurface = (targetTerminalId?: string) => {
     if (!activeThreadRef) return;
+    const terminalSurface =
+      activeRightPanelSurface?.kind === "terminal" ? activeRightPanelSurface : null;
     const launched = terminalActions.launchTerminal({
-      place: (terminalId) =>
-        useRightPanelStore.getState().openTerminal(activeThreadRef, terminalId),
+      place: (terminalId) => {
+        if (terminalSurface) {
+          useRightPanelStore
+            .getState()
+            .newTerminalTab(activeThreadRef, terminalSurface.id, terminalId, targetTerminalId);
+          return;
+        }
+        useRightPanelStore.getState().openTerminal(activeThreadRef, terminalId);
+      },
     });
     if (!launched) return;
     focusTerminal(activeThreadRef, launched.terminalId);
     void launched.result;
   };
   const addTerminalSurfaceStable = useStableCallback(addTerminalSurface);
-  const splitPanelTerminal = (direction: "horizontal" | "vertical" = "horizontal") => {
-    if (
-      !activeThreadRef ||
-      activeRightPanelSurface?.kind !== "terminal" ||
-      activeRightPanelSurface.terminalIds.length >= MAX_TERMINALS_PER_GROUP
-    ) {
-      return;
-    }
+  const splitPanelTerminal = (
+    direction: "horizontal" | "vertical" = "horizontal",
+    targetTerminalId?: string,
+  ) => {
+    if (!activeThreadRef || activeRightPanelSurface?.kind !== "terminal") return;
+    const splitCount =
+      activeRightPanelSurface.panes?.length ?? activeRightPanelSurface.terminalIds.length;
+    if (splitCount >= MAX_TERMINALS_PER_GROUP) return;
     const surfaceId = activeRightPanelSurface.id;
     const launched = terminalActions.launchTerminal({
       place: (terminalId) =>
         useRightPanelStore
           .getState()
-          .splitTerminal(activeThreadRef, surfaceId, terminalId, direction),
+          .splitTerminal(activeThreadRef, surfaceId, terminalId, direction, targetTerminalId),
     });
     if (!launched) return;
     focusTerminal(activeThreadRef, launched.terminalId);
     void launched.result;
   };
-  const splitPanelTerminalStable = useStableCallback(splitPanelTerminal);
-  const splitPanelTerminalVertical = () => {
-    splitPanelTerminal("vertical");
+  const splitPanelTerminalHorizontal = (targetTerminalId?: string) => {
+    splitPanelTerminal("horizontal", targetTerminalId);
+  };
+  const splitPanelTerminalStable = useStableCallback(splitPanelTerminalHorizontal);
+  const splitPanelTerminalVertical = (targetTerminalId?: string) => {
+    splitPanelTerminal("vertical", targetTerminalId);
   };
   const splitPanelTerminalVerticalStable = useStableCallback(splitPanelTerminalVertical);
   const activatePanelTerminal = (terminalId: string) => {
