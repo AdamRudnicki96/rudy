@@ -15,7 +15,10 @@ import { useNativeTitlebarHeight } from "~/lib/windowControlsOverlay";
 // Base UI's default, restated because a padding object zeroes the sides it omits.
 const COLLISION_PADDING = 5;
 
-const TooltipProvider = TooltipPrimitive.Provider;
+// Tooltips open the moment the pointer rests on the trigger; a caller can still ask for a delay.
+function TooltipProvider(props: TooltipPrimitive.Provider.Props) {
+  return <TooltipPrimitive.Provider delay={0} {...props} />;
+}
 
 export type TooltipVariant = "default" | "glass" | "code" | "path";
 
@@ -92,16 +95,17 @@ function Tooltip<Payload>(props: TooltipPrimitive.Root.Props<Payload>) {
   );
 }
 
-function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
+function TooltipTrigger({ delay = 0, ...props }: TooltipPrimitive.Trigger.Props) {
   const tracker = useTooltipScrollTracker();
   const actionsRef = use(TooltipHoverContext);
   if (!tracker || !actionsRef) {
-    return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
+    return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} delay={delay} />;
   }
   return (
     <TooltipPrimitive.Trigger
       data-slot="tooltip-trigger"
       {...props}
+      delay={delay}
       onMouseEnter={(event) => {
         props.onMouseEnter?.(event);
         // Base UI also cancels delayed hover opens through this action.
@@ -111,20 +115,11 @@ function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
   );
 }
 
-function TooltipPositioner({
-  instantPosition = false,
-  ...props
-}: TooltipPrimitive.Positioner.Props & { instantPosition?: boolean }) {
+function TooltipPositioner(props: TooltipPrimitive.Positioner.Props) {
   const titlebarHeight = useNativeTitlebarHeight();
-  const holdPositionOnExit = use(TooltipScrollContext)?.holdPositionOnExit;
   return (
     <TooltipPrimitive.Positioner
-      className={cn(
-        "pointer-events-none z-[140] max-w-(--available-width) transition-[top,left,right,bottom,transform] data-instant:transition-none",
-        // Defer repositioning until the popup's fade finishes when its trigger scrolls away.
-        holdPositionOnExit && "data-closed:delay-(--default-transition-duration)",
-        instantPosition && "transition-none",
-      )}
+      className="pointer-events-none z-[140] max-w-(--available-width)"
       collisionPadding={{
         top: COLLISION_PADDING + titlebarHeight,
         right: COLLISION_PADDING,
@@ -156,7 +151,6 @@ function TooltipPopup({
   side = "top",
   variant = "default",
   anchor,
-  instantPosition = false,
   children,
   ...props
 }: TooltipPrimitive.Popup.Props & {
@@ -165,21 +159,13 @@ function TooltipPopup({
   sideOffset?: TooltipPrimitive.Positioner.Props["sideOffset"];
   variant?: TooltipVariant;
   anchor?: TooltipPrimitive.Positioner.Props["anchor"];
-  /** Move to a new anchor at once rather than sliding from the previous one. */
-  instantPosition?: boolean;
 }) {
   return (
     <TooltipPrimitive.Portal>
-      <TooltipPositioner
-        align={align}
-        anchor={anchor}
-        side={side}
-        sideOffset={sideOffset}
-        instantPosition={instantPosition}
-      >
+      <TooltipPositioner align={align} anchor={anchor} side={side} sideOffset={sideOffset}>
         <TooltipPrimitive.Popup
           className={cn(
-            "relative flex origin-(--transform-origin) rounded-md text-popover-foreground text-xs transition-[scale,opacity] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 data-instant:duration-0 dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+            "relative flex rounded-md text-popover-foreground text-xs before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
             variant === "glass"
               ? "dropdown-glass shadow-xl shadow-black/25 before:hidden"
               : "border bg-popover not-dark:bg-clip-padding shadow-md/5",

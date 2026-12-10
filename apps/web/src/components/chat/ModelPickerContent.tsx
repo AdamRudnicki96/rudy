@@ -957,7 +957,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   };
 
   return (
-    // One provider, so moving between provider icons does not repeat the hover delay.
     <TooltipProvider>
       <WindowKeyDownListener onKeyDown={onWindowKeyDown} />
       <div

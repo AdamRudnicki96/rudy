@@ -135,7 +135,6 @@ export function PolicyTooltip({ children }: { readonly children: string }) {
   return (
     <Tooltip>
       <TooltipTrigger
-        delay={200}
         render={
           <Button
             size="icon-micro"
