@@ -120,6 +120,11 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
     alongside: defaultKeybinding("thread.steerQueuedMessage", "mod+shift+enter"),
     rule: defaultKeybinding("thread.steerQueuedMessage", "ctrl+enter"),
   },
+  {
+    id: "terminal.new:mod+t",
+    alongside: defaultKeybinding("terminal.new", "mod+n"),
+    rule: defaultKeybinding("terminal.new", "mod+t"),
+  },
 ];
 
 // Project jumps took mod+digit from thread jumps. Rules a user changed stay as they wrote them.
