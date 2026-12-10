@@ -39,7 +39,6 @@ import {
   usePanelAnimationSettings,
   usePanelNavigationSuppression,
 } from "../panelAnimations";
-import { AppStatusBar } from "./shell/AppStatusBar";
 import { AppTitleBar } from "./shell/AppTitleBar";
 import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
@@ -502,7 +501,6 @@ export function AppSidebarLayout({
         ) : null}
         {showSidebar ? <AppTitleBar /> : null}
         {children}
-        {showSidebar ? <AppStatusBar /> : null}
         <BackgroundThreadAnnouncer />
         <SidebarControl showSidebar={showSidebar} />
         {isElectron ? <HistorySwipeNavigation /> : null}

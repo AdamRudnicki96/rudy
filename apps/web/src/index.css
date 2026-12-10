@@ -132,11 +132,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   /* Islands: rounded surfaces float on the window frame, split by one gutter. */
   --island-gap: 6px;
   --island-radius: 14px;
-  --app-statusbar-height: 0px;
   /* Clear of the fixed panel toggles (and native window controls) at the title bar's end. */
   --app-titlebar-end-inset: calc(var(--workspace-native-controls-inset) + 8.5rem);
-  /* Lines status text up with the islands, past the 3.5rem project rail. */
-  --app-statusbar-start-inset: calc(3.5rem + var(--island-gap));
   --workspace-controls-top: 0px;
   --workspace-titlebar-control-size: 2rem;
   --workspace-titlebar-control-gap: 0.75rem;
@@ -162,10 +159,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   @variant sm {
     --workspace-gutter: 1.25rem;
     --workspace-titlebar-control-size: 1.75rem;
-  }
-
-  @variant md {
-    --app-statusbar-height: 26px;
   }
 
   @variant dark {

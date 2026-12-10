@@ -417,7 +417,7 @@ function Sidebar({
           className={cn(
             "fixed z-10 hidden w-(--sidebar-width) md:flex",
             variant === "islands"
-              ? "top-(--workspace-topbar-height) bottom-(--app-statusbar-height)"
+              ? "top-(--workspace-topbar-height) bottom-(--island-gap)"
               : "inset-y-0 h-svh",
             "[[data-panel-animations=true]_&]:transition-[left,right,width] [[data-panel-animations=true]_&]:[transition-duration:var(--panel-animation-duration)] [[data-panel-animations=true]_&]:ease-out",
             side === "left"
@@ -787,7 +787,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
       className={cn(
         "relative flex min-w-0 w-full flex-1 flex-col bg-background surface-grain",
         "md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-2 md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm/5",
-        "md:peer-data-[variant=islands]:mt-(--workspace-topbar-height) md:peer-data-[variant=islands]:mb-(--app-statusbar-height) md:peer-data-[variant=islands]:me-(--island-gap) md:peer-data-[variant=islands]:peer-data-[state=collapsed]:ms-(--island-gap) md:peer-data-[variant=islands]:h-[calc(100dvh-var(--workspace-topbar-height)-var(--app-statusbar-height))] md:peer-data-[variant=islands]:max-h-[calc(100dvh-var(--workspace-topbar-height)-var(--app-statusbar-height))] md:peer-data-[variant=islands]:overflow-hidden md:peer-data-[variant=islands]:rounded-(--island-radius) md:peer-data-[variant=islands]:bg-clip-padding md:peer-data-[variant=islands]:island-ring",
+        "md:peer-data-[variant=islands]:mt-(--workspace-topbar-height) md:peer-data-[variant=islands]:mb-(--island-gap) md:peer-data-[variant=islands]:me-(--island-gap) md:peer-data-[variant=islands]:peer-data-[state=collapsed]:ms-(--island-gap) md:peer-data-[variant=islands]:h-[calc(100dvh-var(--workspace-topbar-height)-var(--island-gap))] md:peer-data-[variant=islands]:max-h-[calc(100dvh-var(--workspace-topbar-height)-var(--island-gap))] md:peer-data-[variant=islands]:overflow-hidden md:peer-data-[variant=islands]:rounded-(--island-radius) md:peer-data-[variant=islands]:bg-clip-padding md:peer-data-[variant=islands]:island-ring",
         "md:peer-data-[variant=islands]:has-data-island-split:rounded-none md:peer-data-[variant=islands]:has-data-island-split:bg-transparent md:peer-data-[variant=islands]:has-data-island-split:shadow-none",
         className,
       )}
