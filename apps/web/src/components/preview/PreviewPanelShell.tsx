@@ -88,6 +88,7 @@ function PreviewPanelShellFrame(
   const restoreFocusOnUnmount = props.restoreFocusOnUnmount ?? collapsible;
   const open = props.open ?? true;
   const maximized = props.maximized ?? false;
+  const isIsland = isInline && !maximized && open;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const returnedFocus = useRef(false);
   const focusOrigin = useRef<HTMLElement | null>(null);
@@ -195,6 +196,8 @@ function PreviewPanelShellFrame(
               "flex-1"
             : "shrink-0 border-l border-border"
           : "w-full",
+        isIsland &&
+          "md:ms-(--island-gap) md:overflow-hidden md:rounded-(--island-radius) md:border-l-0 md:island-ring",
         collapsible &&
           "[[data-panel-animations=true]_&]:transition-[width] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
         collapsible && open && "[[data-panel-animations=true]_&]:starting:w-0!",
@@ -214,6 +217,7 @@ function PreviewPanelShellFrame(
           : undefined
       }
       data-preview-panel-mode={props.mode}
+      data-island-split={isIsland ? "" : undefined}
       data-preview-panel-maximized={maximized ? "true" : "false"}
     >
       {isInline && !maximized ? <RightPanelResizeHandle handlers={handlers} /> : null}
