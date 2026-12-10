@@ -25,6 +25,28 @@ const TERMINAL_UI_STATE_STORAGE_KEY = "t3code:terminal-state:v1";
 interface PersistedTerminalUiStateStoreState {
   terminalUiStateByThreadKey?: Record<string, ThreadTerminalUiState>;
   terminalStateByThreadKey?: Record<string, ThreadTerminalUiState>;
+  terminalLabelsByThreadKey?: Record<string, Record<string, string>>;
+}
+
+export const TERMINAL_LABEL_MAX_LENGTH = 80;
+
+function normalizeTerminalLabelsByThreadKey(
+  value: unknown,
+): Record<string, Record<string, string>> {
+  if (!value || typeof value !== "object") return {};
+  const normalized: Record<string, Record<string, string>> = {};
+  for (const [threadKey, labels] of Object.entries(value)) {
+    if (!parseScopedThreadKey(threadKey) || !labels || typeof labels !== "object") continue;
+    const normalizedLabels = Object.fromEntries(
+      Object.entries(labels).flatMap(([terminalId, label]) => {
+        if (typeof label !== "string") return [];
+        const trimmed = label.trim().slice(0, TERMINAL_LABEL_MAX_LENGTH);
+        return trimmed.length > 0 ? [[terminalId, trimmed]] : [];
+      }),
+    );
+    if (Object.keys(normalizedLabels).length > 0) normalized[threadKey] = normalizedLabels;
+  }
+  return normalized;
 }
 
 function migratePersistedTerminalUiStateStoreState(
@@ -32,7 +54,7 @@ function migratePersistedTerminalUiStateStoreState(
   _version: number,
 ): PersistedTerminalUiStateStoreState {
   if (!persistedState || typeof persistedState !== "object") {
-    return { terminalUiStateByThreadKey: {} };
+    return { terminalUiStateByThreadKey: {}, terminalLabelsByThreadKey: {} };
   }
 
   const candidate = persistedState as PersistedTerminalUiStateStoreState;
@@ -44,7 +66,12 @@ function migratePersistedTerminalUiStateStoreState(
     ),
   );
 
-  return { terminalUiStateByThreadKey };
+  return {
+    terminalUiStateByThreadKey,
+    terminalLabelsByThreadKey: normalizeTerminalLabelsByThreadKey(
+      candidate.terminalLabelsByThreadKey,
+    ),
+  };
 }
 
 function createTerminalUiStateStorage() {
@@ -730,6 +757,21 @@ function removeRecordEntry<T>(record: Record<string, T>, key: string): Record<st
   return remaining;
 }
 
+function removeTerminalLabelOverride(
+  labelsByThreadKey: Record<string, Record<string, string>>,
+  threadRef: ScopedThreadRef,
+  terminalId: string,
+): Record<string, Record<string, string>> {
+  const threadKey = terminalThreadKey(threadRef);
+  const labels = labelsByThreadKey[threadKey];
+  if (!labels || labels[terminalId] === undefined) return labelsByThreadKey;
+  const { [terminalId]: _removed, ...remaining } = labels;
+  return {
+    ...labelsByThreadKey,
+    [threadKey]: remaining,
+  };
+}
+
 interface TerminalServerObservation {
   readonly ids: string[];
   readonly snapshotId: string | symbol | undefined;
@@ -754,6 +796,7 @@ function forgetObservedTerminalId(
 interface TerminalUiStateStoreState {
   serverObservationsByThreadKey: Record<string, TerminalServerObservation>;
   terminalUiStateByThreadKey: Record<string, ThreadTerminalUiState>;
+  terminalLabelsByThreadKey: Record<string, Record<string, string>>;
   suppressedTerminalIdsByThreadKey: Record<string, string[]>;
   setTerminalOpen: (threadRef: ScopedThreadRef, open: boolean) => void;
   setTerminalHeight: (threadRef: ScopedThreadRef, height: number) => void;
@@ -768,6 +811,7 @@ interface TerminalUiStateStoreState {
     targetTerminalId?: string,
   ) => void;
   newTerminal: (threadRef: ScopedThreadRef, terminalId: string, targetTerminalId?: string) => void;
+  renameTerminal: (threadRef: ScopedThreadRef, terminalId: string, label: string) => void;
   ensureTerminal: (
     threadRef: ScopedThreadRef,
     terminalId: string,
@@ -793,6 +837,7 @@ export const useTerminalUiStateStore = create<TerminalUiStateStoreState>()(
           const threadKey = terminalThreadKey(threadRef);
           if (
             state.terminalUiStateByThreadKey[threadKey] === undefined &&
+            state.terminalLabelsByThreadKey[threadKey] === undefined &&
             state.suppressedTerminalIdsByThreadKey[threadKey] === undefined &&
             state.serverObservationsByThreadKey[threadKey] === undefined
           ) {
@@ -801,6 +846,10 @@ export const useTerminalUiStateStore = create<TerminalUiStateStoreState>()(
           return {
             terminalUiStateByThreadKey: removeRecordEntry(
               state.terminalUiStateByThreadKey,
+              threadKey,
+            ),
+            terminalLabelsByThreadKey: removeRecordEntry(
+              state.terminalLabelsByThreadKey,
               threadKey,
             ),
             suppressedTerminalIdsByThreadKey: removeRecordEntry(
@@ -833,6 +882,13 @@ export const useTerminalUiStateStore = create<TerminalUiStateStoreState>()(
                 suppression.suppressed,
               )
             : state.suppressedTerminalIdsByThreadKey;
+          const nextTerminalLabelsByThreadKey = suppression?.suppressed
+            ? removeTerminalLabelOverride(
+                state.terminalLabelsByThreadKey,
+                threadRef,
+                suppression.terminalId,
+              )
+            : state.terminalLabelsByThreadKey;
           // A listing from before this client placed the id is about an earlier terminal, so it
           // must not make reconcile close the new one.
           const nextServerObservationsByThreadKey =
@@ -850,6 +906,7 @@ export const useTerminalUiStateStore = create<TerminalUiStateStoreState>()(
               : state.serverObservationsByThreadKey;
           if (
             nextTerminalUiStateByThreadKey === state.terminalUiStateByThreadKey &&
+            nextTerminalLabelsByThreadKey === state.terminalLabelsByThreadKey &&
             nextSuppressedTerminalIdsByThreadKey === state.suppressedTerminalIdsByThreadKey &&
             nextServerObservationsByThreadKey === state.serverObservationsByThreadKey
           ) {
@@ -857,6 +914,7 @@ export const useTerminalUiStateStore = create<TerminalUiStateStoreState>()(
           }
           return {
             terminalUiStateByThreadKey: nextTerminalUiStateByThreadKey,
+            terminalLabelsByThreadKey: nextTerminalLabelsByThreadKey,
             suppressedTerminalIdsByThreadKey: nextSuppressedTerminalIdsByThreadKey,
             serverObservationsByThreadKey: nextServerObservationsByThreadKey,
           };
@@ -865,6 +923,7 @@ export const useTerminalUiStateStore = create<TerminalUiStateStoreState>()(
 
       return {
         terminalUiStateByThreadKey: {},
+        terminalLabelsByThreadKey: {},
         serverObservationsByThreadKey: {},
         suppressedTerminalIdsByThreadKey: {},
         setTerminalOpen: (threadRef, open) => {
@@ -909,6 +968,25 @@ export const useTerminalUiStateStore = create<TerminalUiStateStoreState>()(
               suppressed: false,
             },
           ),
+        renameTerminal: (threadRef, terminalId, label) =>
+          set((state) => {
+            const threadKey = terminalThreadKey(threadRef);
+            const trimmed = label.trim().slice(0, TERMINAL_LABEL_MAX_LENGTH);
+            const currentLabels = state.terminalLabelsByThreadKey[threadKey] ?? {};
+            if (currentLabels[terminalId] === trimmed) return state;
+            const nextLabels = { ...currentLabels };
+            if (trimmed.length === 0) {
+              delete nextLabels[terminalId];
+            } else {
+              nextLabels[terminalId] = trimmed;
+            }
+            return {
+              terminalLabelsByThreadKey: {
+                ...state.terminalLabelsByThreadKey,
+                [threadKey]: nextLabels,
+              },
+            };
+          }),
         ensureTerminal: (threadRef, terminalId, options) =>
           updateTerminal(
             threadRef,
@@ -986,6 +1064,7 @@ export const useTerminalUiStateStore = create<TerminalUiStateStoreState>()(
             const orphanedIds = new Set(
               [
                 ...Object.keys(state.terminalUiStateByThreadKey),
+                ...Object.keys(state.terminalLabelsByThreadKey),
                 ...Object.keys(state.suppressedTerminalIdsByThreadKey),
                 ...Object.keys(state.serverObservationsByThreadKey),
               ].filter((key) => !activeThreadKeys.has(key)),
@@ -994,17 +1073,20 @@ export const useTerminalUiStateStore = create<TerminalUiStateStoreState>()(
               return state;
             }
             const nextTerminalUiStateByThreadKey = { ...state.terminalUiStateByThreadKey };
+            const nextTerminalLabelsByThreadKey = { ...state.terminalLabelsByThreadKey };
             const nextSuppressedTerminalIdsByThreadKey = {
               ...state.suppressedTerminalIdsByThreadKey,
             };
             const serverObservationsByThreadKey = { ...state.serverObservationsByThreadKey };
             for (const id of orphanedIds) {
               delete nextTerminalUiStateByThreadKey[id];
+              delete nextTerminalLabelsByThreadKey[id];
               delete nextSuppressedTerminalIdsByThreadKey[id];
               delete serverObservationsByThreadKey[id];
             }
             return {
               terminalUiStateByThreadKey: nextTerminalUiStateByThreadKey,
+              terminalLabelsByThreadKey: nextTerminalLabelsByThreadKey,
               suppressedTerminalIdsByThreadKey: nextSuppressedTerminalIdsByThreadKey,
               serverObservationsByThreadKey,
             };
@@ -1018,6 +1100,7 @@ export const useTerminalUiStateStore = create<TerminalUiStateStoreState>()(
       migrate: migratePersistedTerminalUiStateStoreState,
       partialize: (state) => ({
         terminalUiStateByThreadKey: state.terminalUiStateByThreadKey,
+        terminalLabelsByThreadKey: state.terminalLabelsByThreadKey,
         serverObservationsByThreadKey: Object.fromEntries(
           Object.entries(state.serverObservationsByThreadKey).filter(
             ([, observation]) => typeof observation.snapshotId === "string",

@@ -18,6 +18,7 @@ describe("terminalUiStateStore actions", () => {
     useTerminalUiStateStore.persist.clearStorage();
     useTerminalUiStateStore.setState({
       terminalUiStateByThreadKey: {},
+      terminalLabelsByThreadKey: {},
       serverObservationsByThreadKey: {},
       suppressedTerminalIdsByThreadKey: {},
     });
@@ -94,6 +95,26 @@ describe("terminalUiStateStore actions", () => {
       { terminalIds: ["term-2", "term-4"], activeTerminalId: "term-4" },
     ]);
     expect(layout().terminalIds).toEqual([DEFAULT_THREAD_TERMINAL_ID, "term-2", "term-4"]);
+  });
+
+  it("should persist custom terminal names and remove them when the terminal closes", () => {
+    const store = useTerminalUiStateStore.getState();
+    store.setTerminalOpen(THREAD_REF, true);
+    store.renameTerminal(THREAD_REF, DEFAULT_THREAD_TERMINAL_ID, "  Production logs  ");
+
+    const threadKey = scopedThreadKey(THREAD_REF);
+    expect(
+      useTerminalUiStateStore.getState().terminalLabelsByThreadKey[threadKey]?.[
+        DEFAULT_THREAD_TERMINAL_ID
+      ],
+    ).toBe("Production logs");
+
+    store.closeTerminal(THREAD_REF, DEFAULT_THREAD_TERMINAL_ID);
+    expect(
+      useTerminalUiStateStore.getState().terminalLabelsByThreadKey[threadKey]?.[
+        DEFAULT_THREAD_TERMINAL_ID
+      ],
+    ).toBeUndefined();
   });
 
   it("does not import a closed panel terminal from stale metadata", () => {

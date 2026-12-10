@@ -1202,6 +1202,11 @@ export default function ChatView(props: ChatViewProps) {
   const activeServerOrderedTerminalIds = activeThreadKnownSessions.map(
     (session) => session.target.terminalId,
   );
+  const activeThreadRef = useActiveThreadRef(activeThread);
+  const activeThreadKey = activeThreadRef ? scopedThreadKey(activeThreadRef) : null;
+  const terminalLabelOverrides = useTerminalUiStateStore((state) =>
+    activeThreadKey ? state.terminalLabelsByThreadKey[activeThreadKey] : undefined,
+  );
   const activeTerminalLabelsById = (() => {
     const labels = new Map<string, string>();
     for (const session of activeThreadKnownSessions) {
@@ -1210,10 +1215,11 @@ export default function ChatView(props: ChatViewProps) {
         resolveTerminalSessionLabel(session.target.terminalId, session.state.summary, messages),
       );
     }
+    for (const [terminalId, label] of Object.entries(terminalLabelOverrides ?? {})) {
+      if (labels.has(terminalId)) labels.set(terminalId, label);
+    }
     return labels;
   })();
-  const activeThreadRef = useActiveThreadRef(activeThread);
-  const activeThreadKey = activeThreadRef ? scopedThreadKey(activeThreadRef) : null;
   const activeEnvironmentServerBrowser = useEnvironmentSupportsServerBrowser(
     activeThreadRef?.environmentId ?? null,
   );

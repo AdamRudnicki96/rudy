@@ -18,6 +18,7 @@ import {
 } from "@t3tools/client-runtime/state/terminal";
 import {
   ChevronDown,
+  PencilLine,
   Plus,
   X,
   SquareSplitHorizontal,
@@ -95,6 +96,7 @@ import {
   type ThreadTerminalPane,
 } from "../types";
 import { readLocalApi } from "~/localApi";
+import { TERMINAL_LABEL_MAX_LENGTH } from "~/terminalUiStateStore";
 import { confirmTerminalClose } from "~/lib/terminalCloseConfirm";
 import { useClientSettings } from "../hooks/useSettings";
 import { getFileMetadataQueryAtom } from "../hooks/useFileMetadata";
@@ -1367,6 +1369,7 @@ interface ThreadTerminalDrawerProps {
   onSplitTerminal: (targetTerminalId?: string) => void;
   onSplitTerminalVertical: (targetTerminalId?: string) => void;
   onNewTerminal: (targetTerminalId?: string) => void;
+  onRenameTerminal: (terminalId: string, label: string) => void;
   splitShortcutLabel?: string | undefined;
   splitVerticalShortcutLabel?: string | undefined;
   newShortcutLabel?: string | undefined;
@@ -1424,6 +1427,58 @@ function TerminalActionButton({
   );
 }
 
+// Mounted only while renaming, so each rename starts from the current label.
+function TerminalTabRenameInput({
+  label,
+  onCommit,
+  onCancel,
+}: {
+  label: string;
+  onCommit: (label: string) => void;
+  onCancel: () => void;
+}) {
+  const gt = useGT();
+  const [value, setValue] = useState(label);
+  // Enter and Escape blur the input as it unmounts; that blur must not commit again.
+  const settledRef = useRef(false);
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>): void => {
+    event.stopPropagation();
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      settledRef.current = true;
+      onCommit(value);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      settledRef.current = true;
+      onCancel();
+    }
+  };
+  const handleBlur = (): void => {
+    if (!settledRef.current) {
+      onCommit(value);
+    }
+  };
+  return (
+    <input
+      autoFocus
+      value={value}
+      dir="auto"
+      maxLength={TERMINAL_LABEL_MAX_LENGTH}
+      aria-label={gt`Terminal name`}
+      onChange={(event) => setValue(event.target.value)}
+      onFocus={(event) => event.currentTarget.select()}
+      onKeyDown={handleKeyDown}
+      onBlur={handleBlur}
+      onPointerDown={(event) => event.stopPropagation()}
+      onDoubleClick={(event) => event.stopPropagation()}
+      className="mx-1 h-5 w-32 min-w-0 rounded-sm bg-background px-1 text-xs text-foreground outline-none ring-1 ring-inset ring-ring/60"
+    />
+  );
+}
+
 interface TerminalPaneViewProps {
   pane: ThreadTerminalPane;
   activeTerminalId: string;
@@ -1432,6 +1487,7 @@ interface TerminalPaneViewProps {
   onActiveTerminalChange: (terminalId: string) => void;
   onCloseTerminal: (terminalId: string) => void;
   onNewTerminal: (targetTerminalId?: string) => void;
+  onRenameTerminal: (terminalId: string, label: string) => void;
   onSplitTerminal: (targetTerminalId?: string) => void;
   onSplitTerminalVertical: (targetTerminalId?: string) => void;
   advancedTypography: boolean;
@@ -1457,6 +1513,7 @@ function TerminalPaneView({
   onActiveTerminalChange,
   onCloseTerminal,
   onNewTerminal,
+  onRenameTerminal,
   onSplitTerminal,
   onSplitTerminalVertical,
   advancedTypography,
@@ -1480,6 +1537,10 @@ function TerminalPaneView({
   const isPaneActive = pane.terminalIds.includes(activeTerminalId);
   const terminalLaunchLocation = resolveLaunchLocation(paneActiveTerminalId);
   const paneLabel = terminalLabelById.get(paneActiveTerminalId) ?? gt`Terminal`;
+  const hasSingleTab = pane.terminalIds.length === 1;
+  const [renamingTerminalId, setRenamingTerminalId] = useState<string | null>(null);
+  // The pane menu would return focus to its trigger and blur the rename input it just opened.
+  const renameFromMenuRef = useRef(false);
 
   const selectPane = (): void => {
     if (!isPaneActive) onActiveTerminalChange(paneActiveTerminalId);
@@ -1504,6 +1565,18 @@ function TerminalPaneView({
   };
   const handleSessionExited = (): void => {
     onCloseTerminal(paneActiveTerminalId);
+  };
+  const handleRenameFromMenu = (): void => {
+    renameFromMenuRef.current = true;
+    setRenamingTerminalId(paneActiveTerminalId);
+  };
+  const resolveMenuFinalFocus = (): boolean => {
+    const renaming = renameFromMenuRef.current;
+    renameFromMenuRef.current = false;
+    return !renaming;
+  };
+  const cancelRename = (): void => {
+    setRenamingTerminalId(null);
   };
 
   return (
@@ -1533,7 +1606,19 @@ function TerminalPaneView({
             const handleClose = (): void => {
               onCloseTerminal(terminalId);
             };
+            const handleStartRename = (): void => {
+              setRenamingTerminalId(terminalId);
+            };
+            const handleCommitRename = (label: string): void => {
+              setRenamingTerminalId(null);
+              onRenameTerminal(terminalId, label);
+            };
             const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>): void => {
+              if (event.key === "F2") {
+                event.preventDefault();
+                handleStartRename();
+                return;
+              }
               const currentIndex = pane.terminalIds.indexOf(terminalId);
               const lastIndex = pane.terminalIds.length - 1;
               const nextIndex =
@@ -1557,27 +1642,38 @@ function TerminalPaneView({
               <div
                 key={terminalId}
                 className={cn(
-                  "group/tab flex h-7 min-w-0 max-w-44 shrink-0 items-center gap-0.5 rounded-md pl-2 text-xs transition-colors",
-                  isActive
-                    ? "bg-accent text-foreground shadow-xs"
-                    : "text-muted-foreground hover:bg-accent/45 hover:text-foreground",
+                  "group/tab flex h-7 min-w-0 max-w-44 shrink-0 items-center gap-0.5 rounded-md pl-2 text-xs",
+                  hasSingleTab
+                    ? "text-foreground"
+                    : isActive
+                      ? "bg-accent text-foreground shadow-xs"
+                      : "text-muted-foreground hover:bg-accent/45 hover:text-foreground",
                 )}
               >
                 <TerminalSquare className="size-3.5 shrink-0" />
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-controls={`terminal-panel-${terminalId}`}
-                  id={`terminal-tab-${terminalId}`}
-                  tabIndex={isActive ? 0 : -1}
-                  className="min-w-0 flex-1 cursor-pointer self-stretch px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
-                  onClick={handleSelect}
-                  onKeyDown={handleKeyDown}
-                >
-                  <span className="block truncate">{terminalLabel}</span>
-                </button>
-                {canOperateTerminal && (
+                {renamingTerminalId === terminalId ? (
+                  <TerminalTabRenameInput
+                    label={terminalLabel}
+                    onCommit={handleCommitRename}
+                    onCancel={cancelRename}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-controls={`terminal-panel-${terminalId}`}
+                    id={`terminal-tab-${terminalId}`}
+                    tabIndex={isActive ? 0 : -1}
+                    className="min-w-0 flex-1 cursor-pointer self-stretch px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
+                    onClick={handleSelect}
+                    onDoubleClick={handleStartRename}
+                    onKeyDown={handleKeyDown}
+                  >
+                    <span className="block truncate">{terminalLabel}</span>
+                  </button>
+                )}
+                {canOperateTerminal && !hasSingleTab && renamingTerminalId !== terminalId && (
                   <SharedTooltipTrigger
                     label={closeTerminalLabel}
                     render={
@@ -1605,7 +1701,7 @@ function TerminalPaneView({
 
         <TerminalActionButton
           disabled={!canOperateTerminal}
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
           onClick={handleNewTerminal}
           label={newTerminalActionLabel}
         >
@@ -1616,14 +1712,19 @@ function TerminalPaneView({
             render={
               <button
                 type="button"
-                className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
+                className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
                 aria-label={gt`Terminal pane actions`}
               />
             }
           >
             <ChevronDown className="size-3.5" />
           </MenuTrigger>
-          <MenuPopup align="end" width="content">
+          <MenuPopup align="end" width="content" finalFocus={resolveMenuFinalFocus}>
+            <MenuItem onClick={handleRenameFromMenu}>
+              <PencilLine />
+              <MenuItemLabel>{gt`Rename ${{ terminal: paneLabel }}`}</MenuItemLabel>
+            </MenuItem>
+            <MenuSeparator />
             <MenuItem
               onClick={handleSplitTerminal}
               disabled={!canOperateTerminal || hasReachedSplitLimit}
@@ -1714,6 +1815,7 @@ interface TerminalSplitPanesProps {
   onActiveTerminalChange: (terminalId: string) => void;
   onCloseTerminal: (terminalId: string) => void;
   onNewTerminal: (targetTerminalId?: string) => void;
+  onRenameTerminal: (terminalId: string, label: string) => void;
   onSplitTerminal: (targetTerminalId?: string) => void;
   onSplitTerminalVertical: (targetTerminalId?: string) => void;
   advancedTypography: boolean;
@@ -1774,6 +1876,7 @@ export default function ThreadTerminalDrawer({
   onSplitTerminal,
   onSplitTerminalVertical,
   onNewTerminal,
+  onRenameTerminal,
   splitShortcutLabel,
   splitVerticalShortcutLabel,
   newShortcutLabel,
@@ -2157,6 +2260,7 @@ export default function ThreadTerminalDrawer({
           onActiveTerminalChange={onActiveTerminalChange}
           onCloseTerminal={confirmCloseTerminal}
           onNewTerminal={onNewTerminalAction}
+          onRenameTerminal={onRenameTerminal}
           onSplitTerminal={onSplitTerminalAction}
           onSplitTerminalVertical={onSplitTerminalVerticalAction}
           advancedTypography={advancedTypography}

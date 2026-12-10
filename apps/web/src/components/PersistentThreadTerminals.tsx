@@ -5,7 +5,7 @@ import {
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { projectScriptCwd, projectScriptRuntimeEnv } from "@t3tools/shared/projectScripts";
 import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
 import { useMessages } from "gt-react";
@@ -133,9 +133,17 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
     (state) => state.splitTerminalVertical,
   );
   const storeNewTerminal = useTerminalUiStateStore((state) => state.newTerminal);
+  const storeRenameTerminal = useTerminalUiStateStore((state) => state.renameTerminal);
+  const terminalLabelOverrides = useTerminalUiStateStore(
+    (state) => state.terminalLabelsByThreadKey[scopedThreadKey(threadRef)],
+  );
   const storeSetActiveTerminal = useTerminalUiStateStore((state) => state.setActiveTerminal);
   const storeCloseTerminal = useTerminalUiStateStore((state) => state.closeTerminal);
   const reconcileTerminalIds = useTerminalUiStateStore((state) => state.reconcileTerminalIds);
+
+  for (const [terminalId, label] of Object.entries(terminalLabelOverrides ?? {})) {
+    if (terminalLabelsById.has(terminalId)) terminalLabelsById.set(terminalId, label);
+  }
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- feeds the server's terminal list into the terminal UI store, which owns how local ids follow it
   useEffect(() => {
@@ -187,6 +195,10 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
     launchDrawerTerminal((terminalId) => storeNewTerminal(threadRef, terminalId, targetTerminalId)),
   );
 
+  const renameTerminal = useStableCallback((terminalId: string, label: string) =>
+    storeRenameTerminal(threadRef, terminalId, label),
+  );
+
   const activateTerminal = (terminalId: string) => {
     storeSetActiveTerminal(threadRef, terminalId);
     if (visible) focusTerminal(threadRef, terminalId);
@@ -216,9 +228,6 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
         className={cn(
           "grid shrink-0 overflow-clip",
           active ? (visible ? "grid-rows-[1fr]" : "grid-rows-[0fr]") : "hidden",
-          active &&
-            "[[data-panel-animations=true]_&]:transition-[grid-template-rows] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
-          active && visible && "[[data-panel-animations=true]_&]:starting:grid-rows-[0fr]!",
         )}
       >
         <div className="min-h-0 overflow-clip">
@@ -241,6 +250,7 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
             onSplitTerminal={splitTerminal}
             onSplitTerminalVertical={splitTerminalVertical}
             onNewTerminal={createNewTerminal}
+            onRenameTerminal={renameTerminal}
             splitShortcutLabel={visible ? splitShortcutLabel : undefined}
             splitVerticalShortcutLabel={visible ? splitVerticalShortcutLabel : undefined}
             newShortcutLabel={visible ? newShortcutLabel : undefined}
@@ -295,6 +305,10 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
   closeShortcutLabel,
 }: PersistentThreadTerminalPanelProps) {
   const messages = useMessages();
+  const storeRenameTerminal = useTerminalUiStateStore((state) => state.renameTerminal);
+  const terminalLabelOverrides = useTerminalUiStateStore(
+    (state) => state.terminalLabelsByThreadKey[scopedThreadKey(threadRef)],
+  );
   const serverThread = useQuietThreadShell(threadRef);
   const draftThread = useComposerDraftStore((store) => store.getDraftThreadByRef(threadRef));
   const projectRef = serverThread
@@ -352,6 +366,13 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
     });
   }
 
+  for (const [terminalId, label] of Object.entries(terminalLabelOverrides ?? {})) {
+    if (terminalLabelsById.has(terminalId)) terminalLabelsById.set(terminalId, label);
+  }
+  const renameTerminal = useStableCallback((terminalId: string, label: string) =>
+    storeRenameTerminal(threadRef, terminalId, label),
+  );
+
   if (!project || !cwd) return null;
 
   return (
@@ -381,6 +402,7 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
         onSplitTerminal={onSplitTerminal}
         onSplitTerminalVertical={onSplitTerminalVertical}
         onNewTerminal={onNewTerminal}
+        onRenameTerminal={renameTerminal}
         splitShortcutLabel={splitShortcutLabel}
         splitVerticalShortcutLabel={splitVerticalShortcutLabel}
         newShortcutLabel={newShortcutLabel}
