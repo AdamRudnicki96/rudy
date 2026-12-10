@@ -197,7 +197,7 @@ function PreviewPanelShellFrame(
             : "shrink-0 border-l border-border"
           : "w-full",
         isIsland &&
-          "md:ms-(--island-gap) md:overflow-hidden md:rounded-(--island-radius) md:border-l-0 md:island-ring",
+          "md:ms-(--island-gap) md:rounded-(--island-radius) md:border-l-0 md:island-ring",
         collapsible &&
           "[[data-panel-animations=true]_&]:transition-[width] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
         collapsible && open && "[[data-panel-animations=true]_&]:starting:w-0!",
@@ -220,7 +220,9 @@ function PreviewPanelShellFrame(
       data-island-split={isIsland ? "" : undefined}
       data-preview-panel-maximized={maximized ? "true" : "false"}
     >
-      {isInline && !maximized ? <RightPanelResizeHandle handlers={handlers} /> : null}
+      {isInline && !maximized ? (
+        <RightPanelResizeHandle handlers={handlers} isInGutter={isIsland} />
+      ) : null}
       {/* Content stays pinned to the right edge, so closing uncovers the chat
           instead of sliding the tab bar under the title bar controls. The width
           is passed through explicitly because the property does not inherit. */}
@@ -228,6 +230,8 @@ function PreviewPanelShellFrame(
         className={cn(
           "h-full min-h-0 w-full",
           collapsible && "overflow-clip",
+          // Clipping lives here so the resize handle can reach into the gutter.
+          isIsland && "md:overflow-hidden md:rounded-(--island-radius)",
           collapsible && !maximized && "flex justify-end [--resizable-width:inherit]",
         )}
       >
