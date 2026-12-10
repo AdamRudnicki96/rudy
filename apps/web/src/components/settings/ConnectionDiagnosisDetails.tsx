@@ -119,13 +119,7 @@ export function ConnectionDiagnosisSummary({
           className="inline-flex items-center gap-0.5 rounded-sm outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <T>Details</T>
-          <ChevronRightIcon
-            aria-hidden
-            className={cn(
-              "size-3 transition-transform duration-150 motion-reduce:transition-none",
-              expanded && "rotate-90",
-            )}
-          />
+          <ChevronRightIcon aria-hidden className={cn("size-3", expanded && "rotate-90")} />
         </button>
       </p>
     </div>

@@ -26,10 +26,7 @@ export function AnimatedWidth({
   return (
     <span
       data-slot="animated-width"
-      className={cn(
-        "inline-block overflow-hidden transition-[width] duration-150 ease-out motion-reduce:transition-none",
-        className,
-      )}
+      className={cn("inline-block overflow-hidden", className)}
       style={width === null ? undefined : { width }}
     >
       <span ref={contentRef} className="block w-max whitespace-nowrap">

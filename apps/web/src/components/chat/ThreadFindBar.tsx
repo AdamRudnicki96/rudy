@@ -85,7 +85,7 @@ export function ThreadFindBar(props: ThreadFindBarProps) {
       role="search"
       aria-label={gt`Find in thread`}
       aria-busy={props.status === "loading" || props.counting === true}
-      className="absolute top-3 right-3 z-40 w-[min(var(--thread-details-panel-width),calc(100%-1.5rem))] transition-opacity duration-150 ease-out starting:opacity-0 motion-reduce:transition-none"
+      className="absolute top-3 right-3 z-40 w-[min(var(--thread-details-panel-width),calc(100%-1.5rem))]"
     >
       <SearchField
         isFloating

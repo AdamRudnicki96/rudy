@@ -4988,8 +4988,8 @@ export function resolveDraftPromotionNavigationTarget(input: {
 
 /**
  * Drives every draft through promotion as server shells arrive: a draft whose reserved thread
- * appears on the server becomes promoting, and once the server owns its send (and any hero
- * transition has played) it finalizes into that thread. The draft route follows the redirect
+ * appears on the server becomes promoting, and once the server owns its send it finalizes into
+ * that thread. The draft route follows the redirect
  * that finalization records, so no route has to watch for these milestones.
  */
 export function subscribeDraftThreadPromotion(input: {

@@ -146,10 +146,7 @@ export function VoiceInputSetup(props: {
                         aria-valuenow={progress ?? undefined}
                         className="h-1 overflow-hidden rounded-full bg-muted"
                       >
-                        <div
-                          className="h-full bg-primary transition-[width] duration-200"
-                          style={{ width: `${progress ?? 0}%` }}
-                        />
+                        <div className="h-full bg-primary" style={{ width: `${progress ?? 0}%` }} />
                       </div>
                       <p className="text-xs text-muted-foreground tabular-nums">
                         {model.state === "verifying"

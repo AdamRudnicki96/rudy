@@ -155,10 +155,6 @@ const NO_SELECTION: ReadonlySet<string> = new Set();
 /** Search centres a machine at a scale it can be read at, however far out the map was. */
 const FOUND_MIN_SCALE = 0.85;
 
-/** What an opened stack adds fades in over the same time the view takes to make room for it. */
-const APPEAR =
-  "transition-opacity duration-200 ease-out starting:opacity-0 motion-reduce:transition-none";
-
 /** Dashes repeat a link's health without colour, one pattern per kind of trouble. */
 function healthDash(health: PeerLinkHealth): string | undefined {
   if (health.kind === "expired") return "1 5";
@@ -1391,25 +1387,14 @@ const FleetScene = memo(function FleetScene({
   const titles = COLUMN_TITLES(gt);
   const isSelected = (kind: FleetFocus["kind"], id: string) =>
     selection?.kind === kind && selection.id === id;
-  const fade = (dimmed: boolean) =>
-    cn(
-      "transition-opacity duration-150 motion-reduce:transition-none",
-      dimmed && "opacity-40 forced-colors:opacity-60",
-    );
+  const fade = (dimmed: boolean) => cn(dimmed && "opacity-40 forced-colors:opacity-60");
   // Lines run the length of the map and cross each other, so one out of focus fades further
   // than a machine does.
-  const fadeLine = (dimmed: boolean) =>
-    cn(
-      "transition-opacity duration-150 motion-reduce:transition-none",
-      dimmed && "opacity-25 forced-colors:opacity-40",
-    );
+  const fadeLine = (dimmed: boolean) => cn(dimmed && "opacity-25 forced-colors:opacity-40");
   // A name on a line stays solid when out of focus, so the lines under it never show through:
   // its text and outline step back instead.
   const fadeName = (dimmed: boolean) =>
-    cn(
-      "transition-colors duration-150 motion-reduce:transition-none",
-      dimmed && "border-border/50 font-normal text-muted-foreground/45",
-    );
+    cn(dimmed && "border-border/50 font-normal text-muted-foreground/45");
   const routeLit = (edge: FleetRouteEdge) => lit === null || lit.edges.has(edge.id);
   // Painted last, so the routes in focus lie over the ones that are not.
   const routePaintOrder =
@@ -1847,7 +1832,7 @@ const FleetScene = memo(function FleetScene({
                   height: face.height,
                 }}
                 className={cn(
-                  "absolute rounded-lg border border-border bg-card transition-opacity duration-200 ease-out motion-reduce:transition-none",
+                  "absolute rounded-lg border border-border bg-card",
                   group !== null && "border-dashed",
                   stack.expanded && "opacity-0",
                 )}
@@ -1857,10 +1842,7 @@ const FleetScene = memo(function FleetScene({
               <div
                 aria-hidden
                 style={{ left: tray.x, top: tray.y, width: tray.width, height: tray.height }}
-                className={cn(
-                  "absolute rounded-xl border border-border/70 bg-foreground/3",
-                  APPEAR,
-                )}
+                className={cn("absolute rounded-xl border border-border/70 bg-foreground/3")}
               />
             )}
             <button
@@ -1964,7 +1946,6 @@ const FleetScene = memo(function FleetScene({
                 style={{ left: more.x, top: more.y, width: more.width, height: more.height }}
                 className={cn(
                   "absolute flex cursor-pointer items-center rounded-md border border-dashed border-foreground/30 px-2 text-2xs leading-none text-muted-foreground outline-none hover:border-foreground/55 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                  APPEAR,
                 )}
                 onClick={() => onSelect({ kind: "stack", id: stack.id })}
                 onFocus={() => setRoving(fleetMoreNodeId(stack.id))}
@@ -2026,7 +2007,7 @@ const FleetScene = memo(function FleetScene({
               className={cn(
                 nodeClass(node.id),
                 "gap-2 border bg-card text-foreground/90 hover:border-foreground/50 hover:text-foreground",
-                compact ? cn("rounded-md px-2", APPEAR) : "rounded-lg px-2.5",
+                compact ? "rounded-md px-2" : "rounded-lg px-2.5",
                 first ? healthBorder(first.health) : "border-border",
               )}
             >
@@ -2087,7 +2068,6 @@ const FleetScene = memo(function FleetScene({
               className={cn(
                 nodeClass(node.id),
                 "gap-1.5 rounded-md border border-dashed border-foreground/25 bg-card px-2 text-foreground/90 hover:border-foreground/50 hover:text-foreground",
-                APPEAR,
               )}
             >
               <span

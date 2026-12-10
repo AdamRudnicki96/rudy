@@ -205,10 +205,7 @@ export function ThreadLineageWorkflowRow({
         >
           <ChevronDownIcon
             aria-hidden
-            className={cn(
-              "size-3.5 text-muted-foreground transition-transform",
-              expanded && "rotate-180",
-            )}
+            className={cn("size-3.5 text-muted-foreground", expanded && "rotate-180")}
           />
         </ThreadDetailsControl>
       </div>

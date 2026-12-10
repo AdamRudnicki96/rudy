@@ -1760,7 +1760,7 @@ function InboxPreview({
                     aria-pressed={isArmed}
                     onClick={() => onSubmit(choice)}
                     className={cn(
-                      "flex cursor-pointer flex-col items-start gap-0.5 rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none disabled:cursor-default disabled:opacity-60",
+                      "flex cursor-pointer flex-col items-start gap-0.5 rounded-lg border px-2.5 py-2 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none disabled:cursor-default disabled:opacity-60",
                       isArmed
                         ? "border-primary bg-primary/8 ring-1 ring-primary"
                         : "hover:border-foreground/25 hover:bg-accent/50",

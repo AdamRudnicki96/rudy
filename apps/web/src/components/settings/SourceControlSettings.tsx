@@ -298,7 +298,7 @@ function DiscoveryItemRow({
   return (
     <div
       className={cn(
-        "first:rounded-t-xl last:rounded-b-xl transition-colors hover:bg-muted/20",
+        "first:rounded-t-xl last:rounded-b-xl hover:bg-muted/20",
         isVcsNotReady(item) && "opacity-80",
       )}
     >
@@ -333,9 +333,7 @@ function DiscoveryItemRow({
                 aria-expanded={isExpanded}
                 aria-label={gt`Toggle ${{ label: item.label }} details`}
               >
-                <ChevronDownIcon
-                  className={cn("size-3.5 transition-transform", isExpanded && "rotate-180")}
-                />
+                <ChevronDownIcon className={cn("size-3.5", isExpanded && "rotate-180")} />
               </Button>
             ) : null}
             {offered ? (

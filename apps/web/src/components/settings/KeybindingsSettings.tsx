@@ -232,7 +232,7 @@ function WarningTooltipIcon({
           tabIndex={focusable ? 0 : undefined}
           aria-label={label}
           className={cn(
-            "inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-warning outline-none transition-colors hover:bg-warning/10 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-warning/25",
+            "inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-warning outline-none hover:bg-warning/10 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-warning/25",
             className,
           )}
         />
@@ -906,7 +906,7 @@ function KeybindingKeyControl({
               : formatShortcutLabel(row.binding.shortcut),
           }}`}
           className={cn(
-            "inline-flex h-8 cursor-pointer items-center rounded-md border border-transparent px-1.5 sm:h-7 outline-none transition-colors hover:border-border/70 hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/24",
+            "inline-flex h-8 cursor-pointer items-center rounded-md border border-transparent px-1.5 sm:h-7 outline-none hover:border-border/70 hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/24",
             pillClassName,
           )}
         >
@@ -1100,7 +1100,7 @@ function KeybindingHoverRowMenu(props: {
   onRemove: (row: KeybindingRow) => void;
 }) {
   return (
-    <span className="flex items-center opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:opacity-100">
+    <span className="flex items-center opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:opacity-100">
       <KeybindingRowMenu {...props} />
     </span>
   );

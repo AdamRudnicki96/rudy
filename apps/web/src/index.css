@@ -39,78 +39,6 @@
   }
 }
 
-/* On mobile, morph the expanded hero composer into the compact docked
-   composer while it moves; the rest of the app remains visually stationary. */
-html[data-mobile-composer-route-transition="true"]::view-transition-old(root),
-html[data-mobile-composer-route-transition="true"]::view-transition-new(root) {
-  animation: none;
-}
-
-html[data-mobile-composer-route-transition="true"]::view-transition-group(t3-mobile-composer) {
-  animation-duration: var(--mobile-composer-transition-duration);
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-html[data-mobile-composer-route-transition="true"]::view-transition-image-pair(t3-mobile-composer) {
-  isolation: isolate;
-}
-
-html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobile-composer) {
-  animation: t3-mobile-composer-old var(--mobile-composer-transition-duration) linear both;
-  mix-blend-mode: normal;
-}
-
-html[data-mobile-composer-route-transition="true"]::view-transition-new(t3-mobile-composer) {
-  animation: t3-mobile-composer-new var(--mobile-composer-transition-duration) linear both;
-  mix-blend-mode: normal;
-}
-
-/* The expanded and compact composers have different internal layouts. Use a
-   brief crossfade while their shared wrapper moves so the layout change does
-   not read as a single-frame cut. */
-@keyframes t3-mobile-composer-old {
-  0%,
-  35% {
-    opacity: 1;
-  }
-  65%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes t3-mobile-composer-new {
-  0%,
-  35% {
-    opacity: 0;
-  }
-  65%,
-  100% {
-    opacity: 1;
-  }
-}
-
-html[data-mobile-composer-route-transition="true"]::view-transition-group(t3-mobile-draft-headline) {
-  animation-duration: var(--mobile-composer-transition-duration);
-}
-
-html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobile-draft-headline) {
-  animation: t3-mobile-draft-headline-exit var(--mobile-composer-transition-duration)
-    cubic-bezier(0.4, 0, 1, 1) both;
-  mix-blend-mode: normal;
-}
-
-@keyframes t3-mobile-draft-headline-exit {
-  from {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-
 :root {
   --app-scrollbar-width: 6px;
   --appearance-contrast-base: 100%;
@@ -261,15 +189,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
      compositor updates discrete frames instead of every vsync. */
   --animate-status-pulse: status-pulse 2s infinite;
   --animate-status-ping: status-ping 2s infinite;
-  /* Stash pulses hold a highlight for 1.2s; the row then eases back over 200ms, the count snaps.
-     The row alternates two identical keyframes so each stash restarts it without a remount. */
-  --animate-stash-pulse-row: stash-pulse-row 1400ms;
-  --animate-stash-pulse-row-alt: stash-pulse-row-alt 1400ms;
-  --animate-stash-pulse-count: stash-pulse-count 1400ms step-start;
-  /* One-off arrivals in a workflow run's timeline; nothing here loops. */
-  --animate-step-in: step-in 180ms ease-out;
-  --animate-step-ping: step-ping 520ms ease-out;
-  --animate-check-draw: check-draw 200ms ease-out;
   --color-warning-foreground: var(--warning-foreground);
   --color-warning: var(--warning);
   --color-warning-surface: var(--warning-surface);
@@ -352,24 +271,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       opacity: 1;
     }
   }
-  @keyframes stash-pulse-row {
-    from,
-    85.7% {
-      color: var(--color-foreground);
-    }
-  }
-  @keyframes stash-pulse-row-alt {
-    from,
-    85.7% {
-      color: var(--color-foreground);
-    }
-  }
-  @keyframes stash-pulse-count {
-    from,
-    85.7% {
-      color: var(--color-primary);
-    }
-  }
   @keyframes status-pulse {
     0%,
     40% {
@@ -383,27 +284,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     }
     100% {
       opacity: 1;
-    }
-  }
-  @keyframes step-in {
-    from {
-      opacity: 0;
-      translate: 0 4px;
-    }
-  }
-  @keyframes step-ping {
-    from {
-      opacity: 0.55;
-      scale: 0.7;
-    }
-    to {
-      opacity: 0;
-      scale: 1.45;
-    }
-  }
-  @keyframes check-draw {
-    from {
-      stroke-dashoffset: 12;
     }
   }
   @keyframes status-ping {
@@ -1122,9 +1002,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     border-radius: 9999px;
     background: var(--background);
     box-shadow: 0 1px 2px color-mix(in srgb, var(--contrast-foreground) 12%, transparent);
-    transition:
-      transform 120ms ease,
-      box-shadow 120ms ease;
   }
 
   .settings-slider::-moz-range-thumb {
@@ -1134,9 +1011,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     border-radius: 9999px;
     background: var(--background);
     box-shadow: 0 1px 2px color-mix(in srgb, var(--contrast-foreground) 12%, transparent);
-    transition:
-      transform 120ms ease,
-      box-shadow 120ms ease;
   }
 
   .settings-slider:hover::-webkit-slider-thumb {
@@ -1215,15 +1089,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   background-image: var(--surface-grain);
   background-repeat: repeat;
   background-size: var(--surface-grain-size);
-}
-
-/* Suppress all transitions during theme changes */
-.no-transitions,
-.no-transitions *,
-.no-transitions *::before,
-.no-transitions *::after {
-  transition-duration: 0s !important;
-  animation-duration: 0s !important;
 }
 
 :root {
@@ -2398,24 +2263,6 @@ body[data-drag-cursor] * {
   color: var(--contrast-foreground) !important;
 }
 
-/* Paragraphs and code blocks arrive in chunks while a response streams. Fade
-   each new block in so the chunk does not pop. @starting-style only applies
-   when an element is first inserted, and ChatMarkdown leaves data-streaming off
-   a reply it already showed until new text arrives, so remounting it (thread
-   switch, virtualized scroll) never replays the fade. Opacity only, one shot,
-   no layout change. */
-@media (prefers-reduced-motion: no-preference) {
-  .chat-markdown[data-streaming] > *,
-  .chat-markdown[data-streaming] .chat-markdown-shiki,
-  .chat-markdown[data-streaming] .chat-markdown-mermaid {
-    transition: opacity 600ms ease-out;
-
-    @starting-style {
-      opacity: 0;
-    }
-  }
-}
-
 /* Diagnostics-style tables: row separators only, and a scroll-fade container
    for horizontal overflow. Cells wrap and the table fits its lane. The root
    chat-markdown wrapping rules (overflow-wrap: anywhere) would let columns
@@ -2622,40 +2469,16 @@ body[data-drag-cursor] * {
 .preview-loading-progress {
   opacity: 0;
   transform: scaleX(1);
-  transition:
-    transform 150ms ease-out,
-    opacity 150ms ease-out 220ms;
 }
 
 .preview-loading-progress[data-loading="true"] {
   opacity: 1;
-  animation: preview-loading-progress 5.3s cubic-bezier(0.1, 0.5, 0.2, 1) forwards;
+  transform: scaleX(0.9);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .preview-loading-progress,
+@media (prefers-reduced-motion: no-preference) {
   .preview-loading-progress[data-loading="true"] {
-    transition: none;
-    animation: none;
-  }
-
-  .preview-loading-progress[data-loading="true"] {
-    transform: scaleX(0.9);
-  }
-}
-
-/* Let the sortable rows open label clearance before painting the dividers.
-   This runs once per pickup; rows retain dnd-kit's normal 200ms transitions. */
-.sidebar-drag-boundary-label {
-  animation: sidebar-drag-label-reveal 200ms step-end;
-}
-
-@keyframes sidebar-drag-label-reveal {
-  from {
-    visibility: hidden;
-  }
-  to {
-    visibility: visible;
+    animation: preview-loading-progress 5.3s cubic-bezier(0.1, 0.5, 0.2, 1) forwards;
   }
 }
 

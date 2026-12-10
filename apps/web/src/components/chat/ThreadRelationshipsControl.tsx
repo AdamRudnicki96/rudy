@@ -216,11 +216,7 @@ function ThreadLineageGroup<Row extends LineageRow>(props: {
           )}
           <ChevronDownIcon
             aria-hidden
-            className={cn(
-              THREAD_DETAILS_PANEL_CHEVRON_CLASS,
-              "transition-transform",
-              !expanded && "-rotate-90",
-            )}
+            className={cn(THREAD_DETAILS_PANEL_CHEVRON_CLASS, !expanded && "-rotate-90")}
           />
         </ThreadDetailsControl>
       ) : null}
@@ -995,7 +991,7 @@ export function ThreadRelationshipsPanel(props: {
           </span>
         </span>
         {agent ? null : (
-          <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+          <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
         )}
         {agent && !failed && (deriveSubagentElapsedMs(agent, 0) !== null || canStopWorkflow) ? (
           <span

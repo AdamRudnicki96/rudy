@@ -131,10 +131,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         </span>
         <ChevronDownIcon
           aria-hidden
-          className={cn(
-            "size-3 shrink-0 text-sidebar-muted-foreground transition-transform",
-            collapsed && "-rotate-90",
-          )}
+          className={cn("size-3 shrink-0 text-sidebar-muted-foreground", collapsed && "-rotate-90")}
         />
       </button>
       {/* Sits over the count, which hides on hover or focus, and left of the chevron. */}

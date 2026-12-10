@@ -29,7 +29,6 @@ export const ComposerStashBadge = memo(function ComposerStashBadge(props: {
         aria-label={gt`Stashed prompts: ${{ count: props.count }}. Open stash.`}
         aria-expanded={props.menuOpen}
         className={cn(
-          "transition-colors duration-200",
           props.menuOpen && "pointer-events-none",
           props.menuOpen ? "text-foreground" : "text-muted-foreground hover:text-foreground",
         )}

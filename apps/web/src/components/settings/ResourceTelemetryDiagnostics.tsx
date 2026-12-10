@@ -244,9 +244,7 @@ function IconStat({
   return (
     <div className="group min-w-0 px-4 py-4 sm:px-5">
       <div className="flex items-center gap-2 text-3xs font-semibold uppercase tracking-widest text-muted-foreground/70">
-        <span className="text-muted-foreground/55 transition-colors group-hover:text-foreground/65">
-          {icon}
-        </span>
+        <span className="text-muted-foreground/55 group-hover:text-foreground/65">{icon}</span>
         <span className="truncate">{label}</span>
       </div>
       <div
