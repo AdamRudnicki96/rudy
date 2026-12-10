@@ -303,7 +303,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     pageScrollControllerRef.current?.releaseActiveKey();
   };
   const onComposerPageScrollReleaseStable = useStableCallback(onComposerPageScrollRelease);
-  const scrollToEnd = (animated: boolean = false) => {
+  const scrollToEnd = () => {
     // Stops a running position restore; follow itself is re-armed below.
     viewportRef.current?.navigate({ releasesFollow: false });
     followStore.dispatch(visit, { type: "followEnd" });
@@ -317,11 +317,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
       // The list is reused across threads; a frame that outlived its visit
       // would scroll the next thread.
       if (!list || readCurrentVisit() !== visit) return;
-      void Promise.resolve(
-        list.scrollToEnd?.({
-          animated: animated && !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        }),
-      ).then(() =>
+      void Promise.resolve(list.scrollToEnd?.({ animated: false })).then(() =>
         settleListScroll(
           list,
           measuredEndOffset,
@@ -408,11 +404,11 @@ export function useTimelineFollow(input: TimelineFollowInput) {
           }
           return;
         }
-        // LegendList waits for queued layout and the animation before resolving.
+        // LegendList waits for queued layout before resolving.
         void list
           .scrollToIndex({
             index: anchorIndex,
-            animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+            animated: false,
             viewPosition: 0,
             viewOffset: CHAT_LIST_ANCHOR_OFFSET,
           })

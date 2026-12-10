@@ -174,7 +174,7 @@ const V2SubagentGroup = memo(function V2SubagentGroup({
           />
         </CollapsibleTrigger>
         {/* Virtualized rows must settle before disclosure scroll anchoring resumes. */}
-        <CollapsiblePanel animate={false}>
+        <CollapsiblePanel>
           {expanded ? (
             <div className="mt-1 mb-1 rounded-lg border border-border/60 bg-card/30 p-1">
               {members.map((item) => (

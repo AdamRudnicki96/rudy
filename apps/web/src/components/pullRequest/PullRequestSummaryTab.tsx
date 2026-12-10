@@ -444,8 +444,7 @@ export function PullRequestSection({
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  // A reveal opens at once: the opening animation would move what was just scrolled to.
-  const [open, setOpen] = useState<boolean | "revealed">(() =>
+  const [open, setOpen] = useState(() =>
     openKey === undefined ? defaultOpen : (openSections.get(openKey) ?? defaultOpen),
   );
   const [seenRevealCount, setSeenRevealCount] = useState(0);
@@ -453,7 +452,7 @@ export function PullRequestSection({
     setSeenRevealCount(revealCount);
     if (revealCount > seenRevealCount) {
       if (openKey !== undefined) openSections.set(openKey, true, 8 + openKey.length * 2);
-      setOpen("revealed");
+      setOpen(true);
     }
   }
   const headingRef = useRef<HTMLDivElement>(null);
@@ -478,7 +477,7 @@ export function PullRequestSection({
   };
   return (
     <Collapsible
-      open={open !== false}
+      open={open}
       onOpenChange={setOpenWithScrollAnchor}
       render={<section aria-label={title} />}
       data-pull-request-summary-section={name ?? ""}
@@ -499,7 +498,7 @@ export function PullRequestSection({
         </CollapsibleTrigger>
         {actions}
       </div>
-      <CollapsiblePanel keepMounted={keepMounted} animate={open !== "revealed"}>
+      <CollapsiblePanel keepMounted={keepMounted}>
         <div className="px-4 pb-4">{children}</div>
       </CollapsiblePanel>
     </Collapsible>

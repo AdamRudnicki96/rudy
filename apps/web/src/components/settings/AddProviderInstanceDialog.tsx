@@ -538,7 +538,7 @@ export function AddProviderInstanceDialog({
                     </CollapsibleTrigger>
                   </div>
                   {/* WizardPanel already animates its height, so the fold opens without its own. */}
-                  <CollapsiblePanel animate={false}>
+                  <CollapsiblePanel>
                     <div className="space-y-4 pt-4">
                       <ProviderOptionGrid
                         options={moreDriverOptions}

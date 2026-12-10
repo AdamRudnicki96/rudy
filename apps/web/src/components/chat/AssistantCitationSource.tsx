@@ -10,11 +10,7 @@ import { m } from "~/i18n/messages";
 import { toastManager } from "../ui/toast";
 import { observeResize } from "~/lib/observeResize";
 
-const CITATION_PULSE_DURATION_MS = 650;
-const CITATION_HIGHLIGHT_HOLD_MS = 1575;
-const CITATION_HIGHLIGHT_FADE_MS = 450;
-const CITATION_HIGHLIGHT_TOTAL_MS =
-  1.5 * CITATION_PULSE_DURATION_MS + CITATION_HIGHLIGHT_HOLD_MS + CITATION_HIGHLIGHT_FADE_MS;
+const CITATION_HIGHLIGHT_TOTAL_MS = 3000;
 const CITATION_HIGHLIGHT_OPACITY = "--assistant-citation-highlight-opacity";
 const CITATION_HIGHLIGHT_PEAK = 0.45;
 const COMMENT_HIGHLIGHT_NAME = "t3-assistant-citation-comment";
@@ -102,7 +98,7 @@ export interface AssistantCitationTarget extends AssistantCitationRequest {
     scrolled: boolean;
     dismissed: boolean;
     cancelScroll?: () => void;
-    pulse?: { startedAt: number; reducedMotion: boolean };
+    pulse?: { startedAt: number };
   }>;
   onComplete: () => void;
 }
@@ -122,7 +118,6 @@ function observeAssistantCitationSource({
   if (activation.dismissed) return;
   const scrollNode = list.getScrollableNode();
   if (!(scrollNode instanceof HTMLElement)) return;
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let highlighted: Highlight | null = null;
   let ownedRange: Range | null = null;
   let selected: { range: Range; snapshot: Range } | null = null;
@@ -189,7 +184,7 @@ function observeAssistantCitationSource({
       );
       if (Math.abs(offset - state.scroll) > 1) {
         scrolling = true;
-        void list.scrollToOffset({ offset, animated: !reducedMotion }).then(
+        void list.scrollToOffset({ offset, animated: false }).then(
           () => {
             scrolling = false;
             if (!stopped && !activation.dismissed) schedule();
@@ -252,34 +247,14 @@ function observeAssistantCitationSource({
       }
     }
     if (!pulseAnimation) {
-      const pulse = (activation.pulse ??= {
-        startedAt: performance.now(),
-        reducedMotion,
-      });
-      const at = (milliseconds: number) => milliseconds / CITATION_HIGHLIGHT_TOTAL_MS;
-      const holdEnd = at(CITATION_HIGHLIGHT_TOTAL_MS - CITATION_HIGHLIGHT_FADE_MS);
+      const pulse = (activation.pulse ??= { startedAt: performance.now() });
+      // A static hold: the animation only times how long the highlight stays.
       pulseAnimation = root.animate(
-        pulse.reducedMotion
-          ? [
-              { offset: 0, [CITATION_HIGHLIGHT_OPACITY]: CITATION_HIGHLIGHT_PEAK },
-              { offset: holdEnd, [CITATION_HIGHLIGHT_OPACITY]: CITATION_HIGHLIGHT_PEAK },
-              { offset: 1, [CITATION_HIGHLIGHT_OPACITY]: 0 },
-            ]
-          : [
-              { offset: 0, [CITATION_HIGHLIGHT_OPACITY]: 0 },
-              {
-                offset: at(CITATION_PULSE_DURATION_MS * 0.5),
-                [CITATION_HIGHLIGHT_OPACITY]: CITATION_HIGHLIGHT_PEAK,
-              },
-              { offset: at(CITATION_PULSE_DURATION_MS), [CITATION_HIGHLIGHT_OPACITY]: 0 },
-              {
-                offset: at(CITATION_PULSE_DURATION_MS * 1.5),
-                [CITATION_HIGHLIGHT_OPACITY]: CITATION_HIGHLIGHT_PEAK,
-              },
-              { offset: holdEnd, [CITATION_HIGHLIGHT_OPACITY]: CITATION_HIGHLIGHT_PEAK },
-              { offset: 1, [CITATION_HIGHLIGHT_OPACITY]: 0 },
-            ],
-        { duration: CITATION_HIGHLIGHT_TOTAL_MS, easing: "ease-in-out" },
+        [
+          { [CITATION_HIGHLIGHT_OPACITY]: CITATION_HIGHLIGHT_PEAK },
+          { [CITATION_HIGHLIGHT_OPACITY]: CITATION_HIGHLIGHT_PEAK },
+        ],
+        { duration: CITATION_HIGHLIGHT_TOTAL_MS },
       );
       pulseAnimation.id = "t3-assistant-citation-pulse";
       pulseAnimation.currentTime = Math.max(0, performance.now() - pulse.startedAt);

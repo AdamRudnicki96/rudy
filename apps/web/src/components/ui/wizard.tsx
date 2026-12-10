@@ -3,7 +3,6 @@ import { CheckIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
-import { AnimatedHeight } from "../AnimatedHeight";
 import { DialogPopup, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "./dialog";
 import { ScrollArea } from "./scroll-area";
 
@@ -138,11 +137,9 @@ export function WizardSteps({
 
 export function WizardPanel({
   children,
-  holdHeight = false,
   className,
 }: {
   readonly children: ReactNode;
-  readonly holdHeight?: boolean;
   readonly className?: string;
 }) {
   return (
@@ -151,9 +148,7 @@ export function WizardPanel({
       className="flex min-h-0 min-w-0 flex-col bg-background/80 ring-1 ring-black/5 dark:bg-white/2 dark:ring-white/5"
     >
       <ScrollArea>
-        <div className={cn("px-6 py-5", className)}>
-          <AnimatedHeight holdHeight={holdHeight}>{children}</AnimatedHeight>
-        </div>
+        <div className={cn("px-6 py-5", className)}>{children}</div>
       </ScrollArea>
     </div>
   );

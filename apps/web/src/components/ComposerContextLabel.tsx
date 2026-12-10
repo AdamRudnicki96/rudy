@@ -21,7 +21,7 @@ export function ComposerContextLabel({
       )}
     >
       <span
-        data-composer-label-motion
+        data-composer-label-text
         className={cn(
           "block w-full min-w-0 truncate",
           THREAD_DETAILS_PANEL_LABEL_CLASS,
