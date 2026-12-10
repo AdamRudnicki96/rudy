@@ -21180,6 +21180,9 @@
   "a294d1740aa48375": "Press shortcut…",
   "9648647691fbd9e4": "Change shortcut",
   "5d79960ab601b701": "Choose shortcut",
+  "daede33af05fc152": ["Switch project, current project ", ["project"]],
+  "c565f40ce611d586": "Search threads, projects and commands",
+  "40baafc58b0adb87": "Search threads, projects, commands",
   "14863056b2bc1732": [
     [
       "count",

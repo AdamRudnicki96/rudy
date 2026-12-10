@@ -3643,7 +3643,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   return (
     <SidebarFolderDrop>
-      <SidebarChromeHeader isElectron={isElectron} />
+      <div className="md:hidden">
+        <SidebarChromeHeader isElectron={isElectron} />
+      </div>
       <div className="flex min-h-0 flex-1">
         <ProjectRail
           pinnedProjects={pinnedRailProjects}
@@ -3663,7 +3665,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           onReorder={reorderRailProject}
           onProjectContextMenu={showRailProjectMenu}
         />
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col md:me-(--island-gap) md:overflow-hidden md:rounded-(--island-radius) md:bg-sidebar md:island-ring">
           <SidebarContent
             ref={sidebarContentRef}
             className="min-h-full"

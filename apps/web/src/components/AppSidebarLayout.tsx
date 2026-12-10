@@ -39,6 +39,8 @@ import {
   usePanelAnimationSettings,
   usePanelNavigationSuppression,
 } from "../panelAnimations";
+import { AppStatusBar } from "./shell/AppStatusBar";
+import { AppTitleBar } from "./shell/AppTitleBar";
 import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import ThreadSidebar from "./Sidebar";
@@ -483,6 +485,7 @@ export function AppSidebarLayout({
           <>
             <Sidebar
               side="left"
+              variant="islands"
               collapsible="offcanvas"
               data-app-sidebar=""
               {...sidebarArea}
@@ -505,7 +508,9 @@ export function AppSidebarLayout({
             </Sidebar>
           </>
         ) : null}
+        {showSidebar ? <AppTitleBar /> : null}
         {children}
+        {showSidebar ? <AppStatusBar /> : null}
         <BackgroundThreadAnnouncer />
         <SidebarControl showSidebar={showSidebar} />
         {isElectron ? <HistorySwipeNavigation /> : null}

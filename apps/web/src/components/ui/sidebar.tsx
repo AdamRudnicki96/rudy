@@ -305,7 +305,7 @@ function Sidebar({
   ...props
 }: React.ComponentProps<"div"> & {
   side?: "left" | "right";
-  variant?: "sidebar" | "floating" | "inset";
+  variant?: "sidebar" | "floating" | "inset" | "islands";
   collapsible?: "offcanvas" | "icon" | "none";
   resizable?: boolean | SidebarResizableOptions;
 }) {
@@ -415,21 +415,29 @@ function Sidebar({
         />
         <div
           className={cn(
-            "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) md:flex",
+            "fixed z-10 hidden w-(--sidebar-width) md:flex",
+            variant === "islands"
+              ? "top-(--workspace-topbar-height) bottom-(--app-statusbar-height)"
+              : "inset-y-0 h-svh",
             "[[data-panel-animations=true]_&]:transition-[left,right,width] [[data-panel-animations=true]_&]:[transition-duration:var(--panel-animation-duration)] [[data-panel-animations=true]_&]:ease-out",
             side === "left"
               ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
               : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
             variant === "floating" || variant === "inset"
               ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
-              : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
+              : variant === "islands"
+                ? "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
+                : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
             className,
           )}
           data-slot="sidebar-container"
           {...props}
         >
           <div
-            className="flex h-full w-full flex-col bg-sidebar surface-grain group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm/5"
+            className={cn(
+              "flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm/5",
+              variant === "islands" ? "bg-transparent" : "bg-sidebar surface-grain",
+            )}
             data-sidebar="sidebar"
             data-slot="sidebar-inner"
           >
@@ -779,6 +787,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
       className={cn(
         "relative flex min-w-0 w-full flex-1 flex-col bg-background surface-grain",
         "md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-2 md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm/5",
+        "md:peer-data-[variant=islands]:mt-(--workspace-topbar-height) md:peer-data-[variant=islands]:mb-(--app-statusbar-height) md:peer-data-[variant=islands]:me-(--island-gap) md:peer-data-[variant=islands]:peer-data-[state=collapsed]:ms-(--island-gap) md:peer-data-[variant=islands]:h-[calc(100dvh-var(--workspace-topbar-height)-var(--app-statusbar-height))] md:peer-data-[variant=islands]:max-h-[calc(100dvh-var(--workspace-topbar-height)-var(--app-statusbar-height))] md:peer-data-[variant=islands]:overflow-hidden md:peer-data-[variant=islands]:rounded-(--island-radius) md:peer-data-[variant=islands]:bg-clip-padding md:peer-data-[variant=islands]:island-ring",
         className,
       )}
       data-slot="sidebar-inset"
