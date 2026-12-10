@@ -39,7 +39,6 @@ export function AppTitleBar(): ReactElement {
       )}
       <div className="absolute top-1/2 left-1/2 flex titlebar-search-width -translate-1/2">
         <Button
-          size="sm"
           variant="outline"
           className="w-full justify-start [-webkit-app-region:no-drag]"
           aria-label={gt`Search threads, projects and commands`}
@@ -47,7 +46,7 @@ export function AppTitleBar(): ReactElement {
         >
           <SearchIcon className="size-3.5" />
           <span className="truncate font-normal text-muted-foreground">
-            {gt`Search threads, projects, commands`}
+            {gt({ context: "search field placeholder" })`Search`}
           </span>
           {paletteShortcut && <Kbd className="ms-auto">{paletteShortcut}</Kbd>}
         </Button>
