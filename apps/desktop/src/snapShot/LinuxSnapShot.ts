@@ -54,7 +54,6 @@ const decodeProperties = Schema.decodeUnknownSync(PortalProperties);
 const decodeExtension = Schema.decodeUnknownSync(Schema.Struct({ Version: UIntVariant }));
 const decodeKde = Schema.decodeUnknownSync(Schema.Struct({ Version: UIntVariant }));
 const decodeString = Schema.decodeUnknownSync(Schema.String);
-const decodeBoolean = Schema.decodeUnknownSync(Schema.Boolean);
 const decodeResponse = Schema.decodeUnknownSync(
   Schema.Tuple([UInt, Schema.Record(Schema.String, Schema.Unknown)]),
 );
@@ -74,18 +73,11 @@ export type LinuxWindowSnapshot = {
 };
 
 export type LinuxCaptureFeedback = {
-  readonly animationStarted: boolean;
   readonly activate: (title: string) => Promise<void>;
-  readonly animateTo: (frame: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  }) => Promise<void>;
   readonly complete: () => Promise<void>;
   readonly close: () => void;
 };
-type FeedbackOptions = { readonly flash: boolean; readonly animate: boolean };
+type FeedbackOptions = { readonly flash: boolean };
 
 function unavailable(error: unknown): boolean {
   return (
@@ -311,38 +303,21 @@ class LinuxCaptureConnection {
       path: EXTENSION_PATH,
       interface: EXTENSION,
       member: withFeedback ? "CaptureWithFeedback" : "Capture",
-      ...(withFeedback ? { signature: "bb", body: [options.flash, options.animate] } : {}),
+      // The second flag asks the extension to fly the capture into Rudy; Rudy never animates.
+      ...(withFeedback ? { signature: "bb", body: [options.flash, false] } : {}),
     });
     const bytes: unknown = reply.body[0];
     if (!(bytes instanceof Uint8Array)) throw new Error("Invalid extension screenshot.");
     const window = decodeWindow(reply.body[1]);
     const png = resizeLinuxCapture(Buffer.from(bytes));
     if (!withFeedback) return { png, window };
-    const animationStarted = decodeBoolean(reply.body[2]);
-    // Keep the same authenticated sender alive through activation and the compositor flight.
+    // Keep the same authenticated sender alive through activation.
     this.feedbackTimer = setTimeout(() => this.close(), 15_000);
-    let flight: Promise<void> | undefined;
     const feedback: LinuxCaptureFeedback = {
-      animationStarted,
       activate: async (title) => {
         await this.feedbackCall("Activate", "s", [title]);
       },
-      animateTo: (frame) => {
-        flight ??= this.feedbackCall("Animate", "dddd", [
-          frame.x,
-          frame.y,
-          frame.width,
-          frame.height,
-        ]);
-        return flight;
-      },
-      complete: async () => {
-        try {
-          await flight;
-        } finally {
-          this.close();
-        }
-      },
+      complete: async () => this.close(),
       close: () => this.close(),
     };
     return { png, window, feedback };

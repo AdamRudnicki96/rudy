@@ -216,7 +216,7 @@ const decodeCapture = Schema.decodeUnknownSync(
 
 export async function captureKdeWindow(
   paths: KdeCapturePaths,
-  options?: { readonly flash: boolean; readonly animate: boolean },
+  options?: { readonly flash: boolean },
 ): Promise<LinuxWindowSnapshot> {
   const state = await new KdeCaptureSetup(paths).state();
   if (state.status !== "ready") throw new CaptureSetupRequiredError({ state: state.message });
@@ -231,18 +231,17 @@ export async function captureKdeWindow(
     );
     const feedback = new AbortController();
     const effects =
-      state.feedbackAvailable && result.window && options && (options.flash || options.animate)
+      state.feedbackAvailable && result.window && options?.flash
         ? await startNativeCaptureFeedback(executable, directory, {
             bounds: result.window.bounds,
             pid: process.pid,
-            ...options,
+            flash: true,
           }).catch(() => undefined)
         : undefined;
     if (effects) {
       retained = true;
       void effects.closed.then(cleanup).catch(() => undefined);
     }
-    let targetTitle = "";
     const close = () => {
       effects?.close();
       feedback.abort();
@@ -251,9 +250,7 @@ export async function captureKdeWindow(
       png,
       ...(result.window ? { window: result.window } : {}),
       feedback: {
-        animationStarted: effects?.animationStarted ?? false,
         activate: async (title) => {
-          targetTitle = title;
           const activation = await NodeFSP.mkdtemp(
             NodePath.join(NodeOS.tmpdir(), "t3-kde-activate-"),
           );
@@ -266,9 +263,6 @@ export async function captureKdeWindow(
           } finally {
             await NodeFSP.rm(activation, { recursive: true, force: true });
           }
-        },
-        animateTo: async (frame) => {
-          await effects?.animateTo(targetTitle, frame);
         },
         complete: async () => {
           await effects?.complete();

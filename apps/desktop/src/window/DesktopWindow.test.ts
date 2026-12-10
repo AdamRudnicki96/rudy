@@ -1078,17 +1078,13 @@ describe("DesktopWindow", () => {
         fakeWindow.windowListeners.get("ready-to-show")?.();
         yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3773"));
         operations.length = 0;
-        foreground = "Discord";
-        yield* desktopWindow.dispatchSnapShotEvent({ type: "started", id: captureOne });
-        assert.equal(foreground, "Rudy");
         foreground = "Explorer";
         yield* desktopWindow.dispatchSnapShotEvent({ type: "ready", id: captureOne });
         yield* desktopWindow.dispatchSnapShotEvent({ type: "failed", id: captureTwo });
 
         assert.equal(foreground, "Explorer");
-        assert.deepEqual(operations, ["send", "reveal", "send", "send"]);
+        assert.deepEqual(operations, ["send", "send"]);
         assert.deepEqual(fakeWindow.send.mock.calls, [
-          [SNAP_SHOT_EVENT_CHANNEL, { type: "started", id: captureOne }],
           [SNAP_SHOT_EVENT_CHANNEL, { type: "ready", id: captureOne }],
           [SNAP_SHOT_EVENT_CHANNEL, { type: "failed", id: captureTwo }],
         ]);

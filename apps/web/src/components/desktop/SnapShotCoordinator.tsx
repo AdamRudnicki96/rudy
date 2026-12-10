@@ -29,15 +29,6 @@ import { useStableCallback } from "../../hooks/useStableCallback";
 import { getClientSettings, useClientSettings } from "../../hooks/useSettings";
 import { readThreadShell } from "../../state/entities";
 import { resolveThreadActionProjectRef } from "../../lib/chatThreadActions";
-import {
-  beginSnapShotAnimation,
-  dismissAllSnapShotAnimations,
-  dismissSnapShotAnimation,
-  finishSnapShotAnimation,
-  getPendingSnapShotAnimations,
-  updateSnapShotAnimationSource,
-  waitForSnapShotAnimationDestination,
-} from "../../lib/snapShotAnimation";
 import { resizeSnapShotSource } from "../../lib/snapShotSource";
 import { playSnapShotSound } from "../../lib/snapShotSound";
 import { dispatchSnapShotComposerFocus, getDesktopSnapShotBridge } from "../../lib/desktopSnapShot";
@@ -89,40 +80,6 @@ export function resolveSnapShotAttachmentTarget(
   return pinned && pinned === open?.draftId ? pinned : target;
 }
 
-const NEXT_PAINT_FALLBACK_MS = 100;
-
-async function beginSnapShotAnimationWhenReady(
-  id: string,
-  target: Promise<CaptureTarget | null>,
-  pendingStarts: Set<string>,
-): Promise<void> {
-  pendingStarts.add(id);
-  try {
-    const resolvedTarget = await target;
-    if (pendingStarts.delete(id) && resolvedTarget) {
-      beginSnapShotAnimation(id, resolvedTarget);
-    }
-  } finally {
-    pendingStarts.delete(id);
-  }
-}
-
-function dismissFailedSnapShot(
-  id: string | undefined,
-  soundedIds: Set<string>,
-  pendingStarts: Set<string>,
-): void {
-  if (id) {
-    pendingStarts.delete(id);
-    soundedIds.delete(id);
-    void dismissSnapShotAnimation(id);
-  } else {
-    pendingStarts.clear();
-    soundedIds.clear();
-    dismissAllSnapShotAnimations();
-  }
-}
-
 function resolveSnapShotTargetOnce(
   resolutionRef: { current: Promise<CaptureTarget | null> | null },
   resolveTarget: () => Promise<CaptureTarget | null>,
@@ -150,32 +107,18 @@ export function resolveSnapShotDeliveryTarget(
   return target;
 }
 
-async function afterNextPaint(): Promise<void> {
-  await new Promise<void>((resolve) => {
-    const fallback = window.setTimeout(resolve, NEXT_PAINT_FALLBACK_MS);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        window.clearTimeout(fallback);
-        resolve();
-      });
-    });
-  });
-}
-
 export async function deliverSnapShot(
   bridge: DesktopBridge,
   item: DesktopPendingSnapShot,
   resolveTarget: () => CaptureTarget,
 ): Promise<void> {
   const store = useComposerDraftStore.getState();
-  updateSnapShotAnimationSource(item.id, item.source);
   const capture = await bridge.readSnapShot(item.id);
   const { compressImageToByteLimit, dataUrlToFile, readFileAsDataUrl } =
     await import("../../lib/imageCompression");
   const original = dataUrlToFile(capture.dataUrl, capture.name, capture.mimeType);
   const compressed = await compressImageToByteLimit(original, PROVIDER_SEND_TURN_MAX_IMAGE_BYTES);
   if (!compressed.ok) {
-    finishSnapShotAnimation(item.id);
     throw new Error(
       compressed.reason === "unreadable"
         ? m(msg`'${{ name: original.name }}' could not be read as an image.`)
@@ -222,13 +165,6 @@ export async function deliverSnapShot(
     throw new Error(m(msg("The captured window could not be saved to the draft.")));
   }
 
-  // Paint the attachment before removing the capture overlay to avoid missing frames at landing.
-  if (getPendingSnapShotAnimations().some((animation) => animation.id === capture.id)) {
-    await afterNextPaint();
-    await waitForSnapShotAnimationDestination(capture.id).catch(() => undefined);
-    finishSnapShotAnimation(capture.id);
-    await afterNextPaint();
-  }
   await bridge.acknowledgeSnapShot(capture.id);
   dispatchSnapShotComposerFocus();
 }
@@ -265,7 +201,6 @@ export function SnapShotCoordinator() {
   const captureSound = useClientSettings((settings) =>
     settings.snapShotPlaySound ? settings.snapShotSound : null,
   );
-  const animateCaptures = useClientSettings((settings) => settings.snapShotAnimations);
   const enabled = useClientSettings((settings) => settings.snapShotEnabled);
   const captureTargetsRef = useRef(new Map<string, Promise<CaptureTarget | null>>());
   const questionPinsRef = useRef(new Map<string, DraftId | null>());
@@ -274,7 +209,6 @@ export function SnapShotCoordinator() {
   const rerunRequestedRef = useRef(false);
   const soundedCaptureIdsRef = useRef(new Set<string>());
   const reportedCaptureFailuresRef = useRef(new Map<string, Set<CaptureFailure>>());
-  const pendingAnimationStartsRef = useRef(new Set<string>());
 
   // Captures go to the last thread or draft on screen, even from routes that show neither.
   const currentTarget = routeThreadRef ?? routeDraftId;
@@ -374,7 +308,6 @@ export function SnapShotCoordinator() {
             : null;
           if (!target) {
             if (!defaultProjectFallbackReady) continue;
-            await dismissSnapShotAnimation(item.id);
             reportOnce(
               item.id,
               "missing-project",
@@ -398,7 +331,6 @@ export function SnapShotCoordinator() {
             soundedCaptureIdsRef.current.delete(item.id);
             reportedCaptureFailuresRef.current.delete(item.id);
           } catch (error) {
-            await dismissSnapShotAnimation(item.id);
             reportOnce(
               item.id,
               "delivery",
@@ -415,7 +347,6 @@ export function SnapShotCoordinator() {
       } while (rerunRequestedRef.current && getClientSettings().snapShotEnabled);
     })()
       .catch((error: unknown) => {
-        dismissAllSnapShotAnimations();
         if (!getClientSettings().snapShotEnabled) return;
         toastManager.add(
           stackedThreadToast({
@@ -452,25 +383,6 @@ export function SnapShotCoordinator() {
           }
           return;
         }
-        case "started": {
-          playCaptureSound(event.id);
-          const target = resolveSnapShotDeliveryTarget(
-            captureTargetsRef.current,
-            event.id,
-            resolveCaptureTarget,
-          ).then(
-            (target) =>
-              target && resolveSnapShotAttachmentTarget(questionPinsRef.current, event.id, target),
-          );
-          if (animateCaptures && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            void beginSnapShotAnimationWhenReady(
-              event.id,
-              target,
-              pendingAnimationStartsRef.current,
-            );
-          }
-          return;
-        }
         case "ready":
           void drain();
           return;
@@ -478,12 +390,10 @@ export function SnapShotCoordinator() {
           if (event.id) {
             captureTargetsRef.current.delete(event.id);
             questionPinsRef.current.delete(event.id);
+            soundedCaptureIdsRef.current.delete(event.id);
+          } else {
+            soundedCaptureIdsRef.current.clear();
           }
-          dismissFailedSnapShot(
-            event.id,
-            soundedCaptureIdsRef.current,
-            pendingAnimationStartsRef.current,
-          );
           void bridge.getSnapShotState().then((state) => {
             if (!getClientSettings().snapShotEnabled) return;
             toastManager.add(
@@ -514,22 +424,15 @@ export function SnapShotCoordinator() {
     return bridge.onSnapShotEvent((event) => handleSnapShotEvent(bridge, event));
   }, [enabled, defaultProjectFallbackReady, hasDefaultProject, lastRouteTarget]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- attaches window blur, focus and visibilitychange listeners to dismiss or drain SnapShot animations
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- attaches window focus and visibilitychange listeners to drain pending SnapShots
   useEffect(() => {
-    const dismissOnBlur = () => {
-      pendingAnimationStartsRef.current.clear();
-      dismissAllSnapShotAnimations();
-    };
     const drainOnFocus = () => void drainPending();
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") dismissOnBlur();
-      else void drainPending();
+      if (document.visibilityState === "visible") void drainPending();
     };
-    window.addEventListener("blur", dismissOnBlur);
     window.addEventListener("focus", drainOnFocus);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
-      window.removeEventListener("blur", dismissOnBlur);
       window.removeEventListener("focus", drainOnFocus);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };

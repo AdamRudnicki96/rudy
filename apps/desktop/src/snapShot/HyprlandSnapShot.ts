@@ -165,7 +165,7 @@ const decodeCapture = Schema.decodeUnknownSync(
 
 export async function captureHyprlandWindow(
   paths: HyprlandCapturePaths,
-  options?: { readonly flash: boolean; readonly animate: boolean },
+  options?: { readonly flash: boolean },
 ): Promise<LinuxWindowSnapshot> {
   const setup = new HyprlandCaptureSetup(paths);
   let state = await setup.state();
@@ -186,11 +186,11 @@ export async function captureHyprlandWindow(
       NodeURL.pathToFileURL(NodePath.join(directory, "capture.png")).href,
     );
     const effects =
-      state.feedbackAvailable && result.window && options && (options.flash || options.animate)
+      state.feedbackAvailable && result.window && options?.flash
         ? await startNativeCaptureFeedback(executable, directory, {
             bounds: result.window.bounds,
             pid: process.pid,
-            ...options,
+            flash: true,
           }).catch(() => undefined)
         : undefined;
     if (effects) {
@@ -198,18 +198,12 @@ export async function captureHyprlandWindow(
       void effects.closed.then(cleanup).catch(() => undefined);
     }
     const activation = new AbortController();
-    let targetTitle = "";
     return {
       png,
       ...(result.window ? { window: result.window } : {}),
       feedback: {
-        animationStarted: effects?.animationStarted ?? false,
         activate: async (title) => {
-          targetTitle = title;
           await run(executable, ["activate", String(process.pid), title], activation.signal);
-        },
-        animateTo: async (frame) => {
-          await effects?.animateTo(targetTitle, frame);
         },
         complete: async () => {
           await effects?.complete();

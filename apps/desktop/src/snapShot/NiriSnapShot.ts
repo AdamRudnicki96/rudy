@@ -246,9 +246,7 @@ export async function captureNiriWindow(path: string): Promise<LinuxWindowSnapsh
           }
         : {}),
       feedback: {
-        animationStarted: false,
         activate: (title) => activateNiriWindow(path, title, feedback.signal),
-        animateTo: async () => undefined,
         complete: async () => feedback.abort(),
         close: () => feedback.abort(),
       },

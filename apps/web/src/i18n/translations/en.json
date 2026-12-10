@@ -19531,8 +19531,6 @@
   "b016de90ff290505": "Play Click",
   "ba7d1fb6196c7ebd": "Show a gentle cue on the captured window.",
   "0a998064c6134148": "Flash captured window",
-  "b5b1d34a29df2ce4": "Animate captured windows into your draft.",
-  "b361a93a225156c2": "Animate snapshots",
   "a766c46982759c44": "Change shortcut",
   "b5f3ce16ca9e62f8": "Shortcut permissions",
   "b8366d1d16d38d54": [
@@ -21047,7 +21045,6 @@
   "93365ba81f028fa8": "Capture shortcut",
   "712489f7d888b1d7": "Capture sound",
   "6cd876a197a18762": "Capture flash",
-  "5984818f07f6decd": "Capture animations",
   "7d8c4fc69eb08bd8": "agents cli codex claude cursor grok fx kiro opencode antigravity google sign in sign out install subscription instances authentication api key models configuration binary path config directory codex_home shadow home endpoint arguments environment variables display name accent color custom favorite hidden auto compact native sessions import resume",
   "c7d523a8080278d1": "Usage providers",
   "5adabd515ad931c3": "usage sources CLIProxyAPI CLI proxy hub quota subscription limits management key add remove",

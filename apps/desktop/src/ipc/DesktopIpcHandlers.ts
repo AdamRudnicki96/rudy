@@ -69,7 +69,6 @@ import {
 import {
   acknowledgeSnapShot,
   checkSnapShotShortcut,
-  dismissSnapShotAnimation,
   getSnapShotState,
   setupSnapShot,
   previewSnapShotConfig,
@@ -77,7 +76,6 @@ import {
   listPendingSnapShots,
   readSnapShot,
   requestSnapShotPermissions,
-  setSnapShotAnimationDestination,
   setSnapShotShortcutSuppressed,
 } from "./methods/snapShot.ts";
 import * as PreviewIpc from "./methods/preview.ts";
@@ -128,8 +126,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(setSnapShotShortcutSuppressed);
   yield* ipc.handle(listPendingSnapShots);
   yield* ipc.handle(readSnapShot);
-  yield* ipc.handle(setSnapShotAnimationDestination);
-  yield* ipc.handle(dismissSnapShotAnimation);
   yield* ipc.handle(acknowledgeSnapShot);
   yield* ipc.handle(setConnectionCatalog);
 
