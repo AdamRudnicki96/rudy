@@ -216,11 +216,7 @@ export function CollapsedComposerStopAction({
     return children;
   }
   return (
-    <span
-      data-chat-composer-transition-actions="true"
-      data-chat-composer-collapsed-controls="true"
-      className="flex shrink-0"
-    >
+    <span data-chat-composer-collapsed-controls="true" className="flex shrink-0">
       <StopGenerationButton
         stopPhase={stopPhase}
         canOperateThread={canOperateThread}

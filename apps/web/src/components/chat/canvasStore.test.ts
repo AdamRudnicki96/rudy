@@ -25,9 +25,9 @@ const measurements = (width: number, height = 900): ChatCanvasMeasurements => ({
 
 describe("chat canvas model", () => {
   it("shows the details card inline only where the canvas fits it beside the chat", () => {
-    const resolve = (width: number, narrowestWidth = width) =>
+    const resolve = (width: number) =>
       resolveChatCanvasModel({
-        measurements: { ...measurements(width), narrowestWidth },
+        measurements: measurements(width),
         detailsCardMeasurement: null,
         threadRef,
         preview: null,
@@ -35,7 +35,6 @@ describe("chat canvas model", () => {
       }).detailsCardMode;
     expect(resolve(1400)).toBe("inline");
     expect(resolve(900)).toBe("popover");
-    expect(resolve(1400, 900)).toBe("popover");
   });
 
   it("keeps state identity when a measurement repeats", () => {
@@ -48,8 +47,8 @@ describe("chat canvas model", () => {
     store.getState().measureDetailsCard({ threadRef, width: 280, fullContentHeight: 300 });
     expect(measured.measurements).toBe(before.measurements);
     expect(store.getState()).toBe(measured);
-    store.getState().setMeasurements({ ...measurements(1400), narrowestWidth: 900 }, false);
-    expect(store.getState().measurements.narrowestWidth).toBe(900);
+    store.getState().setMeasurements(measurements(1200), false);
+    expect(store.getState().measurements.width).toBe(1200);
     expect(store.getState()).not.toBe(measured);
   });
 });

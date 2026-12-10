@@ -19,7 +19,6 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { useResizeDrag } from "~/hooks/useResizeDrag";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
-import { useClientSettings } from "~/hooks/useSettings";
 import {
   getLocalStorageItem,
   setLocalStorageItem,
@@ -311,12 +310,6 @@ function Sidebar({
 }) {
   const { isMobile, state, openMobile, setOpenMobile, setMobileSheetMounted } = useSidebar();
   const gt = useGT();
-  // Not usePanelAnimationSettings: its navigation suppression would snap the sheet shut mid-exit when an item navigates.
-  const panelAnimationDurationMs = useClientSettings(
-    (settings) => settings.panelAnimationDurationMs,
-  );
-  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const panelAnimationsActive = panelAnimationDurationMs > 0 && !prefersReducedMotion;
   const offcanvasCollapsed = !isMobile && collapsible === "offcanvas" && state === "collapsed";
 
   const resolvedResizable = resolveSidebarResizable({ collapsible, isMobile, resizable });
@@ -352,7 +345,6 @@ function Sidebar({
           {/* Children stay mounted while closed so their window shortcuts, like thread jumps, keep working. */}
           <SheetPopup
             keepMounted
-            {...(panelAnimationsActive ? {} : { transitionDurationMs: 0 })}
             className={cn(
               "w-(--sidebar-width) max-w-none bg-sidebar surface-grain p-0 text-sidebar-foreground",
               className,
@@ -530,7 +522,6 @@ function SidebarRestoreHandle({ options }: { options: SidebarResolvedResizableOp
         container.style.left = restorePending ? "0px" : `${-width}px`;
         for (const element of [container, gap]) {
           element.style.width = `${restorePending || element === container ? width : 0}px`;
-          element.style.transitionDuration = "0ms";
         }
         return width;
       },
@@ -546,7 +537,6 @@ function SidebarRestoreHandle({ options }: { options: SidebarResolvedResizableOp
         container.style.removeProperty("left");
         for (const element of [container, gap]) {
           element.style.removeProperty("width");
-          element.style.removeProperty("transition-duration");
         }
       },
     };
@@ -636,12 +626,9 @@ function SidebarRail({
           `${collapsePending && element !== sidebarContainer ? 0 : value}px`,
         );
       });
-      // Match the offcanvas left offset so releasing a drag cannot restart the slide.
+      // Match the offcanvas left offset so releasing a drag keeps the sidebar where it was dragged.
       if (canCollapse) sidebarContainer.style.left = collapsePending ? `${-value}px` : "0px";
     };
-    widthTargets.forEach((element) => {
-      element.style.setProperty("transition-duration", "0ms");
-    });
     setTargetWidth(width);
 
     return {
@@ -683,7 +670,6 @@ function SidebarRail({
         }
         widthTargets.forEach((element) => {
           element.style.removeProperty("width");
-          element.style.removeProperty("transition-duration");
         });
       },
     };

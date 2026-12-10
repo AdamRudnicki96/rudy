@@ -101,7 +101,6 @@ import { resolveShortcutCommand, shortcutLabelForCommand } from "~/keybindings";
 import { isRightPanelShortcutBlockedByContextMenu } from "~/shortcuts/rightPanelShortcuts";
 import { isTerminalFocused } from "~/lib/terminalFocus";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
-import { usePanelAnimationSettings, usePanelPresence } from "~/panelAnimations";
 import {
   ISSUES_PANEL_REF,
   selectActiveRightPanelSurface,
@@ -409,16 +408,7 @@ export function IssuesPage() {
     selectedSurface?.kind === "issue" || selectedSurface?.kind === "pull-request"
       ? selectedSurface
       : null;
-  const { active: panelAnimationsActive, durationMs } = usePanelAnimationSettings();
-  const presenceValue = { activeSurface: panelSurface, surfaces: rightPanelState.surfaces };
-  const presence = usePanelPresence(
-    rightPanelState.isOpen && panelSurface !== null,
-    presenceValue,
-    panelAnimationsActive,
-    rightPanelRef?.threadId ?? null,
-    durationMs,
-  );
-  const renderedSurface = presence.value?.activeSurface ?? null;
+  const renderedSurface = rightPanelState.isOpen ? panelSurface : null;
   const panelEnvironmentId =
     (renderedSurface?.environmentId as EnvironmentId | undefined) ??
     capableEnvironments[0]?.environmentId ??
@@ -840,10 +830,7 @@ export function IssuesPage() {
           </div>
         </div>
 
-        {presence.present &&
-        renderedSurface &&
-        panelEnvironmentId !== null &&
-        rightPanelRef !== null ? (
+        {renderedSurface && panelEnvironmentId !== null && rightPanelRef !== null ? (
           <RightPanelTabs
             ref={rightPanelTabsRef}
             mode="inline"
@@ -852,7 +839,7 @@ export function IssuesPage() {
             getShortcutContext={getShortcutContext}
             widthStorageKey="t3code:issue-panel-width"
             defaultWidth={typeof window === "undefined" ? 640 : Math.floor(window.innerWidth / 2)}
-            surfaces={presence.value?.surfaces ?? []}
+            surfaces={rightPanelState.surfaces}
             environmentId={panelEnvironmentId}
             activeSurfaceId={renderedSurface.id}
             pendingSurfaceIds={EMPTY_SET}

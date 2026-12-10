@@ -56,7 +56,6 @@ import type {
   EnvironmentShellState,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
-import { waitForDraftHeroTransition } from "./components/chat/draftHeroTransition";
 import { getLocalStorageItem } from "./hooks/useLocalStorage";
 import { readThreadPreviewState } from "./previewStateStore";
 import {
@@ -5052,7 +5051,8 @@ export function subscribeDraftThreadPromotion(input: {
       for (const [draftId, ref] of owned) {
         if (finalizing.has(draftId)) continue;
         finalizing.add(draftId);
-        void waitForDraftHeroTransition().then(() => {
+        // Finalize outside this callback: it rewrites the store being observed.
+        queueMicrotask(() => {
           finalizing.delete(draftId);
           if (disposed) return;
           const current = composerDraftStore.getState().draftThreadsByThreadKey[draftId];
