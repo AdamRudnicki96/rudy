@@ -1178,7 +1178,7 @@
     --accent-foreground: var(--foreground);
     --message-surface: #2a2c31;
     --message-action-hover: #5b78f6;
-    --error: #fb414a;
+    --error: #e5343c;
     --error-foreground: #ff6467;
     --tool-error-icon: #fca5a5;
     --error-surface: color-mix(in srgb, var(--error) 16%, transparent);
