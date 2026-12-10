@@ -229,7 +229,14 @@ export function buildThreadActionMenuItems(
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   const items: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
     ...(state.canFind
-      ? [{ id: "find" as const, label: resolve(msg("Find in thread")), icon: "text-search" }]
+      ? [
+          {
+            id: "find" as const,
+            label: resolve(msg("Find in thread")),
+            icon: "text-search",
+            shortcutCommand: "chat.find" as const,
+          },
+        ]
       : []),
     ...(state.branch
       ? [
@@ -243,8 +250,18 @@ export function buildThreadActionMenuItems(
     ...(state.supports.pinning
       ? [
           state.isPinned
-            ? { id: "unpin" as const, label: resolve(msg("Unpin thread")), icon: "pin-off" }
-            : { id: "pin" as const, label: resolve(msg("Pin thread")), icon: "pin" },
+            ? {
+                id: "unpin" as const,
+                label: resolve(msg("Unpin thread")),
+                icon: "pin-off",
+                shortcutCommand: "thread.pin" as const,
+              }
+            : {
+                id: "pin" as const,
+                label: resolve(msg("Pin thread")),
+                icon: "pin",
+                shortcutCommand: "thread.pin" as const,
+              },
         ]
       : []),
     ...(state.supports.settlement
@@ -254,8 +271,14 @@ export function buildThreadActionMenuItems(
                 id: "unsettle" as const,
                 label: resolve(msg("Un-settle thread")),
                 icon: "circle-check",
+                shortcutCommand: "thread.settle" as const,
               }
-            : { id: "settle" as const, label: resolve(msg("Settle thread")), icon: "circle-check" },
+            : {
+                id: "settle" as const,
+                label: resolve(msg("Settle thread")),
+                icon: "circle-check",
+                shortcutCommand: "thread.settle" as const,
+              },
         ]
       : []),
     ...(state.supports.snooze
@@ -300,6 +323,7 @@ export function buildThreadActionMenuItems(
               ? resolve(msg("Regenerating…"))
               : resolve(msg("Regenerate title")),
             icon: "refresh-cw",
+            shortcutCommand: "thread.regenerateTitle" as const,
             disabled: state.isRegeneratingTitle,
           },
         ]
@@ -397,6 +421,7 @@ export function buildThreadActionMenuItems(
           id: "copy-thread",
           label: resolve(msg({ context: "copy the thread contents" })`Thread`),
           icon: "message-square",
+          shortcutCommand: "thread.copyReference",
         },
         { id: "copy-thread-id", label: resolve(msg("Thread ID")), icon: "hash" },
       ],

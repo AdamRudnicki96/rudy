@@ -24,11 +24,11 @@ const SNAP_SHOT_EVENT_TYPES = new Set([
 ]);
 function isEditMenuItem(value: unknown): value is ContextMenuItem {
   if (typeof value !== "object" || value === null) return false;
-  const { id, label, detail, disabled, separatorBefore } = value as Record<string, unknown>;
+  const { id, label, shortcut, disabled, separatorBefore } = value as Record<string, unknown>;
   return (
     typeof id === "string" &&
     typeof label === "string" &&
-    (detail === undefined || typeof detail === "string") &&
+    (shortcut === undefined || typeof shortcut === "string") &&
     (disabled === undefined || typeof disabled === "boolean") &&
     (separatorBefore === undefined || typeof separatorBefore === "boolean")
   );

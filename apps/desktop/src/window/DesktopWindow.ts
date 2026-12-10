@@ -125,7 +125,7 @@ type DesktopWindowRuntimeServices =
 interface EditMenuEntry {
   readonly id: string;
   readonly label: string;
-  readonly detail?: string;
+  readonly shortcut?: string;
   readonly disabled?: boolean;
   readonly separatorBefore: boolean;
   readonly run?: () => void;
@@ -140,7 +140,7 @@ interface PendingEditMenu {
 const toContextMenuItem = (entry: EditMenuEntry): ContextMenuItem => ({
   id: entry.id,
   label: entry.label,
-  ...(entry.detail === undefined ? {} : { detail: entry.detail }),
+  ...(entry.shortcut === undefined ? {} : { shortcut: entry.shortcut }),
   ...(entry.disabled === true ? { disabled: true } : {}),
   ...(entry.separatorBefore ? { separatorBefore: true } : {}),
 });
@@ -768,28 +768,28 @@ export const make = Effect.gen(function* () {
           add({
             id: "cut",
             label: m(msg({ context: "Edit menu item" })`Cut`),
-            detail: editShortcut("X"),
+            shortcut: editShortcut("X"),
             disabled: !params.editFlags.canCut,
             run: ifAlive(() => contents.cut()),
           });
           add({
             id: "copy",
             label: m(msg({ context: "Edit menu item" })`Copy`),
-            detail: editShortcut("C"),
+            shortcut: editShortcut("C"),
             disabled: !params.editFlags.canCopy,
             run: ifAlive(() => contents.copy()),
           });
           add({
             id: "paste",
             label: m(msg({ context: "Edit menu item" })`Paste`),
-            detail: editShortcut("V"),
+            shortcut: editShortcut("V"),
             disabled: !params.editFlags.canPaste,
             run: ifAlive(() => contents.paste()),
           });
           add({
             id: "select-all",
             label: m(msg({ context: "Edit menu item" })`Select All`),
-            detail: editShortcut("A"),
+            shortcut: editShortcut("A"),
             disabled: !params.editFlags.canSelectAll,
             run: ifAlive(() => contents.selectAll()),
           });

@@ -1470,7 +1470,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     items.push(
       selectedIds.includes(surface.id)
         ? { id: "close-selected", label: gt`Close selected tabs` }
-        : { id: "close", label: gt`Close` },
+        : { id: "close", label: gt`Close`, shortcutCommand: "rightPanel.close" },
       {
         id: "close-others",
         label: gt`Close others`,

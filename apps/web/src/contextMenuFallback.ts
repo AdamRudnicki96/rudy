@@ -1,4 +1,4 @@
-import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts";
+import type { ContextMenuItem, ContextMenuSource, KeybindingCommand } from "@t3tools/contracts";
 import { msg } from "gt-react";
 
 import { m } from "./i18n/messages";
@@ -207,8 +207,8 @@ function createIconElement(name: string, tone: "neutral" | "destructive"): SVGSV
   svg.setAttribute(
     "class",
     tone === "destructive"
-      ? "size-4.5 shrink-0 sm:size-4"
-      : "size-4.5 shrink-0 text-muted-foreground sm:size-4",
+      ? "size-4 shrink-0 sm:size-3.5"
+      : "size-4 shrink-0 text-muted-foreground sm:size-3.5",
   );
   for (const node of paths) {
     const child = document.createElementNS(SVG_NS, node.tag);
@@ -267,6 +267,21 @@ interface SubmenuSafePolygon {
 }
 
 let activeContextMenuDismiss: ((restoreFocus?: boolean) => void) | null = null;
+let shortcutLabeler: ((command: KeybindingCommand) => string | null) | null = null;
+
+/** Keybinding state lives in app atoms this module must not import; appInit supplies the lookup. */
+export function setContextMenuShortcutLabeler(
+  labeler: (command: KeybindingCommand) => string | null,
+): void {
+  shortcutLabeler = labeler;
+}
+
+function shortcutLabelOf(item: ContextMenuItem): string | null {
+  if (item.shortcut) {
+    return item.shortcut;
+  }
+  return item.shortcutCommand ? (shortcutLabeler?.(item.shortcutCommand) ?? null) : null;
+}
 
 export function isContextMenuOpen(): boolean {
   return activeContextMenuDismiss !== null;
@@ -556,8 +571,9 @@ export function showContextMenuFallback<T extends string>(
             button.appendChild(check);
           } else {
             const spacer = document.createElement("span");
-            spacer.className = "size-4.5 shrink-0 sm:size-4";
-            spacer.style.cssText = "display:inline-block;width:1rem;height:1rem;flex-shrink:0;";
+            spacer.className = "size-4 shrink-0 sm:size-3.5";
+            spacer.style.cssText =
+              "display:inline-block;width:0.875rem;height:0.875rem;flex-shrink:0;";
             spacer.setAttribute("aria-hidden", "true");
             button.appendChild(spacer);
           }
@@ -565,7 +581,7 @@ export function showContextMenuFallback<T extends string>(
           const image = document.createElement("img");
           image.src = item.iconImage;
           image.alt = "";
-          image.className = "size-4.5 shrink-0 sm:size-4";
+          image.className = "size-4 shrink-0 sm:size-3.5";
           button.appendChild(image);
         } else if (typeof item.icon === "string") {
           const icon = createIconElement(item.icon, isLeafDestructive ? "destructive" : "neutral");
@@ -590,6 +606,17 @@ export function showContextMenuFallback<T extends string>(
           button.appendChild(detail);
         }
 
+        const shortcut = hasChildren ? null : shortcutLabelOf(item);
+        if (shortcut) {
+          const hint = document.createElement("span");
+          hint.className = item.detail
+            ? "shrink-0 ps-3 text-muted-foreground text-xs tabular-nums"
+            : "ms-auto shrink-0 ps-6 text-muted-foreground text-xs tabular-nums";
+          hint.style.cssText = `${item.detail ? "" : "margin-inline-start:auto;"}flex-shrink:0;padding-inline-start:${item.detail ? "0.75rem" : "1.5rem"};color:var(--contrast-muted-foreground);font-size:0.75rem;font-variant-numeric:tabular-nums;`;
+          hint.textContent = shortcut;
+          button.appendChild(hint);
+        }
+
         if (hasChildren) {
           button.setAttribute("aria-haspopup", "menu");
           button.setAttribute("aria-expanded", "false");
@@ -597,7 +624,7 @@ export function showContextMenuFallback<T extends string>(
           if (chevron) {
             chevron.setAttribute(
               "class",
-              "-me-0.5 ms-auto size-4.5 shrink-0 text-muted-foreground opacity-80 sm:size-4",
+              "-me-0.5 ms-auto size-4 shrink-0 text-muted-foreground opacity-80 sm:size-3.5",
             );
             chevron.setAttribute("aria-hidden", "true");
             chevron.dataset.contextMenuChevron = "true";

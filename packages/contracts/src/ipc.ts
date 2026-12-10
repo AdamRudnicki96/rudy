@@ -1,5 +1,6 @@
 import * as Schema from "effect/Schema";
 import type { DatabaseMigrationProgress } from "./server.ts";
+import type { KeybindingCommand } from "./keybindings.ts";
 import type { PreviewCaptureFailureEncoded } from "./previewCapture.ts";
 
 import { SnapShotSource } from "./chatAttachment.ts";
@@ -32,6 +33,10 @@ export interface ContextMenuItem<T extends string = string> {
   icon?: string;
   /** PNG data URL; takes precedence over `icon`. */
   iconImage?: string;
+  /** A ready-made shortcut label, for actions that are not keybinding commands. */
+  shortcut?: string;
+  /** Shows this command's current shortcut, following the user's keybindings. */
+  shortcutCommand?: KeybindingCommand;
   separatorBefore?: boolean;
   checked?: boolean;
   children?: readonly ContextMenuItem<T>[];
