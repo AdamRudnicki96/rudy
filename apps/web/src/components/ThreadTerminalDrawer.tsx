@@ -42,11 +42,11 @@ import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
 import * as Schema from "effect/Schema";
 import { AsyncResult } from "effect/reactivity";
 import {
+  type FocusEvent as ReactFocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
-  type ReactNode,
   useEffect,
   useContext,
   useEffectEvent,
@@ -54,7 +54,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { Button } from "~/components/ui/button";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import {
@@ -1384,67 +1383,43 @@ interface ThreadTerminalDrawerProps {
   terminalLaunchLocationsById?: ReadonlyMap<string, TerminalLaunchLocation>;
 }
 
-interface TerminalActionButtonProps {
-  label: string;
-  className: string;
-  onClick: () => void;
-  children: ReactNode;
-  disabled?: boolean;
-}
-
-function TerminalActionButton({
-  label,
-  className,
-  onClick,
-  children,
-  disabled,
-}: TerminalActionButtonProps) {
-  return (
-    <Popover>
-      <PopoverTrigger
-        openOnHover
-        render={
-          <button
-            type="button"
-            className={cn(className, disabled && "opacity-64 cursor-not-allowed")}
-            onClick={disabled ? undefined : onClick}
-            aria-label={label}
-            aria-disabled={disabled}
-          />
-        }
-      >
-        {children}
-      </PopoverTrigger>
-      <PopoverPopup
-        tooltipStyle
-        side="bottom"
-        sideOffset={6}
-        align="center"
-        className="pointer-events-none select-none"
-      >
-        {label}
-      </PopoverPopup>
-    </Popover>
-  );
-}
-
 type TerminalTabContextMenuAction = "rename" | "split" | "split-vertical" | "close";
 
-// Mounted only while renaming, so each rename starts from the current label.
-function TerminalTabRenameInput({
+// Mounted only while renaming, so each rename starts from the current label. The text stays
+// uncontrolled so React never rewrites it under the caret.
+function TerminalTabRenameEditor({
   label,
   onCommit,
   onCancel,
+  className,
 }: {
   label: string;
   onCommit: (label: string) => void;
   onCancel: () => void;
+  className?: string;
 }) {
   const gt = useGT();
-  const [value, setValue] = useState(label);
-  // Enter and Escape blur the input as it unmounts; that blur must not commit again.
+  const mountedRef = useRef(false);
+  // Enter and Escape blur the editor as it unmounts; that blur must not commit again.
   const settledRef = useRef(false);
-  const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>): void => {
+  const attachEditor = (node: HTMLSpanElement | null): void => {
+    if (!node || mountedRef.current) {
+      return;
+    }
+    mountedRef.current = true;
+    node.textContent = label;
+    node.focus();
+    const selection = window.getSelection();
+    if (selection) {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+  };
+  const readValue = (element: HTMLElement): string =>
+    (element.textContent ?? "").slice(0, TERMINAL_LABEL_MAX_LENGTH);
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLSpanElement>): void => {
     event.stopPropagation();
     if (event.nativeEvent.isComposing || event.keyCode === 229) {
       return;
@@ -1452,32 +1427,35 @@ function TerminalTabRenameInput({
     if (event.key === "Enter") {
       event.preventDefault();
       settledRef.current = true;
-      onCommit(value);
+      onCommit(readValue(event.currentTarget));
     } else if (event.key === "Escape") {
       event.preventDefault();
       settledRef.current = true;
       onCancel();
     }
   };
-  const handleBlur = (): void => {
+  const handleBlur = (event: ReactFocusEvent<HTMLSpanElement>): void => {
     if (!settledRef.current) {
-      onCommit(value);
+      onCommit(readValue(event.currentTarget));
     }
   };
   return (
-    <input
-      autoFocus
-      value={value}
-      dir="auto"
-      maxLength={TERMINAL_LABEL_MAX_LENGTH}
+    <span
+      ref={attachEditor}
+      role="textbox"
       aria-label={gt`Terminal name`}
-      onChange={(event) => setValue(event.target.value)}
-      onFocus={(event) => event.currentTarget.select()}
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      spellCheck={false}
+      dir="auto"
       onKeyDown={handleKeyDown}
       onBlur={handleBlur}
       onPointerDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
-      className="mx-1 h-5 w-32 min-w-0 rounded-sm bg-background px-1 text-xs text-foreground outline-none ring-1 ring-inset ring-ring/60"
+      className={cn(
+        "block min-w-[1ch] cursor-text overflow-hidden whitespace-nowrap rounded-xs text-foreground outline-none ring-1 ring-ring/60",
+        className,
+      )}
     />
   );
 }
@@ -1666,14 +1644,21 @@ function TerminalPaneView({
 
   const paneActions = (
     <>
-      <TerminalActionButton
-        disabled={!canOperateTerminal}
-        className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-        onClick={handleNewTerminal}
+      <SharedTooltipTrigger
         label={newTerminalActionLabel}
+        side="bottom"
+        render={
+          <button
+            type="button"
+            disabled={!canOperateTerminal}
+            aria-label={gt`New Terminal`}
+            className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-64"
+            onClick={handleNewTerminal}
+          />
+        }
       >
         <Plus className="size-4" />
-      </TerminalActionButton>
+      </SharedTooltipTrigger>
       <Menu>
         <MenuTrigger
           render={
@@ -1753,14 +1738,16 @@ function TerminalPaneView({
       )}
       aria-label={paneLabel}
       onPointerDownCapture={handlePointerDown}
+      onFocusCapture={handlePointerDown}
     >
       {hasSingleTab ? (
         <div className="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 rounded-md bg-(--terminal-background)">
           {renamingTerminalId === paneActiveTerminalId && (
-            <TerminalTabRenameInput
+            <TerminalTabRenameEditor
               label={paneLabel}
               onCommit={commitPaneRename}
               onCancel={cancelRename}
+              className="mx-1 max-w-40 text-xs"
             />
           )}
           {paneActions}
@@ -1831,11 +1818,13 @@ function TerminalPaneView({
                 >
                   <TerminalSquare className="size-3.5 shrink-0" />
                   {renamingTerminalId === terminalId ? (
-                    <TerminalTabRenameInput
-                      label={terminalLabel}
-                      onCommit={handleCommitRename}
-                      onCancel={cancelRename}
-                    />
+                    <span className="flex min-w-0 flex-1 items-center self-stretch px-1">
+                      <TerminalTabRenameEditor
+                        label={terminalLabel}
+                        onCommit={handleCommitRename}
+                        onCancel={cancelRename}
+                      />
+                    </span>
                   ) : (
                     <button
                       type="button"
@@ -1852,7 +1841,7 @@ function TerminalPaneView({
                       <span className="block truncate">{terminalLabel}</span>
                     </button>
                   )}
-                  {canOperateTerminal && renamingTerminalId !== terminalId && (
+                  {canOperateTerminal && (
                     <SharedTooltipTrigger
                       label={closeTerminalLabel}
                       render={
