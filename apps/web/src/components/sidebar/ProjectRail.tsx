@@ -41,7 +41,7 @@ import { ThreadPreviewList } from "./ThreadPreviewList";
 
 const RAIL_DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];
 const RAIL_TILE_CLASS_NAME =
-  "relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sidebar-foreground/80 outline-none transition-shadow hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
+  "relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sidebar-foreground/80 outline-none transition-shadow hover:bg-black/5 hover:text-sidebar-foreground active:bg-black/12 dark:hover:bg-black/30 dark:active:bg-black/45 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 const RAIL_TILE_SELECTED_CLASS_NAME =
   "bg-sidebar-row-selected text-sidebar-foreground island-ring md:bg-sidebar before:absolute before:inset-y-2 before:-left-2.5 before:w-[3px] before:rounded-r-full before:bg-primary";
 
@@ -234,7 +234,7 @@ interface RailProjectProps {
 }
 
 function SortableRailProject(props: Omit<RailProjectProps, "sortable">): ReactElement {
-  const sortable = useSortable({ id: props.project.projectKey });
+  const sortable = useSortable({ id: props.project.projectKey, transition: null });
 
   return <RailProject {...props} sortable={sortable} />;
 }
