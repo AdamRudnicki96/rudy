@@ -18,6 +18,7 @@ function SortableSidebarMarker(props: {
   "data-testid"?: string;
 }) {
   const { node, setNodeRef, transform, transition } = useSortable({
+    transition: null,
     id: sidebarMarkerId(props.marker),
     disabled: SIDEBAR_SORTABLE_DRAG_DISABLED,
     animateLayoutChanges: animateSidebarLayoutChanges,

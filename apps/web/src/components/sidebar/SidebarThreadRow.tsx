@@ -588,6 +588,7 @@ export function SortableThreadRow(
     AuthOrchestrationOperateScope,
   );
   const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    transition: null,
     id: sortableId,
     disabled:
       sortableDisabled || !canOperateThread
@@ -603,7 +604,7 @@ export function SortableThreadRow(
     // A drag gives every row a zero offset when it finds its first target. Null keeps the rows
     // that stay in place from rendering again.
     transform: contextDrag || (transform?.y === 0 && transform.scaleY === 1) ? null : transform,
-    transition: contextDrag && isDragging ? "transform 150ms ease-out" : transition,
+    transition,
     isDragging: isDragging && !contextDrag,
   };
   // The sidebar arranges rows from quiet shells, which hold still while a

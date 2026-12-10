@@ -109,7 +109,7 @@ function MicrophoneRow(props: {
   const gt = useGT();
   const { name } = props;
   const { listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
-    useSortable({ id: props.id });
+    useSortable({ id: props.id, transition: null });
   return (
     <li
       ref={setNodeRef}

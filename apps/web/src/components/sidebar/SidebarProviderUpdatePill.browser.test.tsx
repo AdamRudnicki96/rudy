@@ -42,8 +42,6 @@ function setup(providers: ServerProvider[]) {
 
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
-// Fake timers move past the exit before any real transitionend can fire, like a skipped or
-// cancelled transition in the app.
 describe("SidebarProviderUpdatePill exit", () => {
   it("replaces a finished update's spinner with success, then dismisses it", async () => {
     setup([provider("running")]);
@@ -53,12 +51,10 @@ describe("SidebarProviderUpdatePill exit", () => {
 
     setup([provider("succeeded")]);
     await screen.rerender(<SidebarProviderUpdatePill />);
-    await advance(180);
     expect(screen.container.textContent).toContain("Claude updated: v2.1.303");
     expect(screen.container.querySelector('[role="status"]')).toBeNull();
 
     await advance(3_000);
-    await advance(180);
     expect(screen.container.textContent).toBe("");
   });
 });

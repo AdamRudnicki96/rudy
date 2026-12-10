@@ -1062,6 +1062,7 @@ function RightPanelTab(
     onFinishRename,
   } = props;
   const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    transition: null,
     id: surface.id,
     disabled: props.dragDisabled,
   });

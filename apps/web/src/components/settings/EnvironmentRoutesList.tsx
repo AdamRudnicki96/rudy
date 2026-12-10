@@ -212,7 +212,7 @@ function SortableRouteRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id });
+  } = useSortable({ id, transition: null });
 
   return (
     <li

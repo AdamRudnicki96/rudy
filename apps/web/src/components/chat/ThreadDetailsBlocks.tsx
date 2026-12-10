@@ -238,6 +238,7 @@ const BlockGrip = memo(function BlockGrip(props: {
     index,
     activeIndex,
   } = useSortable({
+    transition: null,
     id: props.block.id,
     disabled: { draggable: props.disabled, droppable: props.disabled },
   });
