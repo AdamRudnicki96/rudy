@@ -14,6 +14,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
+import { isDragging, useDragging } from "~/lib/dragCursor";
 import { cn } from "~/lib/utils";
 import {
   trackSafePolygon,
@@ -336,6 +337,12 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
     };
   });
 
+  const dragging = useDragging();
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a drag must close the shared tooltip at once, not after its hover grace outlives the drag
+  useEffect(() => {
+    if (dragging && current.current) api.dismiss(current.current.anchor);
+  }, [api, dragging]);
+
   const activeAnchor = state?.open ? state.anchor : null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- links the active trigger DOM element to the shared tooltip popup via aria-describedby
   useEffect(() => {
@@ -422,8 +429,9 @@ export function useSharedTooltip(
   if (!api) return null;
   return {
     // Touch never opens it, as Base UI's mouseOnly trigger; taps also send compatibility mouse events.
+    // A drag sweeps triggers, and the tooltip would otherwise pop open under the dragged item.
     onPointerEnter: (event) => {
-      if (event.pointerType === "touch" || !enabled) return;
+      if (event.pointerType === "touch" || !enabled || isDragging()) return;
       const trigger = event.currentTarget;
       anchorRef.current = trigger;
       // Scrolling the timeline closes it, as it does a TooltipTrigger's.

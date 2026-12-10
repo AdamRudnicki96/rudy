@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from "react";
 
+import { useDragging } from "~/lib/dragCursor";
 import { cn } from "~/lib/utils";
 import { useNativeTitlebarHeight } from "~/lib/windowControlsOverlay";
 
@@ -79,15 +80,19 @@ function Tooltip<Payload>(props: TooltipPrimitive.Root.Props<Payload>) {
   const tracker = useTooltipScrollTracker();
   const localActionsRef = useRef<TooltipPrimitive.Root.Actions | null>(null);
   const actionsRef = props.actionsRef ?? localActionsRef;
+  // A pointer drag sweeps the pointer over triggers; opening their tooltips mid-drag is noise.
+  const dragging = useDragging();
+  const disabled = props.disabled === true || dragging;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- releases this tooltip from the scroll tracker on unmount
   useEffect(() => () => tracker?.release(actionsRef), [actionsRef, tracker]);
 
-  if (!tracker) return <TooltipPrimitive.Root {...props} />;
+  if (!tracker) return <TooltipPrimitive.Root {...props} disabled={disabled} />;
   return (
     <TooltipHoverContext value={actionsRef}>
       <TooltipPrimitive.Root
         {...props}
         actionsRef={actionsRef}
+        disabled={disabled}
         onOpenChange={(open, details) => {
           props.onOpenChange?.(open, details);
           if (!open && !details.isCanceled) tracker.release(actionsRef);
