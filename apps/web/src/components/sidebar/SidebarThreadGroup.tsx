@@ -264,7 +264,7 @@ export function SidebarThreadGroup(props: {
         aria-expanded={!collapsed}
         onClick={props.onToggle}
         className={cn(
-          "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-sm font-medium outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "flex h-full min-w-0 flex-1 cursor-default items-center gap-2 rounded-md px-1.5 text-left text-sm font-medium outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           active ? "text-thread-group" : "text-sidebar-foreground",
         )}
       >

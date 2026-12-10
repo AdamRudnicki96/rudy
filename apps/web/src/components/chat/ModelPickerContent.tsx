@@ -1152,7 +1152,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                       index={index}
                       value={modelKey}
                       aria-expanded={legacySection.isExpanded}
-                      className="group w-full cursor-pointer"
+                      className="group w-full cursor-default"
                     >
                       <span className="text-sm leading-snug text-muted-foreground group-hover:text-foreground group-data-highlighted:text-foreground">
                         {legacySection.isExpanded
@@ -1172,7 +1172,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                       value={modelKey}
                       disabled={unavailable}
                       aria-expanded={unavailable ? undefined : subProviderSection.isExpanded}
-                      className="group w-full cursor-pointer"
+                      className="group w-full cursor-default"
                     >
                       <div className="min-w-0 flex-1 text-left">
                         <div className="flex min-w-0 items-center gap-2">

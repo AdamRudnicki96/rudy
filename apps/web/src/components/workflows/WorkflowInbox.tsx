@@ -1506,7 +1506,7 @@ function InboxRowItem({
       aria-setsize={count}
       data-inbox-row={row.key}
       className={cn(
-        "group flex h-8 cursor-pointer items-center gap-2 border-l-2 pr-3 pl-2.5 text-sm",
+        "group flex h-8 cursor-default items-center gap-2 border-l-2 pr-3 pl-2.5 text-sm",
         current
           ? "border-l-primary bg-accent group-focus-visible/list:ring-1 group-focus-visible/list:ring-ring group-focus-visible/list:ring-inset"
           : "border-l-transparent hover:bg-accent/50",
@@ -1760,7 +1760,7 @@ function InboxPreview({
                     aria-pressed={isArmed}
                     onClick={() => onSubmit(choice)}
                     className={cn(
-                      "flex cursor-pointer flex-col items-start gap-0.5 rounded-lg border px-2.5 py-2 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none disabled:cursor-default disabled:opacity-60",
+                      "flex cursor-default flex-col items-start gap-0.5 rounded-lg border px-2.5 py-2 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none disabled:opacity-60",
                       isArmed
                         ? "border-primary bg-primary/8 ring-1 ring-primary"
                         : "hover:border-foreground/25 hover:bg-accent/50",

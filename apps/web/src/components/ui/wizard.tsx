@@ -91,8 +91,7 @@ export function WizardSteps({
               : {})}
             className={cn(
               "flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring max-sm:justify-center max-sm:px-2",
-              onStepChange &&
-                "cursor-pointer hover:bg-card disabled:cursor-default disabled:hover:bg-transparent",
+              onStepChange && "cursor-default hover:bg-card disabled:hover:bg-transparent",
               index === currentStep &&
                 "bg-card text-foreground shadow-xs ring-1 ring-inset ring-black/5 hover:bg-card dark:shadow-none dark:ring-white/5",
             )}

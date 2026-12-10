@@ -3474,7 +3474,7 @@ function OpenCommandPaletteDialog(props: {
               startAddon: (
                 <button
                   type="button"
-                  className="flex cursor-pointer items-center"
+                  className="flex cursor-default items-center"
                   aria-label={gt`Back`}
                   onClick={popView}
                 >

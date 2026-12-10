@@ -314,7 +314,7 @@ export function PullRequestMarkdownTextarea({
                   role="option"
                   aria-selected={index === activeIndex}
                   className={cn(
-                    "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm",
+                    "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm",
                     index === activeIndex && "bg-accent text-accent-foreground",
                   )}
                   onMouseMove={() => {

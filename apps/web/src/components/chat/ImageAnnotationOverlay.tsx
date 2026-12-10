@@ -547,7 +547,7 @@ export function ImageAnnotationOverlay({
             ? "cursor-crosshair"
             : tool === "text"
               ? "cursor-text"
-              : "cursor-pointer",
+              : "cursor-default",
         )}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

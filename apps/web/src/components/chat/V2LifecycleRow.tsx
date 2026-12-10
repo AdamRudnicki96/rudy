@@ -570,7 +570,7 @@ function SubagentTimelineLink(props: {
               {...trigger(open, { panel })}
               className={cn(
                 className,
-                "cursor-pointer hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
+                "cursor-default hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
               )}
             >
               {content}

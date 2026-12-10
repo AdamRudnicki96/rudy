@@ -1652,7 +1652,7 @@ function TerminalPaneView({
             type="button"
             disabled={!canOperateTerminal}
             aria-label={gt`New Terminal`}
-            className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-64"
+            className="inline-flex size-7 shrink-0 cursor-default items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-64"
             onClick={handleNewTerminal}
           />
         }
@@ -1664,7 +1664,7 @@ function TerminalPaneView({
           render={
             <button
               type="button"
-              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
+              className="inline-flex size-7 shrink-0 cursor-default items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
               aria-label={gt`Terminal pane actions`}
             />
           }
@@ -1833,7 +1833,7 @@ function TerminalPaneView({
                       aria-controls={`terminal-panel-${terminalId}`}
                       id={`terminal-tab-${terminalId}`}
                       tabIndex={isActive ? 0 : -1}
-                      className="min-w-0 flex-1 cursor-pointer self-stretch px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
+                      className="min-w-0 flex-1 cursor-default self-stretch px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
                       onClick={handleSelect}
                       onDoubleClick={handleStartRename}
                       onKeyDown={handleKeyDown}
@@ -1850,7 +1850,7 @@ function TerminalPaneView({
                           aria-label={closeTerminalLabel}
                           tabIndex={isActive ? 0 : -1}
                           className={cn(
-                            "mr-1 inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60",
+                            "mr-1 inline-flex size-4 shrink-0 cursor-default items-center justify-center rounded-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60",
                             isActive
                               ? "opacity-70 hover:opacity-100"
                               : "opacity-0 group-hover/tab:opacity-70 group-focus-within/tab:opacity-70",

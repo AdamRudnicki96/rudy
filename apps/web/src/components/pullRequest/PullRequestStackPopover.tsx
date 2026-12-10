@@ -73,7 +73,7 @@ export function PullRequestStackPopover({
               <span
                 role="button"
                 tabIndex={0}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-normal text-muted-foreground"
+                className="inline-flex shrink-0 cursor-default items-center gap-1 text-xs font-normal text-muted-foreground"
               />
             }
             aria-label={gt`Stack ${{ number: membership.number }}, layer ${{ position: membership.position }} of ${{ size: membership.size }}`}

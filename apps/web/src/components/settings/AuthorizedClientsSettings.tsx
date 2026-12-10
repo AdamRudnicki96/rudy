@@ -783,7 +783,7 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
                   ({ scope, title, description }) => (
                     <label
                       key={scope}
-                      className="flex cursor-pointer items-start gap-3 px-3 py-2.5 hover:bg-muted/40"
+                      className="flex cursor-default items-start gap-3 px-3 py-2.5 hover:bg-muted/40"
                     >
                       <Checkbox
                         className="mt-0.5"

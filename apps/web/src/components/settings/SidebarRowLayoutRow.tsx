@@ -906,7 +906,7 @@ function RowHeightChoice(props: { layout: SidebarRowLayout }) {
           <label
             key={choice}
             className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-lg border p-2.5 text-sm",
+              "flex cursor-default items-center gap-3 rounded-lg border p-2.5 text-sm",
               (choice === "same") === fixed ? "border-ring/60 bg-accent/40" : "border-border",
             )}
           >

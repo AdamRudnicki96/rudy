@@ -156,7 +156,7 @@ function DeviceHostEditorForm({
           open={host.port !== undefined || host.identityFile !== undefined || undefined}
           className="text-sm"
         >
-          <summary className="cursor-pointer text-muted-foreground">
+          <summary className="cursor-default text-muted-foreground">
             <T>SSH options</T>
           </summary>
           <div className="mt-3 grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
@@ -283,7 +283,7 @@ function DeviceHostEditorForm({
                     ) : null}
                     {result.status === "failed" ? (
                       <details className="mt-1.5 text-muted-foreground">
-                        <summary className="cursor-pointer">
+                        <summary className="cursor-default">
                           <T>Show error</T>
                         </summary>
                         <p className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words">

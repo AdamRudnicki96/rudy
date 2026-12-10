@@ -2008,7 +2008,7 @@ function ImportCandidateRow({
   return (
     <label
       className={cn(
-        "flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted/40 has-disabled:cursor-default",
+        "flex cursor-default items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted/40",
         nested && "pl-8",
       )}
     >

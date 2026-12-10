@@ -493,7 +493,7 @@ function SidebarUpdateControl() {
           aria-disabled={isInteractionDisabled || undefined}
           className={cn(
             "inline-flex size-8 items-center justify-center rounded-full outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset",
-            isInteractionDisabled ? "cursor-not-allowed" : "cursor-pointer",
+            isInteractionDisabled ? "cursor-not-allowed" : "cursor-default",
             showUpdateIconState
               ? cn(
                   "bg-sidebar-control-surface text-sidebar-foreground",

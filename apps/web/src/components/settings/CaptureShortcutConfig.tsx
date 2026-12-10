@@ -250,7 +250,7 @@ export function CaptureShortcutConfig({
         </p>
       ) : null}
       <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer">
+        <summary className="cursor-default">
           <T>Advanced</T>
         </summary>
         <div className="mt-3 space-y-3">

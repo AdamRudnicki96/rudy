@@ -299,7 +299,7 @@ function ConfiguredConnectOnboardingDialog() {
         </WizardPanel>
         <WizardFooter
           leading={
-            <label className="flex cursor-pointer items-center gap-2 self-start text-xs text-muted-foreground sm:self-center">
+            <label className="flex cursor-default items-center gap-2 self-start text-xs text-muted-foreground sm:self-center">
               <Checkbox
                 checked={dontShowAgain}
                 onCheckedChange={(checked) => setDontShowAgain(checked === true)}
