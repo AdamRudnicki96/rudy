@@ -14,6 +14,7 @@ import {
   renderRetainedPopup,
   useDialogActionInitialFocus,
 } from "~/components/ui/dialog";
+import { startDialogDrag } from "~/components/ui/dialog-drag";
 
 // Base UI's alert dialog root never closes on a backdrop press. Its parts are the dialog parts,
 // so a dialog root keeps them working and lets a press outside dismiss it like every other modal.
@@ -55,6 +56,7 @@ function AlertDialogPopup({
   className,
   bottomStickOnMobile = true,
   portalContainer,
+  onPointerDown,
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   bottomStickOnMobile?: boolean;
@@ -75,6 +77,10 @@ function AlertDialogPopup({
         role="alertdialog"
         initialFocus={initialFocus}
         render={renderRetainedPopup}
+        onPointerDown={(event) => {
+          onPointerDown?.(event);
+          startDialogDrag(event);
+        }}
         {...props}
       />
     ),
@@ -100,7 +106,10 @@ function AlertDialogHeader({
   if (icon === undefined) {
     return (
       <div
-        className={cn("flex min-h-0 flex-col gap-1.5 px-5 pt-4 pb-3 text-left", className)}
+        className={cn(
+          "flex min-h-0 cursor-default select-none flex-col gap-1.5 px-5 pt-4 pb-3 text-left",
+          className,
+        )}
         data-slot="alert-dialog-header"
         {...props}
       >
@@ -110,7 +119,10 @@ function AlertDialogHeader({
   }
   return (
     <div
-      className={cn("flex min-h-0 items-start gap-3 px-5 pt-5 pb-3 text-left", className)}
+      className={cn(
+        "flex min-h-0 cursor-default select-none items-start gap-3 px-5 pt-5 pb-3 text-left",
+        className,
+      )}
       data-slot="alert-dialog-header"
       {...props}
     >

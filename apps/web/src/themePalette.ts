@@ -822,7 +822,7 @@ const STANDARD_STATUS_COLORS = {
     warningForeground: "#bb4d00",
   },
   dark: {
-    error: "#e5343c",
+    error: "#cf2f38",
     errorForeground: "#ff6467",
     warning: "#fe9a00",
     warningForeground: "#ffb900",

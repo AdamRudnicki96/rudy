@@ -21,6 +21,7 @@ import {
   DIALOG_MOBILE_SHEET_CLASS,
   DIALOG_POPUP_CLASS,
 } from "~/components/ui/dialog-styles";
+import { startDialogDrag } from "~/components/ui/dialog-drag";
 import { ScrollArea } from "~/components/ui/scroll-area";
 
 const ControlledOpenContext = createContext<boolean | undefined>(undefined);
@@ -115,6 +116,7 @@ function DialogPopup({
   bottomStickOnMobile = true,
   variant = "default",
   mediaControlsPlacement = "outside",
+  onPointerDown,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
@@ -139,6 +141,12 @@ function DialogPopup({
         data-slot="dialog-popup"
         initialFocus={initialFocus}
         render={renderRetainedPopup}
+        onPointerDown={(event) => {
+          onPointerDown?.(event);
+          if (variant === "default") {
+            startDialogDrag(event);
+          }
+        }}
         {...props}
       >
         {children}
@@ -192,7 +200,7 @@ function DialogAction(props: DialogActionProps) {
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("flex flex-col gap-1.5 px-5 pt-4 pb-3", className)}
+      className={cn("flex cursor-default select-none flex-col gap-1.5 px-5 pt-4 pb-3", className)}
       data-slot="dialog-header"
       {...props}
     />
@@ -233,7 +241,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
 function DialogDescription({ className, ...props }: DialogPrimitive.Description.Props) {
   return (
     <DialogPrimitive.Description
-      className={cn("text-muted-foreground text-[13px]", className)}
+      className={cn("text-muted-foreground text-[13px] select-text", className)}
       data-slot="dialog-description"
       {...props}
     />
