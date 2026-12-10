@@ -37,7 +37,7 @@ export function AppTitleBar(): ReactElement {
           <HistoryNavigationButton direction="forward" onBackdrop={false} />
         </div>
       )}
-      <div className="relative mx-auto flex min-w-0 max-w-sm flex-1 justify-center px-3">
+      <div className="absolute top-1/2 left-1/2 flex titlebar-search-width -translate-1/2">
         <Button
           size="sm"
           variant="outline"

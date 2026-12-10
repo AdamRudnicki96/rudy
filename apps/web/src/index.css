@@ -418,6 +418,17 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
+/* Window-centred, and narrow enough to clear the wider of the two title bar edges. */
+@utility titlebar-search-width {
+  width: min(
+    24rem,
+    calc(
+      100% - 2 *
+        max(var(--workspace-titlebar-content-left, 3rem) + 4.5rem, var(--app-titlebar-end-inset))
+    )
+  );
+}
+
 @utility surface-glass {
   background: color-mix(in srgb, var(--background) var(--glass-opacity), transparent);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
