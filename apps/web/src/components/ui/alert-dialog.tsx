@@ -1,4 +1,5 @@
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useRender } from "@base-ui/react/use-render";
 
 import { cn } from "~/lib/utils";
@@ -14,10 +15,12 @@ import {
   useDialogActionInitialFocus,
 } from "~/components/ui/dialog";
 
+// Base UI's alert dialog root never closes on a backdrop press. Its parts are the dialog parts,
+// so a dialog root keeps them working and lets a press outside dismiss it like every other modal.
 function AlertDialog<Payload>(props: AlertDialogPrimitive.Root.Props<Payload>) {
   return (
     <ControlledOpenContext value={props.open}>
-      <AlertDialogPrimitive.Root {...props} />
+      <DialogPrimitive.Root {...props} />
     </ControlledOpenContext>
   );
 }
@@ -69,6 +72,7 @@ function AlertDialogPopup({
           className,
         )}
         data-slot="alert-dialog-popup"
+        role="alertdialog"
         initialFocus={initialFocus}
         render={renderRetainedPopup}
         {...props}

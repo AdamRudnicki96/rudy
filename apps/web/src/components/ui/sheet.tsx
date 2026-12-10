@@ -18,7 +18,7 @@ const SheetPortal = SheetPrimitive.Portal;
 function SheetBackdrop({ className, ...props }: SheetPrimitive.Backdrop.Props) {
   return (
     <SheetPrimitive.Backdrop
-      className={cn("fixed inset-0 z-(--z-sheet) bg-background/60 backdrop-blur-xs", className)}
+      className={cn("fixed inset-0 z-(--z-sheet)", className)}
       data-slot="sheet-backdrop"
       {...props}
     />
