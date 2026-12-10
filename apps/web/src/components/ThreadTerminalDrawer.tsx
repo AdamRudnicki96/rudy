@@ -43,6 +43,7 @@ import * as Schema from "effect/Schema";
 import { AsyncResult } from "effect/reactivity";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
   type ReactNode,
@@ -1427,6 +1428,8 @@ function TerminalActionButton({
   );
 }
 
+type TerminalTabContextMenuAction = "rename" | "split" | "split-vertical" | "close";
+
 // Mounted only while renaming, so each rename starts from the current label.
 function TerminalTabRenameInput({
   label,
@@ -1502,6 +1505,8 @@ interface TerminalPaneViewProps {
   splitTerminalVerticalActionLabel: string;
   newTerminalActionLabel: string;
   closeShortcutLabel: string | undefined;
+  splitShortcutLabel: string | undefined;
+  splitVerticalShortcutLabel: string | undefined;
   otherTerminalGroups: ThreadTerminalGroup[];
 }
 
@@ -1528,6 +1533,8 @@ function TerminalPaneView({
   splitTerminalVerticalActionLabel,
   newTerminalActionLabel,
   closeShortcutLabel,
+  splitShortcutLabel,
+  splitVerticalShortcutLabel,
   otherTerminalGroups,
 }: TerminalPaneViewProps): ReactElement {
   const gt = useGT();
@@ -1578,210 +1585,311 @@ function TerminalPaneView({
   const cancelRename = (): void => {
     setRenamingTerminalId(null);
   };
+  const commitRename = (terminalId: string, label: string): void => {
+    setRenamingTerminalId(null);
+    onRenameTerminal(terminalId, label);
+  };
+  const commitPaneRename = (label: string): void => {
+    commitRename(paneActiveTerminalId, label);
+  };
+  const openTabContextMenu = async (
+    event: ReactMouseEvent<HTMLElement>,
+    terminalId: string,
+  ): Promise<void> => {
+    const api = readLocalApi();
+    if (!api) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const terminalLabel = terminalLabelById.get(terminalId) ?? gt`Terminal`;
+    const cannotSplit = !canOperateTerminal || hasReachedSplitLimit;
+    let clicked: TerminalTabContextMenuAction | null;
+    try {
+      clicked = await api.contextMenu.show<TerminalTabContextMenuAction>(
+        [
+          { id: "rename", label: gt`Rename ${{ terminal: terminalLabel }}`, icon: "pencil" },
+          {
+            id: "split",
+            label: gt`Split Terminal Horizontally`,
+            icon: "square-split-horizontal",
+            ...(splitShortcutLabel ? { shortcut: splitShortcutLabel } : {}),
+            disabled: cannotSplit,
+            separatorBefore: true,
+          },
+          {
+            id: "split-vertical",
+            label: gt`Split Terminal Vertically`,
+            icon: "square-split-vertical",
+            ...(splitVerticalShortcutLabel ? { shortcut: splitVerticalShortcutLabel } : {}),
+            disabled: cannotSplit,
+          },
+          {
+            id: "close",
+            label: gt`Close ${{ terminal: terminalLabel }}`,
+            icon: "square-terminal",
+            destructive: true,
+            disabled: !canOperateTerminal,
+            separatorBefore: true,
+          },
+        ],
+        { x: event.clientX, y: event.clientY },
+        contextMenuSourceOf(event),
+      );
+    } catch (error) {
+      toastManager.add({
+        type: "error",
+        title: gt`Unable to open the terminal tab menu`,
+        description: thrownErrorMessage(error),
+      });
+      return;
+    }
+    switch (clicked) {
+      case "rename":
+        setRenamingTerminalId(terminalId);
+        return;
+      case "split":
+        onActiveTerminalChange(terminalId);
+        onSplitTerminal(terminalId);
+        return;
+      case "split-vertical":
+        onActiveTerminalChange(terminalId);
+        onSplitTerminalVertical(terminalId);
+        return;
+      case "close":
+        onCloseTerminal(terminalId);
+        return;
+      case null:
+        return;
+    }
+  };
+
+  const paneActions = (
+    <>
+      <TerminalActionButton
+        disabled={!canOperateTerminal}
+        className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+        onClick={handleNewTerminal}
+        label={newTerminalActionLabel}
+      >
+        <Plus className="size-4" />
+      </TerminalActionButton>
+      <Menu>
+        <MenuTrigger
+          render={
+            <button
+              type="button"
+              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
+              aria-label={gt`Terminal pane actions`}
+            />
+          }
+        >
+          <ChevronDown className="size-3.5" />
+        </MenuTrigger>
+        <MenuPopup align="end" width="content" finalFocus={resolveMenuFinalFocus}>
+          <MenuItem onClick={handleRenameFromMenu}>
+            <PencilLine />
+            <MenuItemLabel>{gt`Rename ${{ terminal: paneLabel }}`}</MenuItemLabel>
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem
+            onClick={handleSplitTerminal}
+            disabled={!canOperateTerminal || hasReachedSplitLimit}
+          >
+            <SquareSplitHorizontal />
+            <MenuItemLabel>{splitTerminalActionLabel}</MenuItemLabel>
+          </MenuItem>
+          <MenuItem
+            onClick={handleSplitTerminalVertical}
+            disabled={!canOperateTerminal || hasReachedSplitLimit}
+          >
+            <SquareSplitVertical />
+            <MenuItemLabel>{splitTerminalVerticalActionLabel}</MenuItemLabel>
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem
+            onClick={handleCloseTerminal}
+            disabled={!canOperateTerminal}
+            variant="destructive"
+          >
+            <TerminalSquare />
+            <MenuItemLabel>{gt`Close ${{ terminal: paneLabel }}`}</MenuItemLabel>
+          </MenuItem>
+          {otherTerminalGroups.length > 0 && (
+            <>
+              <MenuSeparator />
+              <MenuGroup>
+                <MenuGroupLabel>
+                  <T>Other terminal groups</T>
+                </MenuGroupLabel>
+                {otherTerminalGroups.map((group) =>
+                  group.terminalIds.map((terminalId) => {
+                    const handleSelectOtherTerminal = (): void => {
+                      onActiveTerminalChange(terminalId);
+                    };
+                    return (
+                      <MenuItem key={terminalId} onClick={handleSelectOtherTerminal}>
+                        <TerminalSquare />
+                        <MenuItemLabel>
+                          {terminalLabelById.get(terminalId) ?? gt`Terminal`}
+                        </MenuItemLabel>
+                      </MenuItem>
+                    );
+                  }),
+                )}
+              </MenuGroup>
+            </>
+          )}
+        </MenuPopup>
+      </Menu>
+    </>
+  );
 
   return (
     <section
       className={cn(
-        "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border bg-(--terminal-background)",
+        "relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border bg-(--terminal-background)",
         isPaneActive ? "border-border" : "border-border/60",
       )}
       aria-label={paneLabel}
       onPointerDownCapture={handlePointerDown}
     >
-      <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border/70 bg-muted/20 px-1.5">
-        <div
-          className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          role="tablist"
-          aria-label={gt`Terminal tabs`}
-        >
-          {pane.terminalIds.map((terminalId) => {
-            const isActive = terminalId === paneActiveTerminalId;
-            const terminalLabel = terminalLabelById.get(terminalId) ?? gt`Terminal`;
-            const closeTerminalLabel = closeShortcutLabel
-              ? gt`Close ${{ terminal: terminalLabel }} (${{ shortcut: closeShortcutLabel }})`
-              : gt`Close ${{ terminal: terminalLabel }}`;
-            const handleSelect = (): void => {
-              onActiveTerminalChange(terminalId);
-            };
-            const handleClose = (): void => {
-              onCloseTerminal(terminalId);
-            };
-            const handleStartRename = (): void => {
-              setRenamingTerminalId(terminalId);
-            };
-            const handleCommitRename = (label: string): void => {
-              setRenamingTerminalId(null);
-              onRenameTerminal(terminalId, label);
-            };
-            const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>): void => {
-              if (event.key === "F2") {
+      {hasSingleTab ? (
+        <div className="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 rounded-md bg-(--terminal-background)">
+          {renamingTerminalId === paneActiveTerminalId && (
+            <TerminalTabRenameInput
+              label={paneLabel}
+              onCommit={commitPaneRename}
+              onCancel={cancelRename}
+            />
+          )}
+          {paneActions}
+        </div>
+      ) : (
+        <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border/70 bg-muted/20 px-1.5">
+          <div
+            className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            role="tablist"
+            aria-label={gt`Terminal tabs`}
+          >
+            {pane.terminalIds.map((terminalId) => {
+              const isActive = terminalId === paneActiveTerminalId;
+              const terminalLabel = terminalLabelById.get(terminalId) ?? gt`Terminal`;
+              const closeTerminalLabel = closeShortcutLabel
+                ? gt`Close ${{ terminal: terminalLabel }} (${{ shortcut: closeShortcutLabel }})`
+                : gt`Close ${{ terminal: terminalLabel }}`;
+              const handleSelect = (): void => {
+                onActiveTerminalChange(terminalId);
+              };
+              const handleClose = (): void => {
+                onCloseTerminal(terminalId);
+              };
+              const handleStartRename = (): void => {
+                setRenamingTerminalId(terminalId);
+              };
+              const handleCommitRename = (label: string): void => {
+                commitRename(terminalId, label);
+              };
+              const handleContextMenu = (event: ReactMouseEvent<HTMLDivElement>): void => {
+                void openTabContextMenu(event, terminalId);
+              };
+              const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>): void => {
+                if (event.key === "F2") {
+                  event.preventDefault();
+                  handleStartRename();
+                  return;
+                }
+                const currentIndex = pane.terminalIds.indexOf(terminalId);
+                const lastIndex = pane.terminalIds.length - 1;
+                const nextIndex =
+                  event.key === "ArrowRight"
+                    ? (currentIndex + 1) % pane.terminalIds.length
+                    : event.key === "ArrowLeft"
+                      ? (currentIndex - 1 + pane.terminalIds.length) % pane.terminalIds.length
+                      : event.key === "Home"
+                        ? 0
+                        : event.key === "End"
+                          ? lastIndex
+                          : null;
+                if (nextIndex === null) return;
                 event.preventDefault();
-                handleStartRename();
-                return;
-              }
-              const currentIndex = pane.terminalIds.indexOf(terminalId);
-              const lastIndex = pane.terminalIds.length - 1;
-              const nextIndex =
-                event.key === "ArrowRight"
-                  ? (currentIndex + 1) % pane.terminalIds.length
-                  : event.key === "ArrowLeft"
-                    ? (currentIndex - 1 + pane.terminalIds.length) % pane.terminalIds.length
-                    : event.key === "Home"
-                      ? 0
-                      : event.key === "End"
-                        ? lastIndex
-                        : null;
-              if (nextIndex === null) return;
-              event.preventDefault();
-              const nextTerminalId = pane.terminalIds[nextIndex];
-              if (!nextTerminalId) return;
-              onActiveTerminalChange(nextTerminalId);
-              document.getElementById(`terminal-tab-${nextTerminalId}`)?.focus();
-            };
-            return (
-              <div
-                key={terminalId}
-                className={cn(
-                  "group/tab flex h-7 min-w-0 max-w-44 shrink-0 items-center gap-0.5 rounded-md pl-2 text-xs",
-                  hasSingleTab
-                    ? "text-foreground"
-                    : isActive
+                const nextTerminalId = pane.terminalIds[nextIndex];
+                if (!nextTerminalId) return;
+                onActiveTerminalChange(nextTerminalId);
+                document.getElementById(`terminal-tab-${nextTerminalId}`)?.focus();
+              };
+              return (
+                <div
+                  key={terminalId}
+                  className={cn(
+                    "group/tab flex h-7 min-w-0 max-w-44 shrink-0 items-center gap-0.5 rounded-md pl-2 text-xs",
+                    isActive
                       ? "bg-accent text-foreground shadow-xs"
                       : "text-muted-foreground hover:bg-accent/45 hover:text-foreground",
-                )}
-              >
-                <TerminalSquare className="size-3.5 shrink-0" />
-                {renamingTerminalId === terminalId ? (
-                  <TerminalTabRenameInput
-                    label={terminalLabel}
-                    onCommit={handleCommitRename}
-                    onCancel={cancelRename}
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-controls={`terminal-panel-${terminalId}`}
-                    id={`terminal-tab-${terminalId}`}
-                    tabIndex={isActive ? 0 : -1}
-                    className="min-w-0 flex-1 cursor-pointer self-stretch px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
-                    onClick={handleSelect}
-                    onDoubleClick={handleStartRename}
-                    onKeyDown={handleKeyDown}
-                  >
-                    <span className="block truncate">{terminalLabel}</span>
-                  </button>
-                )}
-                {canOperateTerminal && !hasSingleTab && renamingTerminalId !== terminalId && (
-                  <SharedTooltipTrigger
-                    label={closeTerminalLabel}
-                    render={
-                      <button
-                        type="button"
-                        aria-label={closeTerminalLabel}
-                        tabIndex={isActive ? 0 : -1}
-                        className={cn(
-                          "mr-1 inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60",
-                          isActive
-                            ? "opacity-70 hover:opacity-100"
-                            : "opacity-0 group-hover/tab:opacity-70 group-focus-within/tab:opacity-70",
-                        )}
-                        onClick={handleClose}
-                      />
-                    }
-                  >
-                    <X className="size-3" />
-                  </SharedTooltipTrigger>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        <TerminalActionButton
-          disabled={!canOperateTerminal}
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-          onClick={handleNewTerminal}
-          label={newTerminalActionLabel}
-        >
-          <Plus className="size-4" />
-        </TerminalActionButton>
-        <Menu>
-          <MenuTrigger
-            render={
-              <button
-                type="button"
-                className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
-                aria-label={gt`Terminal pane actions`}
-              />
-            }
-          >
-            <ChevronDown className="size-3.5" />
-          </MenuTrigger>
-          <MenuPopup align="end" width="content" finalFocus={resolveMenuFinalFocus}>
-            <MenuItem onClick={handleRenameFromMenu}>
-              <PencilLine />
-              <MenuItemLabel>{gt`Rename ${{ terminal: paneLabel }}`}</MenuItemLabel>
-            </MenuItem>
-            <MenuSeparator />
-            <MenuItem
-              onClick={handleSplitTerminal}
-              disabled={!canOperateTerminal || hasReachedSplitLimit}
-            >
-              <SquareSplitHorizontal />
-              <MenuItemLabel>{splitTerminalActionLabel}</MenuItemLabel>
-            </MenuItem>
-            <MenuItem
-              onClick={handleSplitTerminalVertical}
-              disabled={!canOperateTerminal || hasReachedSplitLimit}
-            >
-              <SquareSplitVertical />
-              <MenuItemLabel>{splitTerminalVerticalActionLabel}</MenuItemLabel>
-            </MenuItem>
-            <MenuSeparator />
-            <MenuItem
-              onClick={handleCloseTerminal}
-              disabled={!canOperateTerminal}
-              variant="destructive"
-            >
-              <TerminalSquare />
-              <MenuItemLabel>{gt`Close ${{ terminal: paneLabel }}`}</MenuItemLabel>
-            </MenuItem>
-            {otherTerminalGroups.length > 0 && (
-              <>
-                <MenuSeparator />
-                <MenuGroup>
-                  <MenuGroupLabel>
-                    <T>Other terminal groups</T>
-                  </MenuGroupLabel>
-                  {otherTerminalGroups.map((group) =>
-                    group.terminalIds.map((terminalId) => {
-                      const handleSelectOtherTerminal = (): void => {
-                        onActiveTerminalChange(terminalId);
-                      };
-                      return (
-                        <MenuItem key={terminalId} onClick={handleSelectOtherTerminal}>
-                          <TerminalSquare />
-                          <MenuItemLabel>
-                            {terminalLabelById.get(terminalId) ?? gt`Terminal`}
-                          </MenuItemLabel>
-                        </MenuItem>
-                      );
-                    }),
                   )}
-                </MenuGroup>
-              </>
-            )}
-          </MenuPopup>
-        </Menu>
-      </div>
+                  onContextMenu={handleContextMenu}
+                >
+                  <TerminalSquare className="size-3.5 shrink-0" />
+                  {renamingTerminalId === terminalId ? (
+                    <TerminalTabRenameInput
+                      label={terminalLabel}
+                      onCommit={handleCommitRename}
+                      onCancel={cancelRename}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-controls={`terminal-panel-${terminalId}`}
+                      id={`terminal-tab-${terminalId}`}
+                      tabIndex={isActive ? 0 : -1}
+                      className="min-w-0 flex-1 cursor-pointer self-stretch px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
+                      onClick={handleSelect}
+                      onDoubleClick={handleStartRename}
+                      onKeyDown={handleKeyDown}
+                    >
+                      <span className="block truncate">{terminalLabel}</span>
+                    </button>
+                  )}
+                  {canOperateTerminal && renamingTerminalId !== terminalId && (
+                    <SharedTooltipTrigger
+                      label={closeTerminalLabel}
+                      render={
+                        <button
+                          type="button"
+                          aria-label={closeTerminalLabel}
+                          tabIndex={isActive ? 0 : -1}
+                          className={cn(
+                            "mr-1 inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60",
+                            isActive
+                              ? "opacity-70 hover:opacity-100"
+                              : "opacity-0 group-hover/tab:opacity-70 group-focus-within/tab:opacity-70",
+                          )}
+                          onClick={handleClose}
+                        />
+                      }
+                    >
+                      <X className="size-3" />
+                    </SharedTooltipTrigger>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {paneActions}
+        </div>
+      )}
 
       <div
         className="min-h-0 min-w-0 flex-1"
-        role="tabpanel"
-        id={`terminal-panel-${paneActiveTerminalId}`}
-        aria-labelledby={`terminal-tab-${paneActiveTerminalId}`}
+        {...(hasSingleTab
+          ? { "aria-label": paneLabel }
+          : {
+              role: "tabpanel",
+              id: `terminal-panel-${paneActiveTerminalId}`,
+              "aria-labelledby": `terminal-tab-${paneActiveTerminalId}`,
+            })}
       >
         <TerminalViewport
           advancedTypography={advancedTypography}
@@ -1830,6 +1938,8 @@ interface TerminalSplitPanesProps {
   splitTerminalVerticalActionLabel: string;
   newTerminalActionLabel: string;
   closeShortcutLabel: string | undefined;
+  splitShortcutLabel: string | undefined;
+  splitVerticalShortcutLabel: string | undefined;
 }
 
 function TerminalSplitPanes(props: TerminalSplitPanesProps): ReactElement {
@@ -2275,6 +2385,8 @@ export default function ThreadTerminalDrawer({
           splitTerminalVerticalActionLabel={splitTerminalVerticalActionLabel}
           newTerminalActionLabel={newTerminalActionLabel}
           closeShortcutLabel={closeShortcutLabel}
+          splitShortcutLabel={splitShortcutLabel}
+          splitVerticalShortcutLabel={splitVerticalShortcutLabel}
         />
       </div>
     </aside>

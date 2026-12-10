@@ -15,6 +15,21 @@ const ICON_PATHS: Record<string, ReadonlyArray<{ tag: string; attrs: Record<stri
     { tag: "path", attrs: { d: "M10 12h4" } },
   ],
   check: [{ tag: "path", attrs: { d: "M20 6 9 17l-5-5" } }],
+  "square-split-horizontal": [
+    { tag: "path", attrs: { d: "M8 19H5c-1 0-2-1-2-2V7c0-1 1-2 2-2h3" } },
+    { tag: "path", attrs: { d: "M16 5h3c1 0 2 1 2 2v10c0 1-1 2-2 2h-3" } },
+    { tag: "line", attrs: { x1: "12", x2: "12", y1: "4", y2: "20" } },
+  ],
+  "square-split-vertical": [
+    { tag: "path", attrs: { d: "M5 8V5c0-1 1-2 2-2h10c1 0 2 1 2 2v3" } },
+    { tag: "path", attrs: { d: "M19 16v3c0 1-1 2-2 2H7c-1 0-2-1-2-2v-3" } },
+    { tag: "line", attrs: { x1: "4", x2: "20", y1: "12", y2: "12" } },
+  ],
+  "square-terminal": [
+    { tag: "path", attrs: { d: "m7 11 2-2-2-2" } },
+    { tag: "path", attrs: { d: "M11 13h4" } },
+    { tag: "rect", attrs: { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2" } },
+  ],
   timer: [
     { tag: "line", attrs: { x1: "10", x2: "14", y1: "2", y2: "2" } },
     { tag: "line", attrs: { x1: "12", x2: "15", y1: "14", y2: "11" } },
