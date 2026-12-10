@@ -103,7 +103,7 @@ export function createSidebarCollisionDetection(
     );
     const boundary = args.droppableContainers
       .find((container) => container.id === dividerId)
-      ?.node.current?.querySelector(".sidebar-drag-boundary-label")
+      ?.node.current?.querySelector("[data-sidebar-drag-boundary-label]")
       ?.getBoundingClientRect();
     let nearest: string | number | undefined;
     const valid = (id: string) => {

@@ -550,6 +550,11 @@ export default defineConfig({
       },
       {
         files: ["apps/web/src/**"],
+        excludeFiles: ["**/*.{test,spec}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}"],
+        rules: { "t3code/require-motion-safe": "error" },
+      },
+      {
+        files: ["apps/web/src/**"],
         rules: { "t3code/max-settings-description-length": "error" },
       },
       {

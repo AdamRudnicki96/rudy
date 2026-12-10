@@ -271,7 +271,7 @@ export function MermaidDiagram({
 
   return (
     <div
-      className="chat-markdown-mermaid overflow-x-auto"
+      className="overflow-x-auto"
       data-markdown-mermaid=""
       data-markdown-copy={serializeCodeBlockToMarkdown(source, "mermaid")}
     >

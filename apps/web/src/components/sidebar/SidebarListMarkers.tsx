@@ -89,7 +89,10 @@ export function SidebarDragBoundary(props: {
       className={cn("pointer-events-none relative mx-0.5 -mb-px", props.visible ? "h-6" : "h-0")}
     >
       {props.visible ? (
-        <div className="sidebar-drag-boundary-label absolute inset-x-2 top-1 flex h-4 items-center gap-2">
+        <div
+          data-sidebar-drag-boundary-label
+          className="absolute inset-x-2 top-1 flex h-4 items-center gap-2"
+        >
           <span
             className={cn(
               "shrink-0 text-xs font-medium",
