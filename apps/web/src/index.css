@@ -52,6 +52,7 @@
    * tooltip, and toolbar controls cannot quietly drift apart.
    */
   --control-radius: 0.5rem;
+  --button-radius: 0.25rem;
   --sidebar-content-inset: 0.5rem;
   --sidebar-control-gap: 0.5rem;
   --sidebar-icon-color: color-mix(
@@ -1115,8 +1116,8 @@
   --message-action-hover: #3356d6;
   --accent: #eef0f3;
   --accent-foreground: var(--foreground);
-  --error: #e5484d;
-  --error-foreground: #c21f2a;
+  --error: #fb2c36;
+  --error-foreground: #c10007;
   --tool-error-icon: var(--error);
   --error-surface: color-mix(in srgb, var(--error) 8%, transparent);
   --destructive: var(--error);
@@ -1177,8 +1178,8 @@
     --accent-foreground: var(--foreground);
     --message-surface: #2a2c31;
     --message-action-hover: #5b78f6;
-    --error: #f07178;
-    --error-foreground: #ff8a8f;
+    --error: #fb414a;
+    --error-foreground: #ff6467;
     --tool-error-icon: #fca5a5;
     --error-surface: color-mix(in srgb, var(--error) 16%, transparent);
     --border: #2f3238;
