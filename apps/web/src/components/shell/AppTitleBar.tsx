@@ -37,22 +37,25 @@ export function AppTitleBar(): ReactElement {
           <HistoryNavigationButton direction="forward" onBackdrop={false} />
         </div>
       )}
-      <div className="absolute top-1/2 left-1/2 flex titlebar-search-width -translate-1/2">
-        <Button
-          variant="outline"
-          className="@container w-full justify-start [-webkit-app-region:no-drag]"
-          aria-label={gt`Search threads, projects and commands`}
-          onClick={handleOpenPalette}
-        >
-          <SearchIcon className="size-3.5" />
-          <span className="hidden truncate font-normal text-muted-foreground @xs:inline">
-            {gt`Search threads, projects, commands`}
-          </span>
-          <span className="truncate font-normal text-muted-foreground @xs:hidden">
-            {gt({ context: "search field placeholder" })`Search`}
-          </span>
-          {paletteShortcut && <Kbd className="ms-auto">{paletteShortcut}</Kbd>}
-        </Button>
+      {/* bottom-px: centre against the islands' 1px ring, which sits inside the bar's last pixel. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 bottom-px flex items-center justify-center">
+        <div className="pointer-events-auto flex titlebar-search-width">
+          <Button
+            variant="outline"
+            className="@container w-full justify-start [-webkit-app-region:no-drag]"
+            aria-label={gt`Search threads, projects and commands`}
+            onClick={handleOpenPalette}
+          >
+            <SearchIcon className="size-3.5" />
+            <span className="hidden truncate font-normal text-muted-foreground @xs:inline">
+              {gt`Search threads, projects, commands`}
+            </span>
+            <span className="truncate font-normal text-muted-foreground @xs:hidden">
+              {gt({ context: "search field placeholder" })`Search`}
+            </span>
+            {paletteShortcut && <Kbd className="ms-auto">{paletteShortcut}</Kbd>}
+          </Button>
+        </div>
       </div>
     </div>
   );
