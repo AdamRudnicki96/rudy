@@ -14,12 +14,28 @@
 /* Window Controls Overlay: active when Electron exposes native titlebar control geometry. */
 @custom-variant wco (&:is(.wco, .wco *));
 
+/* The element a context menu was opened from keeps its hover look while the menu
+   covers the page (contextMenuFallback.ts sets the attribute). */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+  &[data-context-menu-target] {
+    @slot;
+  }
+}
+
 /* Secondary hovering pointers reveal sidebar actions on touch-primary devices. */
 @custom-variant any-hover {
   @media (any-hover: hover) {
     &:hover {
       @slot;
     }
+  }
+  &[data-context-menu-target] {
+    @slot;
   }
 }
 

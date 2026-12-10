@@ -1,7 +1,7 @@
 import type { DesktopBridge } from "@t3tools/contracts";
 
 import { showContextMenuFallback } from "./contextMenuFallback";
-import { contextMenuSourceOf } from "./contextMenuSource";
+import { contextMenuSourceOf, takeContextMenuOpener } from "./contextMenuSource";
 
 type EditMenuBridge = Pick<DesktopBridge, "editMenu">;
 
@@ -19,6 +19,8 @@ export function startDesktopEditMenu(bridge: EditMenuBridge): () => void {
 
   const stopListening = bridge.editMenu.onRequest(({ requestId, items }) => {
     const opener = anchor;
+    // Text menus mark nothing; drop an opener left by a handler that chose not to open a menu.
+    takeContextMenuOpener();
     void showContextMenuFallback(
       items,
       opener ? { x: opener.clientX, y: opener.clientY } : undefined,

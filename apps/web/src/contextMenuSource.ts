@@ -3,10 +3,30 @@ import type { ContextMenuSource } from "@t3tools/contracts";
 // Menus opened by openContextMenuFromKeyboard; a script-made event cannot keep button -1.
 const keyboardContextMenus = new WeakSet<Event>();
 
+const OPENER_TTL_MS = 1_000;
+let pendingOpener: { readonly element: Element; readonly at: number } | null = null;
+
+/** The element whose handler just asked for a menu, so the menu can mark it while open. */
+export function takeContextMenuOpener(): Element | null {
+  const opener = pendingOpener;
+  pendingOpener = null;
+  if (opener === null || !opener.element.isConnected) {
+    return null;
+  }
+  return performance.now() - opener.at <= OPENER_TTL_MS ? opener.element : null;
+}
+
 // Chromium uses no button for keyboard context menus and zero clicks for keyboard activation.
 export function contextMenuSourceOf(
-  event: Pick<MouseEvent, "type" | "button" | "detail"> & { readonly nativeEvent?: Event },
+  event: Pick<MouseEvent, "type" | "button" | "detail"> & {
+    readonly nativeEvent?: Event;
+    readonly currentTarget?: EventTarget | null;
+  },
 ): ContextMenuSource {
+  // Every menu handler passes its event here, while currentTarget is still the handler's element.
+  if (event.currentTarget instanceof Element) {
+    pendingOpener = { element: event.currentTarget, at: performance.now() };
+  }
   if (event.nativeEvent !== undefined && keyboardContextMenus.has(event.nativeEvent)) {
     return "keyboard";
   }

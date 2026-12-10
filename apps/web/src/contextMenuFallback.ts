@@ -2,6 +2,7 @@ import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts";
 import { msg } from "gt-react";
 
 import { m } from "./i18n/messages";
+import { takeContextMenuOpener } from "./contextMenuSource";
 import { trackSafePolygon, type SafePolygonSide } from "./lib/safePolygon";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -282,6 +283,7 @@ export function showContextMenuFallback<T extends string>(
   source?: ContextMenuSource,
 ): Promise<T | null> {
   dismissContextMenu();
+  const opener = takeContextMenuOpener();
   return new Promise<T | null>((resolve) => {
     let focusedElement = document.activeElement;
     while (focusedElement?.shadowRoot?.activeElement) {
@@ -293,6 +295,33 @@ export function showContextMenuFallback<T extends string>(
     const safePolygonByLevel: Array<SubmenuSafePolygon | undefined> = [];
     let isDisposed = false;
     let canDismissFromPointer = false;
+    let isBackdropPressed = false;
+    const highlightUpdaters = new WeakMap<HTMLButtonElement, () => void>();
+
+    // Like a native menu, the page beneath takes no hover, clicks or scrolling while it is open.
+    const backdrop = document.createElement("div");
+    backdrop.dataset.contextMenuBackdrop = "true";
+    backdrop.style.cssText = "position:fixed;inset:0;z-index:9999;-webkit-app-region:no-drag;";
+    backdrop.addEventListener("mousedown", (event) => event.preventDefault());
+    backdrop.addEventListener("contextmenu", (event) => event.preventDefault());
+    document.body.appendChild(backdrop);
+    // Styled through the `hover` variant in index.css, so the opener keeps its hover look.
+    opener?.setAttribute("data-context-menu-target", "");
+
+    const releaseBackdrop = () => {
+      if (!isBackdropPressed) {
+        backdrop.remove();
+        return;
+      }
+      // Keep swallowing the dismissing press until its mouseup and click have been dispatched.
+      const remove = () => {
+        window.removeEventListener("pointerup", remove, true);
+        window.removeEventListener("pointercancel", remove, true);
+        setTimeout(() => backdrop.remove(), 0);
+      };
+      window.addEventListener("pointerup", remove, true);
+      window.addEventListener("pointercancel", remove, true);
+    };
 
     const stopSafePolygonFromLevel = (minLevel: number) => {
       for (let index = minLevel; index < safePolygonByLevel.length; index += 1) {
@@ -325,6 +354,8 @@ export function showContextMenuFallback<T extends string>(
       for (const menu of menuStack) {
         menu.remove();
       }
+      opener?.removeAttribute("data-context-menu-target");
+      releaseBackdrop();
       if (shouldRestoreFocus && previouslyFocusedElement?.isConnected) {
         previouslyFocusedElement.focus({ preventScroll: true });
       }
@@ -409,6 +440,7 @@ export function showContextMenuFallback<T extends string>(
       if (!canDismissFromPointer || isNodeWithinMenuStack(event.target, menuStack)) {
         return;
       }
+      isBackdropPressed = event.target === backdrop;
       cleanup(null);
     };
 
@@ -430,7 +462,11 @@ export function showContextMenuFallback<T extends string>(
         menuStack[level - 1]?.focus({ preventScroll: true });
       }
       while (menuStack.length > level) {
-        submenuTriggerStack.pop()?.setAttribute("aria-expanded", "false");
+        const trigger = submenuTriggerStack.pop();
+        trigger?.setAttribute("aria-expanded", "false");
+        if (trigger) {
+          highlightUpdaters.get(trigger)?.();
+        }
         menuStack.pop()?.remove();
       }
     };
@@ -573,7 +609,9 @@ export function showContextMenuFallback<T extends string>(
           let isHovered = false;
           let isFocused = false;
           const updateHighlight = () => {
-            const isHighlighted = isHovered || isFocused;
+            // A trigger stays lit while its submenu is open, as in native menus.
+            const isHighlighted =
+              isHovered || isFocused || button.getAttribute("aria-expanded") === "true";
             button.style.background = isHighlighted
               ? isLeafDestructive
                 ? "color-mix(in srgb, var(--destructive) 10%, transparent)"
@@ -596,6 +634,7 @@ export function showContextMenuFallback<T extends string>(
               const nextTop = rect.top - SUBMENU_ITEM_INSET_PX;
               openMenu(item.children!, nextLeft, nextTop, level + 1, button);
               button.setAttribute("aria-expanded", "true");
+              updateHighlight();
             }
 
             const childMenu = menuStack[level + 1];
@@ -694,6 +733,7 @@ export function showContextMenuFallback<T extends string>(
               }
             }
           });
+          highlightUpdaters.set(button, updateHighlight);
           button.addEventListener("focus", () => {
             isFocused = true;
             updateHighlight();
