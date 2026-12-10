@@ -1939,8 +1939,6 @@ export interface FleetHeldView {
   readonly key: string;
   readonly view: FleetViewTransform;
   readonly height: number;
-  /** Eased into; a drag or pinch tracks the hand instead. */
-  readonly glide: boolean;
   /** What closing the stack again returns to, while nothing else has moved the view since. */
   readonly undo: { readonly key: string; readonly held: FleetHeldView | null } | null;
 }
@@ -1970,10 +1968,8 @@ export function anchorFleetView(input: {
   const { size } = from;
   if (from.held?.undo?.key === input.key) {
     const { held } = from.held.undo;
-    // With no view held before, a stale entry eases the scene back to the fit.
-    return held === null
-      ? { key: "", view: from.view, height: size.height, glide: true, undo: null }
-      : { ...held, glide: true };
+    // With no view held before, a stale entry returns the scene to the fit.
+    return held ?? { key: "", view: from.view, height: size.height, undo: null };
   }
   const padding = fleetFitPadding(size.width);
   const top = from.face.y * from.view.scale + from.view.y;
@@ -1995,7 +1991,6 @@ export function anchorFleetView(input: {
       bounds.min,
       Math.min(bounds.max, opened ? Math.max(size.height, wanted) : Math.min(size.height, wanted)),
     ),
-    glide: true,
     undo: { key: from.key, held: from.held },
   };
 }

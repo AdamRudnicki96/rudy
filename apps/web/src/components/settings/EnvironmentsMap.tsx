@@ -684,16 +684,11 @@ function FleetCanvas({
       ? null
       : { width, height: held?.height ?? fleetCanvasHeight(layout, width, CANVAS_HEIGHT) };
   const view = held?.view ?? (size === null ? null : fitFleetLayout(layout, size));
-  const glide = manual !== null && (held === null || held.glide);
-  const setView = (next: FleetViewTransform, eased: boolean) => {
+  const setView = (next: FleetViewTransform) => {
     if (size === null) return;
-    setManual({ key: graphKey, view: next, height: size.height, glide: eased, undo: null });
+    setManual({ key: graphKey, view: next, height: size.height, undo: null });
   };
-  const zoom = (
-    factor: number,
-    anchor?: { readonly x: number; readonly y: number },
-    eased = true,
-  ) => {
+  const zoom = (factor: number, anchor?: { readonly x: number; readonly y: number }) => {
     if (view === null || size === null) return;
     setView(
       zoomFleetView(
@@ -702,21 +697,19 @@ function FleetCanvas({
         anchor ?? { x: size.width / 2, y: size.height / 2 },
         fitFleetLayout(layout, size).scale,
       ),
-      eased,
     );
   };
-  // Keeps the entry so the scene eases back to the fit; its stale key marks it as not held.
+  // Keeps the entry so undo still works; its stale key marks it as not held.
   const fit = () => setManual((current) => (current === null ? null : { ...current, key: "" }));
   const onWheel = useEffectEvent((event: WheelEvent) => {
     // Plain scrolling stays the page's; a pinch or Ctrl/Cmd + wheel zooms the map.
     if (!event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    zoom(
-      Math.exp(-event.deltaY * 0.01),
-      { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
-      false,
-    );
+    zoom(Math.exp(-event.deltaY * 0.01), {
+      x: event.clientX - bounds.left,
+      y: event.clientY - bounds.top,
+    });
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the canvas with ResizeObserver, and React's wheel listener is passive so it cannot stop the page zooming
   useEffect(() => {
@@ -747,7 +740,6 @@ function FleetCanvas({
       return {
         key: graphKey,
         height: size.height,
-        glide: true,
         undo: null,
         view: {
           scale: shown.scale,
@@ -760,14 +752,11 @@ function FleetCanvas({
   const centre = (rect: FleetRect) => {
     if (size === null || view === null) return;
     const scale = Math.max(view.scale, FOUND_MIN_SCALE);
-    setView(
-      {
-        scale,
-        x: size.width / 2 - (rect.x + rect.width / 2) * scale,
-        y: size.height / 2 - (rect.y + rect.height / 2) * scale,
-      },
-      true,
-    );
+    setView({
+      scale,
+      x: size.width / 2 - (rect.x + rect.width / 2) * scale,
+      y: size.height / 2 - (rect.y + rect.height / 2) * scale,
+    });
   };
 
   const matchIds = fleetSearch(graph, query);
@@ -835,7 +824,7 @@ function FleetCanvas({
       return;
     }
     setDragging(true);
-    setView({ ...current.origin, x: current.origin.x + dx, y: current.origin.y + dy }, false);
+    setView({ ...current.origin, x: current.origin.x + dx, y: current.origin.y + dy });
   };
   const endDrag = (event: PointerEvent<HTMLDivElement>, cancelled: boolean) => {
     const current = drag.current;
@@ -1013,8 +1002,7 @@ function FleetCanvas({
       <div
         ref={setCanvas}
         data-dragging={dragging || undefined}
-        data-glide={glide || undefined}
-        className="relative min-h-45 cursor-grab touch-none overflow-clip bg-background/50 select-none data-dragging:cursor-grabbing data-glide:transition-[height,background-size,background-position] data-glide:duration-200 data-glide:ease-out motion-reduce:transition-none"
+        className="relative min-h-45 cursor-grab touch-none overflow-clip bg-background/50 select-none data-dragging:cursor-grabbing"
         style={
           view === null || size === null
             ? undefined
@@ -1041,7 +1029,7 @@ function FleetCanvas({
         {view === null ? null : (
           <div
             data-fleet-scene
-            className="absolute top-0 left-0 origin-top-left in-data-dragging:will-change-transform in-data-glide:transition-transform in-data-glide:duration-200 in-data-glide:ease-out motion-reduce:transition-none"
+            className="absolute top-0 left-0 origin-top-left in-data-dragging:will-change-transform"
             style={{
               width: layout.width,
               height: layout.height,

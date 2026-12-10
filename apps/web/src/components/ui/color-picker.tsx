@@ -1,12 +1,5 @@
 import { T, useGT } from "gt-react";
-import {
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-  type RefObject,
-} from "react";
+import { useId, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 
 import type { HsvColor } from "../../lib/color";
 import { cn } from "../../lib/utils";
@@ -20,18 +13,13 @@ function useColorDrag(
   onInteractionEnd?: () => void,
   focusTarget?: RefObject<HTMLElement | null>,
 ) {
-  const [isDragging, setIsDragging] = useState(false);
   const pointerId = useRef<number | null>(null);
   const stopDragging = (event: PointerEvent<HTMLDivElement>) => {
     if (pointerId.current !== event.pointerId) return;
     pointerId.current = null;
-    setIsDragging(false);
     onInteractionEnd?.();
   };
   return {
-    thumbTransition: isDragging
-      ? undefined
-      : "left 80ms linear, top 80ms linear, background-color 80ms linear",
     handlers: {
       onPointerDown(event: PointerEvent<HTMLDivElement>) {
         if (pointerId.current !== null || event.button !== 0) return;
@@ -39,7 +27,6 @@ function useColorDrag(
         pointerId.current = event.pointerId;
         (focusTarget?.current ?? event.currentTarget).focus({ preventScroll: true });
         event.currentTarget.setPointerCapture(event.pointerId);
-        setIsDragging(true);
         update(event);
       },
       onPointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -71,7 +58,7 @@ export function ColorSaturationValuePlane({
   const gt = useGT();
   const instructionsId = useId();
   const saturationRef = useRef<HTMLInputElement>(null);
-  const { handlers, thumbTransition } = useColorDrag(
+  const { handlers } = useColorDrag(
     (event) => {
       const bounds = event.currentTarget.getBoundingClientRect();
       if (!bounds.width || !bounds.height) return;
@@ -174,7 +161,6 @@ export function ColorSaturationValuePlane({
         style={{
           left: `calc(${value.s} * (100% - 0.75rem) + 0.375rem)`,
           top: `calc(${1 - value.v} * (100% - 0.75rem) + 0.375rem)`,
-          transition: thumbTransition,
         }}
       />
     </div>
@@ -188,7 +174,7 @@ export function ColorHueSlider({
   onInteractionEnd,
   className,
 }: ColorControlProps<number>) {
-  const { handlers, thumbTransition } = useColorDrag((event) => {
+  const { handlers } = useColorDrag((event) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     if (!bounds.width) return;
     onChange(clamp((event.clientX - bounds.left) / bounds.width) * 360);
@@ -231,7 +217,6 @@ export function ColorHueSlider({
         style={{
           left: `calc(${value / 360} * (100% - 1rem) + 0.5rem)`,
           backgroundColor: `hsl(${value} 100% 50%)`,
-          transition: thumbTransition,
         }}
       />
     </div>

@@ -291,7 +291,6 @@ function ThemeLibraryCard({
                                     opacity: isOpen ? 1 : 0,
                                     pointerEvents: isOpen ? "auto" : "none",
                                     transform: `translate(calc(-50% + ${isOpen ? childOffsetX : rootOffsetX}px), ${isOpen ? childOffsetY : 28}px) scale(${isOpen ? 1 : 0.55})`,
-                                    transitionDelay: isOpen ? `${optionIndex * 35}ms` : "0ms",
                                   }}
                                   type="button"
                                   onClick={(event) => {
