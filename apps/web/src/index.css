@@ -418,10 +418,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
-/* Window-centred, and narrow enough to clear the wider of the two title bar edges. */
+/* Scales with the window, and stays narrow enough to clear the wider title bar edge. */
 @utility titlebar-search-width {
   width: min(
-    24rem,
+    32rem,
+    30%,
     calc(
       100% - 2 *
         max(var(--workspace-titlebar-content-left, 3rem) + 4.5rem, var(--app-titlebar-end-inset))
