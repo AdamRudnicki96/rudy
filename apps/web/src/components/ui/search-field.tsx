@@ -9,7 +9,7 @@ import { Spinner } from "./spinner";
 
 /** The one search look: also used directly by triggers that open search (the title bar). */
 const searchFieldFrameClassName =
-  "relative flex h-9 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground shadow-xs/5 transition-shadow focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/24 focus-within:ring-inset sm:h-8 has-disabled:opacity-64 dark:bg-input/32";
+  "relative flex h-9 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground shadow-xs/5 transition-colors focus-within:border-ring/60 sm:h-8 has-disabled:opacity-64 dark:bg-input/32";
 
 /** Classes for an unstyled input placed inside `SearchFieldFrame`. */
 const searchFieldInputClassName =
