@@ -2231,7 +2231,7 @@ function TerminalSplitPanes(props: TerminalSplitPanesProps): ReactElement {
     >
       <div
         ref={rootRef}
-        className="grid h-full w-full min-w-0 gap-1 overflow-hidden bg-background p-1"
+        className="grid h-full w-full min-w-0 gap-1 overflow-hidden p-1"
         style={
           splitDirection === "vertical"
             ? { gridTemplateRows: `repeat(${panes.length}, minmax(0, 1fr))` }
@@ -2624,7 +2624,7 @@ export default function ThreadTerminalDrawer({
         data-terminal-owner={isPanel ? "right-panel" : "drawer"}
         className={cn(
           "relative flex min-w-0 flex-col overflow-hidden bg-background",
-          isPanel ? "h-full flex-1" : "z-45 shrink-0 border-t border-border/80",
+          isPanel ? "h-full flex-1" : "z-45 shrink-0",
         )}
         style={isPanel ? undefined : { height: `var(${DRAG_HEIGHT_PROPERTY}, ${drawerHeight}px)` }}
       >
@@ -2653,8 +2653,9 @@ export default function ThreadTerminalDrawer({
       data-thread-terminal-drawer
       data-terminal-owner={isPanel ? "right-panel" : "drawer"}
       className={cn(
-        "relative flex min-w-0 flex-col overflow-hidden bg-background",
-        isPanel ? "h-full flex-1" : "z-45 shrink-0 border-t border-border/80",
+        "relative flex min-w-0 flex-col overflow-hidden",
+        // In the drawer the splits are islands of their own, set on the window frame.
+        isPanel ? "h-full flex-1 bg-background" : "z-45 shrink-0 bg-(--app-chrome-background)",
       )}
       style={isPanel ? undefined : { height: `var(${DRAG_HEIGHT_PROPERTY}, ${drawerHeight}px)` }}
     >
