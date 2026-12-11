@@ -85,7 +85,8 @@ describe("PreviewPanelShell resize", () => {
 
       await vi.waitFor(() => {
         expect(host.getBoundingClientRect().width).toBe(440);
-        expect(content.getBoundingClientRect().width).toBe(439);
+        // An open island has no border, so its content spans the whole host.
+        expect(content.getBoundingClientRect().width).toBe(440);
       });
       expect(inheritedWidth()).toBe(before);
 

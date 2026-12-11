@@ -214,7 +214,13 @@ function PreviewPanelShellFrame(
           )}
           style={
             collapsible && !maximized
-              ? { width: `calc(var(${RESIZABLE_WIDTH_PROPERTY}) - 1px)` }
+              ? {
+                  // Only the docked panel's border-l takes a pixel; an island has none, and a
+                  // spare pixel would show the host background as a wider gutter.
+                  width: isIsland
+                    ? `var(${RESIZABLE_WIDTH_PROPERTY})`
+                    : `calc(var(${RESIZABLE_WIDTH_PROPERTY}) - 1px)`,
+                }
               : undefined
           }
         >
