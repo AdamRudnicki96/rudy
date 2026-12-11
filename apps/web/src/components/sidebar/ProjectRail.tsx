@@ -43,6 +43,9 @@ import { ThreadPreviewList } from "./ThreadPreviewList";
 const RAIL_DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];
 const RAIL_TILE_CLASS_NAME =
   "relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sidebar-foreground/80 outline-none hover:bg-black/5 hover:text-sidebar-foreground active:bg-black/12 dark:hover:bg-black/30 dark:active:bg-black/45 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
+// A scrolling tile's slot holds its corner badges, which sit up to 4px outside the tile, so the
+// scroller never clips them, at either end or mid-drag.
+const RAIL_SLOT_CLASS_NAME = "shrink-0 p-1";
 const RAIL_TILE_SELECTED_CLASS_NAME =
   "bg-sidebar-row-selected text-sidebar-foreground island-ring md:bg-sidebar before:absolute before:inset-y-2 before:-left-2.5 before:w-[3px] before:rounded-r-full before:bg-primary";
 
@@ -123,7 +126,7 @@ export const ProjectRail = memo(function ProjectRail(props: ProjectRailProps): R
       <div className="h-px w-6 shrink-0 bg-sidebar-border" aria-hidden />
       <div
         ref={scrollerRef}
-        className="flex min-h-0 w-full flex-col items-center gap-2 overflow-y-auto overflow-x-hidden py-1 [scrollbar-width:none]"
+        className="flex min-h-0 w-full flex-col items-center overflow-y-auto overflow-x-hidden [scrollbar-width:none]"
       >
         <DndContext
           sensors={sensors}
@@ -153,16 +156,18 @@ export const ProjectRail = memo(function ProjectRail(props: ProjectRailProps): R
           </SortableContext>
         </DndContext>
         {props.visitingProject !== null && (
-          <RailProject
-            project={props.visitingProject}
-            isSelected={props.selectedKey === props.visitingProject.projectKey}
-            summary={props.summaries.get(props.visitingProject.projectKey)}
-            shortcutLabel={null}
-            onSelect={props.onSelectProject}
-            onOpenThread={props.onOpenThread}
-            onContextMenu={props.onProjectContextMenu}
-            className="opacity-70"
-          />
+          <div className={RAIL_SLOT_CLASS_NAME}>
+            <RailProject
+              project={props.visitingProject}
+              isSelected={props.selectedKey === props.visitingProject.projectKey}
+              summary={props.summaries.get(props.visitingProject.projectKey)}
+              shortcutLabel={null}
+              onSelect={props.onSelectProject}
+              onOpenThread={props.onOpenThread}
+              onContextMenu={props.onProjectContextMenu}
+              className="opacity-70"
+            />
+          </div>
         )}
       </div>
       {props.projectPicker}
@@ -242,7 +247,17 @@ interface RailProjectProps {
 function SortableRailProject(props: Omit<RailProjectProps, "sortable">): ReactElement {
   const sortable = useSortable({ id: props.project.projectKey, transition: null });
 
-  return <RailProject {...props} sortable={sortable} />;
+  const { setNodeRef, transform, transition, isDragging } = sortable;
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn(RAIL_SLOT_CLASS_NAME, isDragging && "relative z-10 opacity-80")}
+    >
+      <RailProject {...props} sortable={sortable} />
+    </div>
+  );
 }
 
 function RailProject(props: RailProjectProps): ReactElement {
@@ -302,11 +317,6 @@ function RailProject(props: RailProjectProps): ReactElement {
         : dot === "working"
           ? gt`${{ project: title }}, working`
           : title;
-  const dragStyle =
-    sortable === undefined
-      ? undefined
-      : { transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition };
-
   const handleClick = (): void => {
     props.onSelect(project);
   };
@@ -332,19 +342,17 @@ function RailProject(props: RailProjectProps): ReactElement {
 
   const tile = (
     <button
-      ref={sortable?.setNodeRef}
       type="button"
       aria-label={label}
       aria-current={props.isSelected ? "page" : undefined}
       onClick={handleClick}
       onContextMenu={handleContextMenu}
-      style={dragStyle}
       {...sortable?.attributes}
       {...sortable?.listeners}
       className={cn(
         RAIL_TILE_CLASS_NAME,
+        "scroll-m-1",
         props.isSelected && RAIL_TILE_SELECTED_CLASS_NAME,
-        sortable?.isDragging && "z-10 opacity-80",
         props.className,
       )}
     />
@@ -362,7 +370,7 @@ function RailProject(props: RailProjectProps): ReactElement {
         <span
           aria-hidden
           className={cn(
-            "absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-3xs font-semibold tabular-nums leading-none ring-2 ring-(--rail-surface)",
+            "absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-3xs font-semibold tabular-nums leading-none ring-2 ring-(--rail-surface)",
             topAttention !== null && ATTENTION_BADGE_CLASS_NAME[topAttention],
           )}
         >
@@ -383,7 +391,7 @@ function RailProject(props: RailProjectProps): ReactElement {
         />
       ) : null}
       {props.isShowingJumpHint === true && props.shortcutLabel !== null ? (
-        <span className="pointer-events-none absolute -bottom-1.5 -left-1.5">
+        <span className="pointer-events-none absolute -bottom-1 -left-1">
           <JumpHintBadge label={props.shortcutLabel} />
         </span>
       ) : null}
