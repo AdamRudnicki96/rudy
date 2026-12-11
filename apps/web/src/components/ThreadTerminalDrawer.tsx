@@ -1870,10 +1870,7 @@ function TerminalPaneView({
 
   return (
     <section
-      className={cn(
-        "relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-(--terminal-background)",
-        isPaneActive ? "border-border" : "border-border/60",
-      )}
+      className="relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl bg-(--terminal-background)"
       aria-label={paneLabel}
       data-terminal-pane-id={pane.id}
       onPointerDownCapture={handlePointerDown}
