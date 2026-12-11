@@ -1871,7 +1871,7 @@ function TerminalPaneView({
   return (
     <section
       className={cn(
-        "relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border bg-(--terminal-background)",
+        "relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-(--terminal-background)",
         isPaneActive ? "border-border" : "border-border/60",
       )}
       aria-label={paneLabel}
@@ -1882,7 +1882,7 @@ function TerminalPaneView({
       {dropTarget && !dropTarget.inTabStrip && (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 z-20 rounded-md bg-primary/8 ring-2 ring-inset ring-primary/60"
+          className="pointer-events-none absolute inset-0 z-20 rounded-xl bg-primary/8 ring-2 ring-inset ring-primary/60"
         />
       )}
       {hasSingleTab ? (
