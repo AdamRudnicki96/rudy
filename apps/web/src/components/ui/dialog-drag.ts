@@ -1,5 +1,7 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 
+import { beginDragCursor, endDragCursor } from "~/lib/dragCursor";
+
 const DRAG_HANDLE_SELECTOR =
   '[data-slot="dialog-header"], [data-slot="alert-dialog-header"], [data-dialog-drag-handle]';
 const NO_DRAG_SELECTOR =
@@ -34,6 +36,7 @@ export function startDialogDrag(event: ReactPointerEvent<HTMLElement>): void {
   popup.setPointerCapture(pointerId);
 
   const onMove = (move: PointerEvent) => {
+    beginDragCursor();
     const minDx = KEEP_VISIBLE_PX - startRect.right;
     const maxDx = window.innerWidth - KEEP_VISIBLE_PX - startRect.left;
     const minDy = -startRect.top;
@@ -44,6 +47,7 @@ export function startDialogDrag(event: ReactPointerEvent<HTMLElement>): void {
     popup.style.top = `${startTop + dy}px`;
   };
   const onEnd = () => {
+    endDragCursor();
     popup.removeEventListener("pointermove", onMove);
     popup.removeEventListener("pointerup", onEnd);
     popup.removeEventListener("pointercancel", onEnd);
