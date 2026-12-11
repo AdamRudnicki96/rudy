@@ -419,7 +419,8 @@ export function isThreadNavigationShortcut(
   const command = resolveShortcutCommand(event, keybindings, options);
   return (
     threadTraversalDirectionFromCommand(command) !== null ||
-    threadJumpIndexFromCommand(command ?? "") !== null
+    threadJumpIndexFromCommand(command ?? "") !== null ||
+    projectJumpIndexFromCommand(command ?? "") !== null
   );
 }
 
