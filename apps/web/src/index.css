@@ -956,7 +956,7 @@
     appearance: none;
     height: 1.5rem;
     background: transparent;
-    cursor: default;
+    cursor: pointer;
   }
 
   .settings-slider::-webkit-slider-runnable-track {
@@ -2569,7 +2569,7 @@ body[data-drag-cursor] * {
   align-items: center;
   flex: none;
   height: 1lh;
-  cursor: default;
+  cursor: pointer;
 }
 
 .composer-tiptap li[data-checked] > label input[type="checkbox"] {
@@ -2577,7 +2577,7 @@ body[data-drag-cursor] * {
   margin: 0;
   width: 0.95rem;
   height: 0.95rem;
-  cursor: default;
+  cursor: pointer;
 }
 
 .composer-tiptap li[data-checked] > div {

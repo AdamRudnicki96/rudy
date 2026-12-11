@@ -86,7 +86,7 @@ function RevokeConnectDeviceDialogPopup({
             account can connect again on its own.
           </T>
         </AlertDialogDescription>
-        <label className="mt-2 flex cursor-default items-start gap-3">
+        <label className="mt-2 flex cursor-pointer items-start gap-3">
           <Checkbox
             className="mt-0.5"
             checked={turnOnApproval}

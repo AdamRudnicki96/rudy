@@ -44,7 +44,7 @@ export function AppTitleBar(): ReactElement {
             type="button"
             className={cn(
               searchFieldFrameClassName,
-              "@container cursor-default outline-none hover:border-foreground/20 [-webkit-app-region:no-drag]",
+              "@container cursor-pointer outline-none hover:border-foreground/20 [-webkit-app-region:no-drag]",
             )}
             aria-label={gt`Search threads, projects and commands`}
             onClick={handleOpenPalette}

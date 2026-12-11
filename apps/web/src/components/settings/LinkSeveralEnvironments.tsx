@@ -316,7 +316,7 @@ export function LinkSeveralEnvironmentsDialog({
                             : linkBatchBlockLabel(blocked, m);
                     return (
                       <li key={id}>
-                        <label className="flex cursor-default items-center gap-2.5 px-3 py-2 text-sm">
+                        <label className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm has-data-disabled:cursor-default">
                           <Checkbox
                             checked={available && selected.has(id)}
                             disabled={busy || !available}
@@ -392,7 +392,7 @@ export function LinkSeveralEnvironmentsDialog({
             ) : null}
             <LinkAccessPicker value={access} onChange={setAccess} disabled={busy} />
             {backOffered && sourceLabel !== undefined ? (
-              <label className="flex cursor-default items-start gap-2.5 text-sm">
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm has-data-disabled:cursor-default">
                 <Checkbox
                   checked={alsoLinkBack}
                   disabled={busy}

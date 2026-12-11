@@ -811,7 +811,7 @@ function TimelineRow({
       type="button"
       aria-current={selected}
       className={cn(
-        "group/row relative flex w-full min-w-0 cursor-default items-center gap-2.5 pe-2 text-left",
+        "group/row relative flex w-full min-w-0 cursor-pointer items-center gap-2.5 pe-2 text-left",
         sub ? "py-1 ps-1" : "py-1.5",
       )}
       onClick={onPick}
@@ -1996,7 +1996,7 @@ function WorkflowQuestionCard({
             <button
               type="button"
               disabled={busy}
-              className="cursor-default hover:text-foreground"
+              className="cursor-pointer hover:text-foreground disabled:cursor-default"
               onClick={() => setReason("")}
             >
               <T>Add a reason</T>
@@ -2005,7 +2005,7 @@ function WorkflowQuestionCard({
           {question.thread === null || !reachable ? null : (
             <button
               type="button"
-              className="cursor-default hover:text-foreground"
+              className="cursor-pointer hover:text-foreground"
               onClick={() => question.thread !== null && onOpenThread(question.thread)}
             >
               <T>Ask the agent first</T>

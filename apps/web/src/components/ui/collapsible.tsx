@@ -9,7 +9,7 @@ function Collapsible({ ...props }: CollapsiblePrimitive.Root.Props) {
 function CollapsibleTrigger({ className, ...props }: CollapsiblePrimitive.Trigger.Props) {
   return (
     <CollapsiblePrimitive.Trigger
-      className={cn("cursor-default", className)}
+      className={cn("cursor-pointer", className)}
       data-slot="collapsible-trigger"
       {...props}
     />

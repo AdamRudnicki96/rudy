@@ -93,7 +93,7 @@ function useRowClassName(interactive: boolean, focusable = interactive) {
   return cn(
     "group/timeline-row relative w-full min-w-0 rounded-md px-0.5 text-left",
     grouped ? "py-0" : "py-0.5",
-    interactive && "cursor-default",
+    interactive && "cursor-pointer",
     focusable && focusRingClassName,
   );
 }

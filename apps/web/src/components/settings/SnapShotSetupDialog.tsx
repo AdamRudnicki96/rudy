@@ -351,7 +351,7 @@ export function SnapShotSetupDialog({
             ) : null}
             {details.length > 0 || (step === "access" && (backend === "gnome" || helperBackend)) ? (
               <details className="text-xs text-muted-foreground">
-                <summary className="cursor-default">
+                <summary className="cursor-pointer">
                   <T>Advanced</T>
                 </summary>
                 <div className="mt-3 space-y-3">

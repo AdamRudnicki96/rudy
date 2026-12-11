@@ -118,7 +118,7 @@ export function ConfirmDialogHost() {
         </AlertDialogHeader>
         <AlertDialogFooter variant="strip">
           {request?.onDontAskAgain ? (
-            <label className="flex cursor-default items-center gap-2 text-xs text-muted-foreground select-none sm:me-auto">
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground/80 select-none sm:me-auto">
               <Checkbox
                 checked={dontAskAgain}
                 onCheckedChange={(checked) => setDontAskAgainFor(checked ? request : null)}
@@ -126,7 +126,7 @@ export function ConfirmDialogHost() {
               <T>Don't ask again</T>
             </label>
           ) : null}
-          <AlertDialogClose ref={cancelRef} render={<Button size="sm" variant="ghost" />}>
+          <AlertDialogClose ref={cancelRef} render={<Button size="sm" variant="outline" />}>
             <T>Cancel</T>
           </AlertDialogClose>
           {focusConfirm && confirmVariant === "default" ? (

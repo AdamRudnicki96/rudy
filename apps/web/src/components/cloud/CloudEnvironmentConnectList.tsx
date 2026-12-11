@@ -366,7 +366,7 @@ export function CloudEnvironmentConnectRows({
       return (
         <label
           key={environment.environmentId}
-          className="flex cursor-default items-center gap-3 rounded-lg border border-border bg-background px-3 py-2.5"
+          className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-background px-3 py-2.5 has-disabled:cursor-default"
         >
           <Checkbox
             checked={!unsupported && selection.selectedIds.has(environment.environmentId)}

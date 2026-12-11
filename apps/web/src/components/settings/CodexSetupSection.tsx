@@ -623,7 +623,7 @@ function ManagedCodexSetup({
         ) : null}
         {handoffUrl ? (
           <details>
-            <summary className="cursor-default">
+            <summary className="cursor-pointer">
               <T>Other ways to connect</T>
             </summary>
             <Button className="mt-2" size="sm" variant="outline" render={<a href={handoffUrl} />}>

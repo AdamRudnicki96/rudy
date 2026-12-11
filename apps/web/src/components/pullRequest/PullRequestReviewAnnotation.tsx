@@ -189,7 +189,7 @@ export function InlineReviewThreads({
               aria-label={label}
               aria-expanded={expanded}
               // Sits on the commented line, which is the row above this annotation.
-              className="absolute right-3 bottom-full flex h-[var(--diffs-line-height,20px)] cursor-default items-center -space-x-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              className="absolute right-3 bottom-full flex h-[var(--diffs-line-height,20px)] cursor-pointer items-center -space-x-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               contentEditable={false}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={() =>
