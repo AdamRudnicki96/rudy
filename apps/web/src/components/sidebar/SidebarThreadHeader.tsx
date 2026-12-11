@@ -57,10 +57,11 @@ export function SidebarThreadHeader({
     : gt`New thread`;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex items-center gap-2">
       <SearchField
         ref={searchInputRef}
         nativeInput
+        className="flex-1"
         value={searchQuery}
         onChange={(event) => onSearchQueryChange(event.currentTarget.value)}
         onKeyDown={onSearchKeyDown}
@@ -129,19 +130,14 @@ export function SidebarThreadHeader({
         render={
           <Button
             type="button"
-            className="w-full justify-start"
+            size="icon"
+            aria-label={gt`New thread`}
             disabled={newThreadDisabled}
             onClick={onNewThread}
           />
         }
       >
         <PlusIcon />
-        {gt`New thread`}
-        {newThreadShortcutLabel ? (
-          <span aria-hidden className="ms-auto font-mono text-xs opacity-70">
-            {newThreadShortcutLabel}
-          </span>
-        ) : null}
       </SharedTooltipTrigger>
     </div>
   );
