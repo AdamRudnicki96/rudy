@@ -1753,7 +1753,7 @@ function TerminalPaneView({
           {paneActions}
         </div>
       ) : (
-        <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border/70 bg-muted/20 px-1.5">
+        <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border/70 px-1.5">
           <div
             className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"

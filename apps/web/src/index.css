@@ -1085,7 +1085,10 @@
 :root {
   color-scheme: light;
   --radius: 0.5rem;
-  /* Rudy islands: the window frame (chrome) sits behind rounded surfaces a step lighter. */
+  /* Rudy islands elevation, one step per nesting level so a parent color never
+     reappears inside its child: frame (--app-chrome-background) → island
+     (--background: sidebar, chat, right panel, terminal drawer) → inner card
+     (--surface-raised: composer, terminal panes) → raised (--accent: tab chips). */
   --background: #fff;
   --app-chrome-background: #e3e6eb;
   --toolbar-background: var(--background);
@@ -1153,7 +1156,7 @@
   --sidebar-stage-fade: var(--sidebar);
   --code-background: #f6f7f9;
   --code-foreground: var(--foreground);
-  --terminal-background: var(--background);
+  --terminal-background: var(--surface-raised);
   --terminal-foreground: var(--foreground);
   --terminal-cursor: #3d63f0;
   --terminal-selection-background: rgb(61 99 240 / 18%);
