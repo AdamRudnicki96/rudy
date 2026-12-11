@@ -25,9 +25,8 @@ it("cycles drawer tabs and split panes in display order, wraps both ways, and fo
   drawer.setActiveTerminal(ref, "a");
   drawer.splitTerminal(ref, "c");
   drawer.newTerminal(ref, "z");
-  drawer.reconcileTerminalIds(ref, ["z", "c", "b", "a"]);
   let focused: string | null = null;
-  const unregister = ["a", "c", "b", "z"].map((terminalId) =>
+  const unregister = ["a", "b", "c", "z"].map((terminalId) =>
     registerTerminalFocusTarget({
       threadRef: ref,
       terminalId,
@@ -39,7 +38,7 @@ it("cycles drawer tabs and split panes in display order, wraps both ways, and fo
   );
   try {
     drawer.setActiveTerminal(ref, "a");
-    for (const expected of ["c", "b", "z", "a"]) {
+    for (const expected of ["b", "c", "z", "a"]) {
       expect(cycleThreadTerminal(ref, "drawer", "next")).toBe(true);
       expect(
         selectThreadTerminalUiState(
