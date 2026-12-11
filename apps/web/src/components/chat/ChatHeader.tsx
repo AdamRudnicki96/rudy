@@ -7,6 +7,7 @@ import {
 import { contextMenuSourceOf } from "~/contextMenuSource";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
+  deriveLogicalProjectKeyFromSettings,
   resolveProjectDisplayTitle,
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
@@ -34,6 +35,7 @@ import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { readLocalApi } from "~/localApi";
 import { useProjects } from "../../state/entities";
 import { threadEnvironment } from "../../state/threads";
+import { useUiStateStore } from "../../uiStateStore";
 import { canShareWithGuestAtom } from "./guestShareAvailability";
 import { useAtomValue } from "@effect/atom-react";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
@@ -94,6 +96,15 @@ export const ChatHeader = memo(function ChatHeader({
   const gt = useGT();
   const projects = useProjects();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
+  const projectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
+  const activeProjectScopeKey = activeProject
+    ? deriveLogicalProjectKeyFromSettings(activeProject, projectGroupingSettings)
+    : null;
+  // The sidebar already names a project that is the only selected scope.
+  const isProjectScoped =
+    activeProjectScopeKey !== null &&
+    projectScopeKeys.length === 1 &&
+    projectScopeKeys[0] === activeProjectScopeKey;
   const activeProjectName = activeProject
     ? activeProject.isScratch
       ? gt`No project`
@@ -282,7 +293,7 @@ export const ChatHeader = memo(function ChatHeader({
         ariaLabel={gt`Thread breadcrumb`}
         className="flex-1 overflow-clip [overflow-clip-margin:2px]"
       >
-        {activeProject ? (
+        {activeProject && !isProjectScoped ? (
           <>
             <WorkspaceBreadcrumbItem className="shrink">
               <SharedTooltipTrigger
