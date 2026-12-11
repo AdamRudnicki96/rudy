@@ -1,8 +1,9 @@
 import { msg, T, useMessages } from "gt-react";
-import { CircleHelpIcon, TriangleAlertIcon } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { CircleHelpIcon, SquareTerminalIcon, TriangleAlertIcon } from "lucide-react";
+import { useRef, useState, useSyncExternalStore } from "react";
 
 import {
+  type ConfirmDialogRequest,
   completeConfirmDialogClose,
   readConfirmDialogState,
   respondToConfirmDialog,
@@ -19,6 +20,7 @@ import {
   AlertDialogTitle,
 } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
+import { Checkbox } from "./ui/checkbox";
 import type { MessageResolver } from "../i18n/messages";
 
 type ConfirmationCopy = {
@@ -57,6 +59,13 @@ function resolveConfirmDialogCopy(message: string, resolve: MessageResolver): Co
   };
 }
 
+function ConfirmDialogIcon({ request }: { request: ConfirmDialogRequest | null }) {
+  if (request?.icon === "terminal") {
+    return <SquareTerminalIcon />;
+  }
+  return request?.variant === "destructive" ? <TriangleAlertIcon /> : <CircleHelpIcon />;
+}
+
 export function ConfirmDialogHost() {
   const m = useMessages();
   const state = useSyncExternalStore(
@@ -64,32 +73,41 @@ export function ConfirmDialogHost() {
     readConfirmDialogState,
     readConfirmDialogState,
   );
+  // Remembering which request was checked resets the box for every new confirmation.
+  const [dontAskAgainFor, setDontAskAgainFor] = useState<ConfirmDialogRequest | null>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
-  const copy = resolveConfirmDialogCopy(state.status === "idle" ? "" : state.message, m);
-  const confirmVariant = state.status === "idle" ? "default" : state.variant;
-  const focusConfirm = state.status !== "idle" && state.initialFocus === "confirm";
+  const request = state.status === "idle" ? null : state.request;
+  const copy = resolveConfirmDialogCopy(request?.message ?? "", m);
+  const confirmVariant = request?.variant ?? "default";
+  const focusConfirm = request?.initialFocus === "confirm";
+  const dontAskAgain = request !== null && dontAskAgainFor === request;
+  const confirmLabel = request?.confirmLabel ?? <T>Confirm</T>;
   const onCancel = () => respondToConfirmDialog(false);
-  const onConfirm = () => respondToConfirmDialog(true);
+  const onConfirm = () => respondToConfirmDialog(true, dontAskAgain);
 
   return (
     <AlertDialog
       open={state.status === "confirming"}
       onOpenChange={(open) => {
-        if (!open) onCancel();
+        if (!open) {
+          onCancel();
+        }
       }}
       onOpenChangeComplete={(open) => {
-        if (!open) completeConfirmDialogClose();
+        if (!open) {
+          completeConfirmDialogClose();
+        }
       }}
     >
-      <AlertDialogPopup className="max-w-md">
+      <AlertDialogPopup
+        className="max-w-md"
+        // The checkbox comes first in the footer, so name Cancel or it would take focus.
+        {...(focusConfirm && confirmVariant === "default" ? {} : { initialFocus: cancelRef })}
+      >
         <AlertDialogHeader
-          icon={
-            confirmVariant === "destructive" ? (
-              <TriangleAlertIcon className="text-warning" />
-            ) : (
-              <CircleHelpIcon className="text-primary" />
-            )
-          }
+          icon={<ConfirmDialogIcon request={request} />}
+          iconTone={confirmVariant === "destructive" ? "destructive" : "default"}
         >
           <AlertDialogTitle>{copy.title}</AlertDialogTitle>
           {copy.description ? (
@@ -98,17 +116,26 @@ export function ConfirmDialogHost() {
             </AlertDialogDescription>
           ) : null}
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose render={<Button size="sm" variant="outline" />}>
+        <AlertDialogFooter variant="strip">
+          {request?.onDontAskAgain ? (
+            <label className="flex cursor-default items-center gap-2 text-xs text-muted-foreground select-none sm:me-auto">
+              <Checkbox
+                checked={dontAskAgain}
+                onCheckedChange={(checked) => setDontAskAgainFor(checked ? request : null)}
+              />
+              <T>Don't ask again</T>
+            </label>
+          ) : null}
+          <AlertDialogClose ref={cancelRef} render={<Button size="sm" variant="ghost" />}>
             <T>Cancel</T>
           </AlertDialogClose>
           {focusConfirm && confirmVariant === "default" ? (
             <AlertDialogAction size="sm" onClick={onConfirm}>
-              <T>Confirm</T>
+              {confirmLabel}
             </AlertDialogAction>
           ) : (
             <Button size="sm" variant={confirmVariant} onClick={onConfirm}>
-              <T>Confirm</T>
+              {confirmLabel}
             </Button>
           )}
         </AlertDialogFooter>

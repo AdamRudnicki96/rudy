@@ -100,9 +100,13 @@ function AlertDialogPopup({
 function AlertDialogHeader({
   className,
   icon,
+  iconTone = "default",
   children,
   ...props
-}: React.ComponentProps<"div"> & { icon?: React.ReactNode }) {
+}: React.ComponentProps<"div"> & {
+  icon?: React.ReactNode;
+  iconTone?: "default" | "destructive";
+}) {
   if (icon === undefined) {
     return (
       <div
@@ -120,16 +124,26 @@ function AlertDialogHeader({
   return (
     <div
       className={cn(
-        "flex min-h-0 cursor-default select-none items-start gap-3 px-5 pt-5 pb-3 text-left",
+        "flex min-h-0 cursor-default select-none items-start gap-3.5 px-5 pt-5 pb-5 text-left",
         className,
       )}
       data-slot="alert-dialog-header"
       {...props}
     >
-      <span className="mt-px flex shrink-0 [&_svg]:size-6" aria-hidden>
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4.5",
+          iconTone === "destructive"
+            ? "bg-destructive/16 text-destructive-foreground"
+            : "bg-primary/14 text-primary",
+        )}
+        aria-hidden
+      >
         {icon}
       </span>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">{children}</div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1 pt-px [&_[data-slot=alert-dialog-title]]:text-[14px]">
+        {children}
+      </div>
     </div>
   );
 }
@@ -139,7 +153,7 @@ function AlertDialogFooter({
   variant = "default",
   ...props
 }: React.ComponentProps<"div"> & {
-  variant?: "default" | "bare";
+  variant?: "default" | "bare" | "strip";
 }) {
   return (
     <div
@@ -147,6 +161,8 @@ function AlertDialogFooter({
         "flex flex-col-reverse gap-2 px-5 sm:flex-row sm:flex-wrap sm:justify-end",
         variant === "default" && "pt-2 pb-4",
         variant === "bare" && "pb-4",
+        variant === "strip" &&
+          "border-t border-foreground/7 bg-foreground/[0.025] py-2.5 sm:items-center sm:rounded-b-[calc(var(--radius-xl)-1px)] sm:pe-3.5",
         className,
       )}
       data-slot="alert-dialog-footer"

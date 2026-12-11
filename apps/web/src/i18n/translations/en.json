@@ -21,6 +21,8 @@
     ["organization"],
     " manages Rudy updates. Only stable releases can be installed."
   ],
+  "9721b5dd17a5b616": "Close Terminals",
+  "0f2398490ff2d64e": "Close Terminal",
   "78f24f0bffc911e5": [["organization"], " limits threads to Supervised."],
   "3d01047596ba4f86": [["organization"], " limits threads to Auto-accept edits."],
   "82c17aed007413e9": [["organization"], " limits threads to Auto."],
@@ -6623,6 +6625,7 @@
   "32fc3d65c651252d": "Confirm action",
   "ba27d9c3929e12cb": "This action requires your confirmation.",
   "e74139c17fab1fa1": "Confirm",
+  "7833bb766b06f6d4": "Don't ask again",
   "4e1e3ca19a39d805": ["New device signed in to ", ["environmentLabel"]],
   "eafabd7f251f7a5b": [
     "New device signed in to ",

@@ -1412,10 +1412,18 @@ export interface DesktopPreviewBridge {
 
 export type ConfirmDialogVariant = "default" | "destructive";
 
+export type ConfirmDialogIcon = "terminal";
+
 export interface ConfirmDialogOptions {
   readonly variant?: ConfirmDialogVariant;
   /** Which button takes focus on open. Defaults to Cancel; destructive confirms always keep Cancel. */
   readonly initialFocus?: "confirm" | "cancel";
+  /** Names the action on the confirm button, such as "Close Terminal". Defaults to "Confirm". */
+  readonly confirmLabel?: string;
+  /** Replaces the variant's default icon with one naming what the action touches. */
+  readonly icon?: ConfirmDialogIcon;
+  /** Shows a "Don't ask again" checkbox; called when the user confirms with it checked. */
+  readonly onDontAskAgain?: () => void;
 }
 
 export interface LocalApi {
