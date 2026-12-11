@@ -2060,7 +2060,7 @@ function TerminalPaneView({
       )}
 
       <div
-        className="min-h-0 min-w-0 flex-1"
+        className={cn("min-h-0 min-w-0 flex-1 px-2 pb-2", hasSingleTab ? "pt-2" : "pt-0.5")}
         {...(hasSingleTab
           ? { "aria-label": paneLabel }
           : {
