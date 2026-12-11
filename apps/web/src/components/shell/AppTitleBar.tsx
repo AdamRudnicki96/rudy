@@ -27,7 +27,7 @@ export function AppTitleBar(): ReactElement {
     <div
       data-app-titlebar=""
       className={cn(
-        "fixed inset-x-0 top-0 z-40 hidden h-(--workspace-topbar-height) items-center gap-1 bg-linear-to-b from-primary/10 to-transparent ps-(--workspace-titlebar-content-left) pe-(--app-titlebar-end-inset) md:flex",
+        "fixed inset-x-0 top-0 z-40 hidden h-(--workspace-topbar-height) items-center gap-1 ps-(--workspace-titlebar-content-left) pe-(--app-titlebar-end-inset) md:flex",
         isElectron && "drag-region",
       )}
     >
