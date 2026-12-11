@@ -184,7 +184,7 @@ function TrackerRow({
   const summary = issueTrackerSummary(tracker, bindings, messages);
 
   return (
-    <div className="first:rounded-t-xl last:rounded-b-xl transition-colors hover:bg-muted/20">
+    <div className="first:rounded-t-xl last:rounded-b-xl hover:bg-muted/20">
       <div className="flex items-center justify-between gap-3 px-3 py-3 sm:px-4">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -219,9 +219,7 @@ function TrackerRow({
           aria-expanded={isExpanded}
           aria-label={gt`Toggle ${{ tracker: tracker.displayName }} details`}
         >
-          <ChevronDownIcon
-            className={cn("size-3.5 transition-transform", isExpanded && "rotate-180")}
-          />
+          <ChevronDownIcon className={cn("size-3.5", isExpanded && "rotate-180")} />
         </Button>
       </div>
       <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>

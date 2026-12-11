@@ -21,7 +21,7 @@ import {
 import { m } from "../../i18n/messages";
 import { Button } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
+import { SearchField } from "../ui/search-field";
 import { SettingsPageContainer, SettingsSection } from "./settingsLayout";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -91,7 +91,7 @@ function LicenseNoticeRow({
           <CollapsibleTrigger className="group flex min-h-10 min-w-0 flex-1 items-center gap-2.5 px-3 text-left sm:min-h-9 sm:px-4">
             <ChevronRightIcon
               aria-hidden
-              className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-data-panel-open:rotate-90"
+              className="size-3.5 shrink-0 text-muted-foreground group-data-panel-open:rotate-90"
             />
             <span className="flex min-w-0 flex-1 items-baseline gap-2">
               <span className="truncate font-medium text-foreground">{entry.name}</span>
@@ -200,33 +200,27 @@ function LicenseHeaderAction({
       <div className="hidden sm:block">
         <LicenseCount filteredCount={filteredCount} totalCount={totalCount} />
       </div>
-      <InputGroup className="w-36 sm:w-44">
-        <InputGroupAddon>
-          <SearchIcon aria-hidden className="size-3" />
-        </InputGroupAddon>
-        <InputGroupInput
-          aria-label={gt`Search open-source licenses`}
-          autoFocus
-          onBlur={() => {
-            if (query.length === 0) onSearchOpenChange(false);
-          }}
-          onChange={(event) => onQueryChange(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (event.key !== "Escape") return;
-            event.preventDefault();
-            event.stopPropagation();
-            // Unmounting the focused input lets the dialog move focus to a control whose
-            // tooltip would swallow the next Esc; the surface keeps Esc closing Settings.
-            event.currentTarget.closest<HTMLElement>("[data-app-modal]")?.focus();
-            onQueryChange("");
-            onSearchOpenChange(false);
-          }}
-          placeholder={gt`Search licenses`}
-          size="sm"
-          type="search"
-          value={query}
-        />
-      </InputGroup>
+      <SearchField
+        className="w-36 sm:w-44"
+        aria-label={gt`Search open-source licenses`}
+        autoFocus
+        onBlur={() => {
+          if (query.length === 0) onSearchOpenChange(false);
+        }}
+        onChange={(event) => onQueryChange(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          event.stopPropagation();
+          // Unmounting the focused input lets the dialog move focus to a control whose
+          // tooltip would swallow the next Esc; the surface keeps Esc closing Settings.
+          event.currentTarget.closest<HTMLElement>("[data-app-modal]")?.focus();
+          onQueryChange("");
+          onSearchOpenChange(false);
+        }}
+        placeholder={gt`Search licenses`}
+        value={query}
+      />
     </div>
   );
 }

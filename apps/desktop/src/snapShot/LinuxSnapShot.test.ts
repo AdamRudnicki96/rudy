@@ -58,7 +58,6 @@ class FakeBus extends NodeEvents.EventEmitter {
   screenshotError: Error | undefined;
   extensionError: Error | undefined;
   activationError: Error | undefined;
-  animation: Promise<void> | undefined;
   sendResponse = true;
   differentHandle = false;
   wrongSender = false;
@@ -136,9 +135,6 @@ class FakeBus extends NodeEvents.EventEmitter {
       case "Activate":
         if (this.activationError) throw this.activationError;
         return reply([]);
-      case "Animate":
-        await this.animation;
-        return reply([]);
       default:
         throw new Error(`Unexpected method ${message.member}`);
     }
@@ -189,26 +185,21 @@ it.each([
   },
 );
 
-it("retains the authenticated connection until the compositor flight has landed", async () => {
+it("retains the authenticated connection through activation and never requests a flight", async () => {
   bus.portalVersion = 2;
   bus.extensionVersion = 2;
-  const snapshot = await captureLinuxWindow(appId, { flash: false, animate: true });
+  const snapshot = await captureLinuxWindow(appId, { flash: true });
   const feedback = snapshot!.feedback!;
-  expect(snapshot).toMatchObject({ png, window: metadata, feedback: { animationStarted: true } });
+  expect(snapshot).toMatchObject({ png, window: metadata });
   expect(bus.disconnect).not.toHaveBeenCalled();
   await feedback.activate("Rudy");
-  const landed = Promise.withResolvers<void>();
-  bus.animation = landed.promise;
-  const flight = feedback.animateTo({ x: 0.1, y: 0.8, width: 0.2, height: 0.1 });
-  const complete = feedback.complete();
   expect(bus.disconnect).not.toHaveBeenCalled();
-  landed.resolve();
-  await Promise.all([flight, complete]);
+  await feedback.complete();
   expect(
     bus.calls
       .filter((call) => ["CaptureWithFeedback", "Activate", "Animate"].includes(call.member))
       .map((call) => call.body),
-  ).toEqual([[false, true], ["Rudy"], [0.1, 0.8, 0.2, 0.1]]);
+  ).toEqual([[true, false], ["Rudy"]]);
   expect(bus.disconnect).toHaveBeenCalledOnce();
   feedback.close();
   expect(bus.disconnect).toHaveBeenCalledOnce();
@@ -217,7 +208,7 @@ it("retains the authenticated connection until the compositor flight has landed"
 it("keeps capture working with v1 and does not request unavailable effects", async () => {
   bus.portalVersion = 2;
   bus.extensionVersion = 1;
-  expect(await captureLinuxWindow(appId, { flash: true, animate: true })).toEqual({
+  expect(await captureLinuxWindow(appId, { flash: true })).toEqual({
     png,
     window: metadata,
   });

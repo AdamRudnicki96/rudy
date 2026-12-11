@@ -29,6 +29,9 @@ import { startDesktopUpdateLaunchNotice } from "./components/sidebar/updateEvery
 import { startSlowRpcRequestToasts } from "./components/SlowRpcRequestToastCoordinator";
 import { startThreadNotifications } from "./components/ThreadNotificationCoordinator";
 import { startQuitConfirmation } from "./quitConfirmation";
+import { startDesktopEditMenu } from "./desktopEditMenu";
+import { setContextMenuShortcutLabeler } from "./contextMenuFallback";
+import { shortcutLabelForCommand } from "./keybindings";
 import { startGuideRunNotifications } from "./components/pullRequest/guide/PullRequestGuideRunCoordinator";
 import { APP_BASE_NAME, APP_DISPLAY_NAME, APP_STAGE_LABEL } from "./branding";
 import { resolveServerBackedAppDisplayName, resolveWindowTitle } from "./branding.logic";
@@ -59,7 +62,7 @@ import { startProviderAuthDelivery } from "./providerAuthDelivery";
 import { getRouter, type AppRouter } from "./router";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 import { environmentProjects } from "./state/projects";
-import { primaryServerConfigAtom } from "./state/server";
+import { primaryServerConfigAtom, primaryServerKeybindingsAtom } from "./state/server";
 import { environmentShell } from "./state/shell";
 import { installChatRouteCommands } from "./shortcuts/chatRouteCommands";
 import { startWorkspaceFocus } from "./lib/workspaceFocus";
@@ -322,6 +325,10 @@ export function startAppServices(): AppRouter {
   startGuideRunNotifications(appAtomRegistry, router);
   if (isElectron) startDesktopUpdateLaunchNotice();
   if (isElectron) startQuitConfirmation(appAtomRegistry);
+  setContextMenuShortcutLabeler((command) =>
+    shortcutLabelForCommand(appAtomRegistry.get(primaryServerKeybindingsAtom), command),
+  );
+  if (window.desktopBridge) startDesktopEditMenu(window.desktopBridge);
 
   return router;
 }

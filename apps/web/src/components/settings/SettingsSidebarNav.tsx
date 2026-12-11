@@ -32,16 +32,15 @@ import {
   ShieldCheckIcon,
   SmartphoneIcon,
   WrenchIcon,
-  XIcon,
 } from "lucide-react";
 import { resolveEventKeys } from "@t3tools/shared/keybindings";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 
 import { cn } from "../../lib/utils";
-import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { PickerRowContent } from "../ui/picker-row-content";
+import { SearchField } from "../ui/search-field";
 import {
   SidebarContent,
   SidebarFooter,
@@ -49,7 +48,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarInput,
 } from "../ui/sidebar";
 import { scrollToSettingsTarget } from "./settingsLayout";
 import { useSettingsSectionPrefetch } from "./useSettingsSectionPrefetch";
@@ -225,6 +223,10 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
     setScrollActiveResult(true);
     setActiveResultIndex(0);
   };
+  const handleClearSearch = () => {
+    clearSearch();
+    searchInputRef.current?.focus();
+  };
   const handleSearchResultClick = (item: SettingsSearchItem) => {
     clearSearch();
     setCompactSearchOpen(false);
@@ -290,60 +292,38 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
       <SidebarContent className="overflow-x-hidden">
         <SidebarGroup>
           <div className="flex flex-col gap-2">
-            <div
-              className={cn(
-                "flex h-8 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
-                !compactSearchOpen && "max-md:hidden",
-              )}
-            >
-              <SearchIcon className="size-4 shrink-0 text-sidebar-muted-foreground/80" />
-              {/* Native search inputs clear on Escape even during IME composition. */}
-              <SidebarInput
-                ref={searchInputRef}
-                nativeInput
-                type="text"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.currentTarget.value);
-                  setScrollActiveResult(true);
-                  setActiveResultIndex(0);
-                }}
-                onKeyDown={handleSearchKeyDown}
-                onFocus={() => setCompactSearchOpen(true)}
-                onBlur={() => {
-                  if (!isSearching) setCompactSearchOpen(false);
-                }}
-                placeholder={gt`Search`}
-                aria-label={gt`Search settings`}
-                role="combobox"
-                aria-autocomplete="list"
-                aria-expanded={isSearching && hasResults}
-                aria-controls={isSearching && hasResults ? "settings-search-results" : undefined}
-                aria-activedescendant={
-                  isSearching && results[activeResultIndex]
-                    ? `settings-search-result-${results[activeResultIndex].id}`
-                    : undefined
-                }
-                className="min-w-0 flex-1"
-              />
-              {isSearching ? (
-                <Button
-                  type="button"
-                  size="icon-micro"
-                  variant="ghost-muted"
-                  className="shrink-0"
-                  aria-label={gt`Clear settings search`}
-                  onClick={() => {
-                    clearSearch();
-                    searchInputRef.current?.focus();
-                  }}
-                >
-                  <XIcon className="size-3" />
-                </Button>
-              ) : (
-                <Kbd>/</Kbd>
-              )}
-            </div>
+            {/* Native search inputs clear on Escape even during IME composition. */}
+            <SearchField
+              className={cn(!compactSearchOpen && "max-md:hidden")}
+              ref={searchInputRef}
+              nativeInput
+              type="text"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.currentTarget.value);
+                setScrollActiveResult(true);
+                setActiveResultIndex(0);
+              }}
+              onKeyDown={handleSearchKeyDown}
+              onFocus={() => setCompactSearchOpen(true)}
+              onBlur={() => {
+                if (!isSearching) setCompactSearchOpen(false);
+              }}
+              placeholder={gt`Search`}
+              aria-label={gt`Search settings`}
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={isSearching && hasResults}
+              aria-controls={isSearching && hasResults ? "settings-search-results" : undefined}
+              aria-activedescendant={
+                isSearching && results[activeResultIndex]
+                  ? `settings-search-result-${results[activeResultIndex].id}`
+                  : undefined
+              }
+              onClear={isSearching ? handleClearSearch : undefined}
+              clearLabel={gt`Clear settings search`}
+              trailing={isSearching ? null : <Kbd className="shrink-0">/</Kbd>}
+            />
             {isSearching && results.length === 0 ? (
               <p
                 role="status"

@@ -1,7 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
+import { cn } from "~/lib/utils";
+
+import { FLOATING_SIDE_OFFSET } from "./ui/floatingSurface";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 import { TooltipPopup } from "./ui/tooltip";
-import { cn } from "~/lib/utils";
 
 const HOVER_CARD_CLASS_NAME = "max-w-80 text-left whitespace-normal";
 
@@ -16,7 +18,7 @@ export function ThreadHoverCardTrigger({
   card,
   side = "right",
   align = "start",
-  sideOffset = 4,
+  sideOffset = FLOATING_SIDE_OFFSET,
   ...props
 }: Omit<ComponentProps<typeof SharedTooltipTrigger>, "label" | "variant" | "className"> & {
   card: ReactNode;

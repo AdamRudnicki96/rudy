@@ -447,8 +447,7 @@ export function UsageProviderChart({
   );
 
   const toY = (value: number) => valueToY(value, scale.max);
-  const seriesClassName = (loading: boolean) =>
-    cn("transition-opacity", loading && "opacity-40 delay-150");
+  const seriesClassName = (loading: boolean) => cn(loading && "opacity-40");
   const format = (value: number) =>
     metric === "tokens" ? formatTokens(value, locale) : formatUsd(value, locale);
   const formatPeriod = (period: string) =>

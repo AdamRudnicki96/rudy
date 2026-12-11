@@ -25,7 +25,6 @@ import {
   ThreadId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
-import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
 import { isMacPlatform } from "@t3tools/shared/keybindings";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -557,211 +556,23 @@ function overflowingParts(card: HTMLElement) {
 describe("sidebar thread card layout", () => {
   const states = ["plain", "long", "linked", "working", "pinned"] as const;
   const RUNNING_TERMINALS = ["term-1"];
-  // Heights per thread state, in the order above, including the li's py-0.5.
+  // Heights per thread state, in the order above, including the li's py-0.5. Cards have one fixed
+  // shape, so a stored row layout no longer changes them.
   it.each([
-    { name: "default", layout: {}, heights: [82, 82, 82, 82, 82] },
+    { name: "default", layout: {}, heights: [32, 32, 32, 32, 32] },
     // Heights are measured back at the 16px default, so the card must scale with its contents.
     {
       name: "default, 20px interface font",
       layout: {},
       fontSize: 20,
-      heights: [82, 82, 82, 82, 82],
+      heights: [32, 32, 32, 32, 32],
     },
     {
-      name: "title beside the project icon",
-      layout: {
-        top: ["projectIcon", "title", "spacer", "time"],
-        middle: ["projectName"],
-        bottom: ["branch", "spacer", "terminals", "pullRequest", "issues", "agents"],
-      },
-      heights: [82, 82, 82, 82, 82],
+      name: "a stored layout",
+      layout: { top: ["title", "time"], middle: [], bottom: ["agents"] },
+      heights: [32, 32, 32, 32, 32],
     },
-    {
-      name: "everything on one line",
-      layout: {
-        top: [
-          "projectIcon",
-          "projectName",
-          "title",
-          "branch",
-          "terminals",
-          "pullRequest",
-          "issues",
-          "agents",
-          "spacer",
-          "time",
-        ],
-        middle: [],
-        bottom: [],
-        hidden: ["environment"],
-      },
-      heights: [40, 40, 40, 40, 40],
-    },
-    {
-      name: "fixed height",
-      layout: {
-        top: ["projectIcon", "projectName", "spacer"],
-        middle: ["title"],
-        bottom: ["branch", "spacer", "agents"],
-        // An older layout that kept only one line still means a fixed height.
-        keep: ["bottom"],
-      },
-      heights: [82, 82, 82, 82, 82],
-    },
-    {
-      // A kept line with nothing on it still folds.
-      name: "fixed height, title on top, empty middle",
-      layout: {
-        top: ["projectIcon", "title", "time"],
-        middle: [],
-        bottom: ["branch", "spacer", "pullRequest", "agents"],
-        hidden: ["projectName", "terminals", "issues"],
-        keep: ["middle", "bottom"],
-      },
-      heights: [58, 58, 58, 58, 58],
-    },
-    {
-      name: "fixed height with only the title",
-      layout: {
-        top: [],
-        middle: ["title"],
-        bottom: [],
-        hidden: [
-          "projectIcon",
-          "projectName",
-          "branch",
-          "agents",
-          "environment",
-          "terminals",
-          "subagents",
-          "pullRequest",
-          "issues",
-        ],
-        keep: ["middle", "bottom"],
-      },
-      heights: [64, 64, 64, 64, 64],
-    },
-    {
-      name: "fixed height with only agents under the title",
-      layout: {
-        top: ["projectIcon", "projectName"],
-        middle: ["title"],
-        bottom: ["spacer", "agents"],
-        hidden: ["branch", "terminals", "pullRequest", "issues", "time"],
-        keep: ["middle", "bottom"],
-      },
-      heights: [82, 82, 82, 82, 82],
-    },
-    {
-      // The time keeps a sparse card's last line, so that line never folds.
-      name: "time on the bottom line",
-      layout: {
-        top: ["projectIcon", "projectName"],
-        middle: ["title"],
-        bottom: ["branch", "spacer", "time"],
-      },
-      heights: [82, 82, 82, 82, 82],
-    },
-    {
-      // Under Fit, only the long title takes a second line; the hint stays at one line.
-      name: "title wrapping onto two lines",
-      layout: { middle: ["title:wrap"] },
-      heights: [82, 102, 82, 82, 82],
-      reserved: [82, 82, 82, 82, 82],
-    },
-    {
-      // Same height reserves the second line on every card.
-      name: "title wrapping, same height",
-      layout: { middle: ["title:wrap"], keep: ["middle", "bottom"] },
-      heights: [102, 102, 102, 102, 102],
-    },
-    {
-      // On the top line hover controls narrow the title, so it reserves both lines to not jump.
-      name: "title wrapping on the top line",
-      layout: {
-        top: ["projectIcon", "title:wrap", "time"],
-        middle: [],
-        bottom: ["environment:wide", "spacer", "pullRequest", "agents"],
-        hidden: ["projectName"],
-      },
-      heights: [78, 78, 78, 78, 78],
-    },
-    {
-      // With the time hidden, a status still shows, at the end of the top line.
-      name: "time hidden",
-      layout: {
-        top: ["projectIcon", "projectName", "spacer"],
-        middle: ["title"],
-        bottom: ["branch", "spacer", "terminals", "pullRequest", "issues", "agents"],
-        hidden: ["time"],
-      },
-      heights: [82, 82, 82, 82, 82],
-    },
-    {
-      // A time that ends the top line sits in the status slot, even after agents fold into it.
-      name: "title on top, agents folding into its line",
-      layout: {
-        top: ["projectIcon", "title", "time"],
-        middle: [],
-        bottom: ["branch", "agents"],
-        hidden: ["projectName", "terminals", "pullRequest", "issues", "environment"],
-      },
-      heights: [40, 58, 58, 58, 58],
-    },
-    {
-      name: "compact forms",
-      layout: {
-        top: ["projectIcon", "projectName", "branch:compact", "spacer", "time"],
-        middle: ["title", "environment:compact"],
-        bottom: ["terminals", "pullRequest", "issues", "spacer", "agents"],
-      },
-      heights: [64, 64, 82, 64, 64],
-    },
-    {
-      name: "spacers in odd places",
-      layout: {
-        top: ["spacer", "spacer", "projectIcon", "time", "spacer"],
-        middle: ["spacer", "title", "spacer", "agents"],
-        bottom: ["spacer", "projectName", "spacer", "branch", "spacer"],
-      },
-      heights: [82, 82, 82, 82, 82],
-    },
-    {
-      name: "empty middle, title on the bottom line",
-      layout: {
-        top: ["projectIcon", "projectName", "spacer", "time"],
-        middle: [],
-        bottom: ["title", "branch", "pullRequest", "issues", "agents"],
-      },
-      heights: [62, 62, 62, 62, 62],
-    },
-    // Threads on two machines show the environment; the long thread lives on the second one.
-    {
-      name: "two environments, default layout",
-      layout: {},
-      heights: [82, 82, 82, 82, 82],
-      environments: 2,
-    },
-    {
-      name: "two environments, wide environment on the bottom line",
-      layout: {
-        top: ["projectIcon", "projectName", "spacer", "time"],
-        middle: ["title"],
-        bottom: ["environment:wide", "branch", "spacer", "pullRequest", "issues", "agents"],
-      },
-      heights: [82, 82, 82, 82, 82],
-      environments: 2,
-    },
-    {
-      name: "two environments, wide environment crowding the title's line",
-      layout: {
-        top: ["projectIcon", "title", "environment:wide", "spacer", "time"],
-        middle: [],
-        bottom: ["branch", "spacer", "pullRequest", "agents"],
-      },
-      heights: [40, 58, 58, 58, 58],
-      environments: 2,
-    },
+    { name: "two environments", layout: {}, heights: [32, 32, 32, 32, 32], environments: 2 },
   ])("$name: every card fits the height it reserves", async (row) => {
     const { layout, heights } = row;
     const environments = "environments" in row ? row.environments : 1;
@@ -890,9 +701,7 @@ describe("sidebar thread card layout", () => {
     for (const state of states) {
       await expect.element(screen.getByText(thread(state).title).first()).toBeVisible();
     }
-    if (!("hidden" in layout && layout.hidden.includes("pullRequest"))) {
-      await expect.element(screen.getByRole("link", { name: /PR #4242/ })).toBeInTheDocument();
-    }
+    await expect.element(screen.getByRole("link", { name: /PR #4242/ })).toBeInTheDocument();
     for (const [index, state] of states.entries()) {
       const item = screen.container.querySelector<HTMLElement>(
         `[data-thread-item$="thread-${state}"]`,
@@ -901,70 +710,14 @@ describe("sidebar thread card layout", () => {
       const reserved =
         Number.parseFloat(getComputedStyle(item).containIntrinsicSize.replace("auto ", "")) / scale;
       expect(Math.round(item.getBoundingClientRect().height / scale), state).toBe(heights[index]);
-      expect(reserved + 4, `${state} reserved`).toBe(
-        ("reserved" in row ? row.reserved : heights)[index],
-      );
+      expect(reserved + 2, `${state} reserved`).toBe(heights[index]);
       expect(overflowingParts(card), state).toEqual([]);
-      const issueKey = card.querySelector<HTMLElement>(
-        '[aria-label^="Issue ABCDE-1234"] span > span',
-      );
-      if (issueKey) {
-        const button = issueKey.closest("button")!;
-        const siblings = [...button.parentElement!.children].filter((child) => child !== button);
-        // Past its old 64px cap (78px with the icon) the key takes only room the line's other
-        // text leaves over.
-        const grown = button.getBoundingClientRect().width / scale - 78;
-        const clippedText = siblings.filter(
-          (child) =>
-            child.classList.contains("basis-0") &&
-            [child, ...child.querySelectorAll("*")].some(
-              (node) => node.scrollWidth > node.clientWidth,
-            ),
-        );
-        if (clippedText.length > 0)
-          expect(grown, `${state}: issue key took a label's room`).toBeLessThan(1.5);
-        // And it is clipped only when it got at least the spacers' share of that room.
-        if (issueKey.scrollWidth > issueKey.clientWidth) {
-          const freeRoom = siblings
-            .filter((child) => child.classList.contains("flex-1"))
-            .reduce((sum, child) => sum + child.getBoundingClientRect().width / scale, 0);
-          expect(freeRoom, `${state}: issue key clipped beside free room`).toBeLessThanOrEqual(
-            Math.max(grown, 0) + 1,
-          );
-        }
-      }
-      if ("top" in layout && layout.top.at(-1) === "time") {
-        const inlineTime = card.querySelector(":scope > div:first-child > .tabular-nums");
-        expect(inlineTime, `${state}: time outside the status slot`).toBeNull();
-      }
-      if (state === "working") {
-        // The status takes the time's place: on its line, or the top line when the time is hidden.
-        const timeLine =
-          (["middle", "bottom"] as const).find(
-            (line) =>
-              line in layout && (layout as Record<string, string[]>)[line]!.includes("time"),
-          ) ?? "top";
-        const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
-        let working: Node | null = null;
-        while (working === null && walker.nextNode()) {
-          if (walker.currentNode.textContent === "Working") working = walker.currentNode;
-        }
-        const lines = [...card.children];
-        const statusLine = lines.findIndex((line) => line.contains(working));
-        expect(statusLine, "working: line holding the status").toBe(
-          timeLine === "top" ? 0 : timeLine === "bottom" ? lines.length - 1 : 1,
-        );
-      }
-      // The environment shows wherever the layout places it, as on main, even with one machine.
-      const resolved = resolveSidebarRowLayout(layout);
-      const placesEnvironment = (["top", "middle", "bottom"] as const).some((line) =>
-        resolved[line].some((token) => token.id === "environment"),
-      );
+      // The machine always shows as an icon named for it, even with one machine.
       const environmentLabel = state === "long" && environments === 2 ? remoteLabel : "This Mac";
-      const showsEnvironment =
-        card.querySelector(`[aria-label="${environmentLabel}"]`) !== null ||
-        card.textContent?.includes(environmentLabel) === true;
-      expect(showsEnvironment, `${state}: environment shown`).toBe(placesEnvironment);
+      expect(
+        card.querySelector(`[role=img][aria-label="${environmentLabel}"]`),
+        `${state}: environment shown`,
+      ).not.toBeNull();
       const title = screen.getByText(thread(state).title, { exact: true }).first().element();
       expect(title.getBoundingClientRect().width, state).toBeGreaterThan(0);
       // Hover swaps the status label for the row's controls.

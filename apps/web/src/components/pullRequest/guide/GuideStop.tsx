@@ -223,7 +223,7 @@ export function GuideStop({
                             />
                           ) : null}
                         </CollapsibleTrigger>
-                        <CollapsiblePanel animate={false}>
+                        <CollapsiblePanel>
                           {diff !== undefined ? (
                             <GuideFileDiff
                               path={file.path}

@@ -19,7 +19,8 @@ import {
   type LinkedThreadSurface,
 } from "./linkedThreadSurface";
 import type { ThreadPanelPresentation } from "./rightPanelLayout";
-import type { ChatFileAttachment } from "./types";
+import { moveTerminalBetweenPanes } from "./terminalPaneLayout";
+import type { ChatFileAttachment, ThreadTerminalPane } from "./types";
 
 const RIGHT_PANEL_KINDS = [
   "diff",
@@ -59,6 +60,7 @@ export type RightPanelSurface =
       terminalIds: string[];
       activeTerminalId: string;
       splitDirection?: "horizontal" | "vertical";
+      panes?: ThreadTerminalPane[];
     }
   | { id: "diff"; kind: "diff" }
   | {
@@ -262,14 +264,29 @@ interface RightPanelStoreState {
   /** Clears the surface's pending link only while it is still `revealUrl`. */
   settlePullRequestReveal: (ref: ScopedThreadRef, surfaceId: string, revealUrl: string) => void;
   openTerminal: (ref: ScopedThreadRef, terminalId: string) => void;
+  newTerminalTab: (
+    ref: ScopedThreadRef,
+    surfaceId: string,
+    terminalId: string,
+    targetTerminalId?: string,
+  ) => void;
   splitTerminal: (
     ref: ScopedThreadRef,
     surfaceId: string,
     terminalId: string,
     direction?: "horizontal" | "vertical",
+    targetTerminalId?: string,
   ) => void;
   activateTerminal: (ref: ScopedThreadRef, surfaceId: string, terminalId: string) => void;
   closeTerminal: (ref: ScopedThreadRef, surfaceId: string, terminalId: string) => void;
+  /** Moves a tab between or within the surface's splits; the session is untouched. */
+  moveTerminal: (
+    ref: ScopedThreadRef,
+    surfaceId: string,
+    terminalId: string,
+    targetPaneId: string,
+    targetIndex: number,
+  ) => void;
   activateSurface: (ref: ScopedThreadRef, surfaceId: string) => void;
   /** Agent-driven activation. Not a user action, so it does not move keyboard focus. */
   revealSurface: (ref: ScopedThreadRef, surfaceId: string) => void;
@@ -407,6 +424,19 @@ const terminalSurface = (terminalId: string): RightPanelSurface => ({
   terminalIds: [terminalId],
   activeTerminalId: terminalId,
 });
+
+type TerminalSurface = Extract<RightPanelSurface, { kind: "terminal" }>;
+
+function terminalPanesForSurface(surface: TerminalSurface): ThreadTerminalPane[] {
+  return (
+    surface.panes ??
+    surface.terminalIds.map((terminalId) => ({
+      id: `pane-${terminalId}`,
+      terminalIds: [terminalId],
+      activeTerminalId: terminalId,
+    }))
+  );
+}
 
 export type PullRequestSurface = Extract<RightPanelSurface, { kind: "pull-request" }>;
 
@@ -681,22 +711,41 @@ const withoutTerminal = (
         current.activeSurfaceId === surfaceId ? (fallback?.id ?? null) : current.activeSurfaceId,
     };
   }
+  const closedPane = surface.panes?.find((pane) => pane.terminalIds.includes(terminalId));
+  const siblingIds = closedPane?.terminalIds ?? surface.terminalIds;
+  const siblingIndex = siblingIds.indexOf(terminalId);
+  const nextActiveTerminalId =
+    surface.activeTerminalId === terminalId
+      ? (siblingIds[siblingIndex + 1] ??
+        siblingIds[siblingIndex - 1] ??
+        terminalIds[Math.min(surface.terminalIds.indexOf(terminalId), terminalIds.length - 1)] ??
+        surface.activeTerminalId)
+      : surface.activeTerminalId;
   return {
     ...current,
-    surfaces: current.surfaces.map((entry) =>
-      entry.id === surfaceId && entry.kind === "terminal"
-        ? {
-            ...entry,
-            terminalIds,
+    surfaces: current.surfaces.map((entry) => {
+      if (entry.id !== surfaceId || entry.kind !== "terminal") return entry;
+      const panes = entry.panes?.flatMap((pane) => {
+        const ids = pane.terminalIds.filter((id) => id !== terminalId);
+        if (ids.length === 0) return [];
+        return [
+          {
+            ...pane,
+            terminalIds: ids,
             activeTerminalId:
-              entry.activeTerminalId === terminalId
-                ? terminalIds[
-                    Math.min(entry.terminalIds.indexOf(terminalId), terminalIds.length - 1)
-                  ]!
-                : entry.activeTerminalId,
-          }
-        : entry,
-    ),
+              pane.activeTerminalId === terminalId
+                ? (ids[Math.min(siblingIndex, ids.length - 1)] ?? "")
+                : pane.activeTerminalId,
+          },
+        ];
+      });
+      return {
+        ...entry,
+        terminalIds,
+        activeTerminalId: nextActiveTerminalId,
+        ...(panes ? { panes } : {}),
+      };
+    }),
   };
 };
 
@@ -848,11 +897,48 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                       terminalIds.includes(surface.activeTerminalId)
                         ? surface.activeTerminalId
                         : (terminalIds[0] ?? surface.resourceId);
+                    const validTerminalIds =
+                      terminalIds.length > 0 ? terminalIds : [surface.resourceId];
+                    const panes =
+                      "panes" in surface && Array.isArray(surface.panes)
+                        ? surface.panes.flatMap((pane, index) => {
+                            if (!pane || typeof pane !== "object") return [];
+                            const ids =
+                              "terminalIds" in pane && Array.isArray(pane.terminalIds)
+                                ? [
+                                    ...new Set(
+                                      pane.terminalIds.filter(
+                                        (id): id is string =>
+                                          typeof id === "string" && validTerminalIds.includes(id),
+                                      ),
+                                    ),
+                                  ]
+                                : [];
+                            if (ids.length === 0) return [];
+                            const paneActiveTerminalId =
+                              "activeTerminalId" in pane &&
+                              typeof pane.activeTerminalId === "string" &&
+                              ids.includes(pane.activeTerminalId)
+                                ? pane.activeTerminalId
+                                : (ids[0] ?? activeTerminalId);
+                            return [
+                              {
+                                id:
+                                  "id" in pane && typeof pane.id === "string" && pane.id.length > 0
+                                    ? pane.id
+                                    : `pane-${index + 1}`,
+                                terminalIds: ids,
+                                activeTerminalId: paneActiveTerminalId,
+                              },
+                            ];
+                          })
+                        : undefined;
                     return [
                       {
                         ...surface,
-                        terminalIds: terminalIds.length > 0 ? terminalIds : [surface.resourceId],
+                        terminalIds: validTerminalIds,
                         activeTerminalId,
+                        ...(panes && panes.length > 0 ? { panes } : {}),
                       },
                     ];
                   })
@@ -1302,7 +1388,38 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             upsertSurface(current, terminalSurface(terminalId)),
           ),
         ),
-      splitTerminal: (ref, surfaceId, terminalId, direction = "horizontal") =>
+      newTerminalTab: (ref, surfaceId, terminalId, targetTerminalId) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(ref), (current) => ({
+            ...current,
+            isOpen: true,
+            activeSurfaceId: surfaceId,
+            surfaces: current.surfaces.map((surface) => {
+              if (surface.id !== surfaceId || surface.kind !== "terminal") return surface;
+              const targetId = targetTerminalId ?? surface.activeTerminalId;
+              const panes = terminalPanesForSurface(surface).map((pane) => ({
+                ...pane,
+                terminalIds: [...pane.terminalIds],
+              }));
+              const targetPane =
+                panes.find((pane) => pane.terminalIds.includes(targetId)) ?? panes[0];
+              if (!targetPane) return surface;
+              if (!targetPane.terminalIds.includes(terminalId)) {
+                targetPane.terminalIds.push(terminalId);
+              }
+              targetPane.activeTerminalId = terminalId;
+              return {
+                ...surface,
+                terminalIds: surface.terminalIds.includes(terminalId)
+                  ? surface.terminalIds
+                  : [...surface.terminalIds, terminalId],
+                activeTerminalId: terminalId,
+                panes,
+              };
+            }),
+          })),
+        ),
+      splitTerminal: (ref, surfaceId, terminalId, direction = "horizontal", targetTerminalId) =>
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => ({
             ...current,
@@ -1311,12 +1428,34 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             surfaces: current.surfaces.map((surface) => {
               if (surface.id !== surfaceId || surface.kind !== "terminal") return surface;
               const { splitDirection: _splitDirection, ...baseSurface } = surface;
+              if (!surface.panes) {
+                return {
+                  ...baseSurface,
+                  terminalIds: surface.terminalIds.includes(terminalId)
+                    ? surface.terminalIds
+                    : [...surface.terminalIds, terminalId],
+                  activeTerminalId: terminalId,
+                  ...(direction === "vertical" ? { splitDirection: "vertical" as const } : {}),
+                };
+              }
+              const panes = terminalPanesForSurface(surface).map((pane) => ({
+                ...pane,
+                terminalIds: [...pane.terminalIds],
+              }));
+              const targetId = targetTerminalId ?? surface.activeTerminalId;
+              const targetIndex = panes.findIndex((pane) => pane.terminalIds.includes(targetId));
+              panes.splice(Math.max(0, targetIndex) + 1, 0, {
+                id: `pane-${terminalId}`,
+                terminalIds: [terminalId],
+                activeTerminalId: terminalId,
+              });
               return {
                 ...baseSurface,
                 terminalIds: surface.terminalIds.includes(terminalId)
                   ? surface.terminalIds
                   : [...surface.terminalIds, terminalId],
                 activeTerminalId: terminalId,
+                panes,
                 ...(direction === "vertical" ? { splitDirection: "vertical" as const } : {}),
               };
             }),
@@ -1331,7 +1470,19 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               surface.id === surfaceId &&
               surface.kind === "terminal" &&
               surface.terminalIds.includes(terminalId)
-                ? { ...surface, activeTerminalId: terminalId }
+                ? {
+                    ...surface,
+                    activeTerminalId: terminalId,
+                    ...(surface.panes
+                      ? {
+                          panes: surface.panes.map((pane) =>
+                            pane.terminalIds.includes(terminalId)
+                              ? { ...pane, activeTerminalId: terminalId }
+                              : pane,
+                          ),
+                        }
+                      : {}),
+                  }
                 : surface,
             ),
           })),
@@ -1341,6 +1492,26 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
           closeAction(state, scopedThreadKey(ref), (current) =>
             withoutTerminal(current, surfaceId, terminalId),
           ),
+        ),
+      moveTerminal: (ref, surfaceId, terminalId, targetPaneId, targetIndex) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(ref), (current) => {
+            const surface = current.surfaces.find((entry) => entry.id === surfaceId);
+            if (surface?.kind !== "terminal") return current;
+            const panes = moveTerminalBetweenPanes(
+              terminalPanesForSurface(surface),
+              terminalId,
+              targetPaneId,
+              targetIndex,
+            );
+            if (!panes) return current;
+            return {
+              ...current,
+              surfaces: current.surfaces.map((entry) =>
+                entry === surface ? { ...surface, activeTerminalId: terminalId, panes } : entry,
+              ),
+            };
+          }),
         ),
       activateSurface: (ref, surfaceId) =>
         set((state) =>

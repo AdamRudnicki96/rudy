@@ -1,4 +1,5 @@
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useRender } from "@base-ui/react/use-render";
 
 import { cn } from "~/lib/utils";
@@ -13,11 +14,14 @@ import {
   renderRetainedPopup,
   useDialogActionInitialFocus,
 } from "~/components/ui/dialog";
+import { startDialogDrag } from "~/components/ui/dialog-drag";
 
+// Base UI's alert dialog root never closes on a backdrop press. Its parts are the dialog parts,
+// so a dialog root keeps them working and lets a press outside dismiss it like every other modal.
 function AlertDialog<Payload>(props: AlertDialogPrimitive.Root.Props<Payload>) {
   return (
     <ControlledOpenContext value={props.open}>
-      <AlertDialogPrimitive.Root {...props} />
+      <DialogPrimitive.Root {...props} />
     </ControlledOpenContext>
   );
 }
@@ -52,6 +56,7 @@ function AlertDialogPopup({
   className,
   bottomStickOnMobile = true,
   portalContainer,
+  onPointerDown,
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   bottomStickOnMobile?: boolean;
@@ -69,8 +74,13 @@ function AlertDialogPopup({
           className,
         )}
         data-slot="alert-dialog-popup"
+        role="alertdialog"
         initialFocus={initialFocus}
         render={renderRetainedPopup}
+        onPointerDown={(event) => {
+          onPointerDown?.(event);
+          startDialogDrag(event);
+        }}
         {...props}
       />
     ),
@@ -87,16 +97,54 @@ function AlertDialogPopup({
   );
 }
 
-function AlertDialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+function AlertDialogHeader({
+  className,
+  icon,
+  iconTone = "default",
+  children,
+  ...props
+}: React.ComponentProps<"div"> & {
+  icon?: React.ReactNode;
+  iconTone?: "default" | "destructive";
+}) {
+  if (icon === undefined) {
+    return (
+      <div
+        className={cn(
+          "flex min-h-0 cursor-default select-none flex-col gap-1.5 px-5 pt-4 pb-3 text-left",
+          className,
+        )}
+        data-slot="alert-dialog-header"
+        {...props}
+      >
+        {children}
+      </div>
+    );
+  }
   return (
     <div
       className={cn(
-        "flex min-h-0 flex-col gap-2 p-6 text-center max-sm:pb-4 sm:text-left",
+        "flex min-h-0 cursor-default select-none items-start gap-3.5 px-5 pt-5 pb-5 text-left",
         className,
       )}
       data-slot="alert-dialog-header"
       {...props}
-    />
+    >
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4.5",
+          iconTone === "destructive"
+            ? "bg-destructive/16 text-destructive-foreground"
+            : "bg-primary/14 text-primary",
+        )}
+        aria-hidden
+      >
+        {icon}
+      </span>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1 pt-px [&_[data-slot=alert-dialog-title]]:text-[14px]">
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -105,14 +153,16 @@ function AlertDialogFooter({
   variant = "default",
   ...props
 }: React.ComponentProps<"div"> & {
-  variant?: "default" | "bare";
+  variant?: "default" | "bare" | "strip";
 }) {
   return (
     <div
       className={cn(
-        "flex flex-col-reverse gap-2 px-6 sm:flex-row sm:flex-wrap sm:justify-end sm:rounded-b-[calc(var(--radius-2xl)-1px)]",
-        variant === "default" && "border-t bg-muted/72 py-4",
-        variant === "bare" && "pb-6",
+        "flex flex-col-reverse gap-2 px-5 sm:flex-row sm:flex-wrap sm:justify-end",
+        variant === "default" && "pt-2 pb-4",
+        variant === "bare" && "pb-4",
+        variant === "strip" &&
+          "border-t border-foreground/7 bg-foreground/[0.025] py-2.5 sm:items-center sm:rounded-b-[calc(var(--radius-xl)-1px)] sm:pe-3.5",
         className,
       )}
       data-slot="alert-dialog-footer"
@@ -124,7 +174,7 @@ function AlertDialogFooter({
 function AlertDialogTitle({ className, ...props }: AlertDialogPrimitive.Title.Props) {
   return (
     <AlertDialogPrimitive.Title
-      className={cn("wrap-anywhere shrink-0 font-semibold text-xl leading-snug", className)}
+      className={cn("wrap-anywhere shrink-0 font-semibold text-sm leading-snug", className)}
       data-slot="alert-dialog-title"
       {...props}
     />
@@ -135,7 +185,7 @@ function AlertDialogDescription({ className, ...props }: AlertDialogPrimitive.De
   return (
     <AlertDialogPrimitive.Description
       className={cn(
-        "wrap-anywhere max-h-[min(24rem,60dvh)] min-h-0 overflow-y-auto overscroll-contain text-muted-foreground text-sm select-text",
+        "wrap-anywhere max-h-[min(24rem,60dvh)] min-h-0 overflow-y-auto overscroll-contain text-muted-foreground text-[13px] select-text",
         className,
       )}
       data-slot="alert-dialog-description"

@@ -9,7 +9,6 @@ import {
   FileJsonIcon,
   MinusIcon,
   PlusIcon,
-  SearchIcon,
   TriangleAlertIcon,
   XIcon,
 } from "lucide-react";
@@ -56,6 +55,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { Kbd, KbdGroup } from "../ui/kbd";
+import { SearchField } from "../ui/search-field";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import {
@@ -128,32 +128,26 @@ function KeybindingsSearchInput({
 }) {
   const gt = useGT();
   return (
-    <InputGroup className="min-w-0 basis-full **:[input]:h-9 sm:basis-0 sm:flex-1 sm:**:[input]:h-8">
-      <InputGroupAddon>
-        <SearchIcon aria-hidden className="size-3.5" />
-      </InputGroupAddon>
-      {/* Native search inputs clear on Escape even during IME composition. */}
-      <InputGroupInput
-        ref={inputRef}
-        type="text"
-        role="searchbox"
-        enterKeyHint="search"
-        value={query}
-        onChange={(event) => onChange(event.currentTarget.value)}
-        onKeyDown={(event) => {
-          if (!isBareEscape(event) || event.nativeEvent.isComposing || event.keyCode === 229)
-            return;
-          event.preventDefault();
-          if (query.length > 0 || event.repeat) {
-            event.stopPropagation();
-            onChange("");
-          } else event.currentTarget.blur();
-        }}
-        placeholder={gt`Search keybindings`}
-        aria-label={gt`Search keybindings`}
-        size="sm"
-      />
-    </InputGroup>
+    // Native search inputs clear on Escape even during IME composition.
+    <SearchField
+      className="basis-full sm:basis-0 sm:flex-1"
+      ref={inputRef}
+      type="text"
+      role="searchbox"
+      enterKeyHint="search"
+      value={query}
+      onChange={(event) => onChange(event.currentTarget.value)}
+      onKeyDown={(event) => {
+        if (!isBareEscape(event) || event.nativeEvent.isComposing || event.keyCode === 229) return;
+        event.preventDefault();
+        if (query.length > 0 || event.repeat) {
+          event.stopPropagation();
+          onChange("");
+        } else event.currentTarget.blur();
+      }}
+      placeholder={gt`Search keybindings`}
+      aria-label={gt`Search keybindings`}
+    />
   );
 }
 
@@ -238,7 +232,7 @@ function WarningTooltipIcon({
           tabIndex={focusable ? 0 : undefined}
           aria-label={label}
           className={cn(
-            "inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-warning outline-none transition-colors hover:bg-warning/10 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-warning/25",
+            "inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-warning outline-none hover:bg-warning/10 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-warning/25",
             className,
           )}
         />
@@ -338,7 +332,6 @@ function WhenExpressionRemoveButton({
   return (
     <Tooltip>
       <TooltipTrigger
-        delay={200}
         render={
           <Button
             type="button"
@@ -913,7 +906,7 @@ function KeybindingKeyControl({
               : formatShortcutLabel(row.binding.shortcut),
           }}`}
           className={cn(
-            "inline-flex h-8 cursor-pointer items-center rounded-md border border-transparent px-1.5 sm:h-7 outline-none transition-colors hover:border-border/70 hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/24",
+            "inline-flex h-8 cursor-pointer items-center rounded-md border border-transparent px-1.5 sm:h-7 outline-none hover:border-border/70 hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/24",
             pillClassName,
           )}
         >
@@ -1107,7 +1100,7 @@ function KeybindingHoverRowMenu(props: {
   onRemove: (row: KeybindingRow) => void;
 }) {
   return (
-    <span className="flex items-center opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:opacity-100">
+    <span className="flex items-center opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:opacity-100">
       <KeybindingRowMenu {...props} />
     </span>
   );
@@ -1478,7 +1471,6 @@ function BrowserKeybindingNotice() {
   return (
     <Tooltip>
       <TooltipTrigger
-        delay={200}
         render={
           <Button size="icon-micro" variant="ghost-muted" aria-label={message}>
             <TriangleAlertIcon className="size-3.5 text-warning" />

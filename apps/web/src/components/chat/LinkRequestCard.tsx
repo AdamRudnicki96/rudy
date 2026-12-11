@@ -341,7 +341,7 @@ function LinkRequestDialog(props: {
             />
           ) : null}
         </WizardHeader>
-        <WizardPanel holdHeight={busy}>
+        <WizardPanel>
           <form
             id={formId}
             className="space-y-4"

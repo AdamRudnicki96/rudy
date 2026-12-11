@@ -486,13 +486,7 @@ export function QueuedRunsControl({
                     other: part`Show all ${{ count: items.length }} queued`,
                   },
                 )}`}
-            <ChevronDownIcon
-              aria-hidden
-              className={cn(
-                "size-3.5 transition-transform duration-150 motion-reduce:transition-none",
-                showAll && "rotate-180",
-              )}
-            />
+            <ChevronDownIcon aria-hidden className={cn("size-3.5", showAll && "rotate-180")} />
           </InlineButton>
         </div>
       ) : null}
@@ -648,7 +642,7 @@ function QueuedMessage(props: {
       </div>
       <div className="flex items-center gap-0.5 pe-1 text-xs text-muted-foreground">
         {props.message ? (
-          <span className="me-1 flex items-center gap-2 px-1 opacity-0 transition-opacity duration-200 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/queued:opacity-100">
+          <span className="me-1 flex items-center gap-2 px-1 opacity-0 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/queued:opacity-100">
             {attribution === "agent" &&
             senderRef &&
             // Only an environment this client is connected to can open the sender's thread there.

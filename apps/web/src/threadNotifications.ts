@@ -47,7 +47,7 @@ export function setNotificationBadge(count: number) {
     canvas.width = canvas.height = 64;
     const context = canvas.getContext("2d");
     if (context) {
-      context.fillStyle = "#e5484d";
+      context.fillStyle = "#fb2c36";
       context.beginPath();
       context.arc(32, 32, 28, 0, Math.PI * 2);
       context.fill();

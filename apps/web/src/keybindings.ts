@@ -419,11 +419,39 @@ export function isThreadNavigationShortcut(
   const command = resolveShortcutCommand(event, keybindings, options);
   return (
     threadTraversalDirectionFromCommand(command) !== null ||
-    threadJumpIndexFromCommand(command ?? "") !== null
+    threadJumpIndexFromCommand(command ?? "") !== null ||
+    projectJumpIndexFromCommand(command ?? "") !== null
   );
 }
 
 export function shouldShowThreadJumpHintsForModifiers(
+  modifiers: ShortcutModifierStateLike,
+  keybindings: ResolvedKeybindingsConfig,
+  options?: ShortcutMatchOptions,
+): boolean {
+  return shouldShowJumpHintsForModifiers(
+    THREAD_JUMP_KEYBINDING_COMMANDS,
+    modifiers,
+    keybindings,
+    options,
+  );
+}
+
+export function shouldShowProjectJumpHintsForModifiers(
+  modifiers: ShortcutModifierStateLike,
+  keybindings: ResolvedKeybindingsConfig,
+  options?: ShortcutMatchOptions,
+): boolean {
+  return shouldShowJumpHintsForModifiers(
+    PROJECT_JUMP_KEYBINDING_COMMANDS,
+    modifiers,
+    keybindings,
+    options,
+  );
+}
+
+function shouldShowJumpHintsForModifiers(
+  commands: ReadonlyArray<KeybindingCommand>,
   modifiers: ShortcutModifierStateLike,
   keybindings: ResolvedKeybindingsConfig,
   options?: ShortcutMatchOptions,
@@ -435,7 +463,7 @@ export function shouldShowThreadJumpHintsForModifiers(
 
   const platform = resolvePlatform(options);
 
-  for (const command of THREAD_JUMP_KEYBINDING_COMMANDS) {
+  for (const command of commands) {
     const shortcut = findEffectiveShortcutForCommand(keybindings, command, options);
     if (!shortcut) continue;
     if (matchesKeybindingShortcutModifiers(modifiers, shortcut, platform)) {

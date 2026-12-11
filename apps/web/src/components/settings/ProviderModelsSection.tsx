@@ -16,6 +16,7 @@ import { sortModelsForProviderInstance } from "../../modelOrdering";
 import { MAX_CUSTOM_MODEL_LENGTH } from "../../modelSelection";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { SearchField } from "../ui/search-field";
 import { Switch } from "../ui/switch";
 import { CustomModelEditor } from "./CustomModelEditor";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -350,7 +351,11 @@ export function ProviderModelsSection({
     <div className="lg:flex lg:h-full lg:min-h-0 lg:flex-col">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {showFilter ? (
-          <Input
+          // Native search inputs clear on Escape even during IME composition.
+          <SearchField
+            className="w-56 max-w-full"
+            type="text"
+            role="searchbox"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
             onKeyDown={(event) => {
@@ -361,8 +366,6 @@ export function ProviderModelsSection({
               setFilter("");
             }}
             placeholder={gt`Filter models`}
-            size="sm"
-            className="w-56 max-w-full"
             spellCheck={false}
             aria-label={gt`Filter models`}
           />
@@ -566,7 +569,7 @@ const ProviderModelRow = memo(function ProviderModelRow({
     <div
       data-model-slug={model.slug}
       className={cn(
-        "grid h-7 grid-cols-[1.5rem_minmax(0,1fr)_auto_minmax(5.5rem,auto)_auto] items-center gap-2 rounded-md px-2 transition-colors hover:bg-muted/30",
+        "grid h-7 grid-cols-[1.5rem_minmax(0,1fr)_auto_minmax(5.5rem,auto)_auto] items-center gap-2 rounded-md px-2 hover:bg-muted/30",
         isHidden && "opacity-50",
       )}
     >

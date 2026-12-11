@@ -11,7 +11,6 @@ const options = {
   bounds: { x: -800, y: 0, width: 800, height: 600 },
   pid: 123,
   flash: true,
-  animate: true,
 };
 let child: NodeEvents.EventEmitter & {
   stdin: NodeStream.PassThrough;
@@ -38,7 +37,7 @@ function event(value: unknown) {
   child.stdout.write(`${JSON.stringify(value)}\n`);
 }
 
-it("waits for compositor readiness and landing, then waits for cleanup on acknowledgement", async () => {
+it("waits for compositor readiness, never asks for a flight, and waits for cleanup on acknowledgement", async () => {
   const starting = startNativeCaptureFeedback("/helper", "/private", options);
   let ready = false;
   void starting.then(() => {
@@ -46,21 +45,14 @@ it("waits for compositor readiness and landing, then waits for cleanup on acknow
   });
   await Promise.resolve();
   expect(ready).toBe(false);
-  event({ event: "ready", animate: true });
+  expect(JSON.parse(spawn.mock.calls[0]?.[1][2])).toEqual({ ...options, animate: false });
+  event({ event: "ready", animate: false });
   const feedback = (await starting)!;
-  expect(feedback.animationStarted).toBe(true);
-  const frame = { x: 0.1, y: 0.7, width: 0.2, height: 0.1 };
-  const flight = feedback.animateTo('My "Draft"', frame);
   let completed = false;
   const complete = feedback.complete().then(() => {
     completed = true;
   });
-  expect(commands.map((line) => JSON.parse(line))).toEqual([
-    { command: "animate", title: 'My "Draft"', frame },
-  ]);
-  event({ event: "landed" });
-  await flight;
-  expect(commands.map((line) => JSON.parse(line))).toHaveLength(2);
+  expect(commands.map((line) => JSON.parse(line))).toEqual([{ command: "close" }]);
   expect(completed).toBe(false);
   child.emit("close");
   await complete;

@@ -2,7 +2,7 @@
 // @effect-diagnostics globalTimers:off -- Deadlines bound a native child/overlay; progress is receipt-driven.
 import * as NodeChildProcess from "node:child_process";
 import * as Schema from "effect/Schema";
-import type { LinuxCaptureFeedback, LinuxWindowMetadata } from "./LinuxSnapShot.ts";
+import type { LinuxWindowMetadata } from "./LinuxSnapShot.ts";
 
 const decodeEvent = Schema.decodeUnknownSync(
   Schema.fromJsonString(
@@ -13,32 +13,30 @@ const decodeEvent = Schema.decodeUnknownSync(
   ),
 );
 
-/** Ready and landed are compositor receipts. A requested animation is not proof it started. */
+/** Ready is the compositor's receipt that the flash overlay is up. */
 export async function startNativeCaptureFeedback(
   executable: string,
   directory: string,
-  options: { bounds: LinuxWindowMetadata["bounds"]; pid: number; flash: boolean; animate: boolean },
+  options: { bounds: LinuxWindowMetadata["bounds"]; pid: number; flash: boolean },
 ) {
+  // The helpers can also fly the capture into Rudy; Rudy never asks them to animate.
   const child = NodeChildProcess.spawn(
     executable,
-    ["feedback", directory, JSON.stringify(options)],
+    ["feedback", directory, JSON.stringify({ ...options, animate: false })],
     {
       stdio: ["pipe", "pipe", "ignore"],
     },
   );
-  const ready = Promise.withResolvers<boolean | undefined>();
-  const landed = Promise.withResolvers<void>();
+  const ready = Promise.withResolvers<boolean>();
   const exited = Promise.withResolvers<void>();
   let closed = false;
   let closing = false;
-  let flying = false;
   let buffer = "";
   let killTimer: ReturnType<typeof setTimeout> | undefined;
   const close = () => {
     if (closing || closed) return;
     closing = true;
-    ready.resolve(undefined);
-    landed.resolve();
+    ready.resolve(false);
     child.stdin.end('{"command":"close"}\n');
     killTimer = setTimeout(() => child.kill(), 1000);
     killTimer.unref();
@@ -54,8 +52,7 @@ export async function startNativeCaptureFeedback(
     clearTimeout(deadline);
     clearTimeout(readyDeadline);
     if (killTimer) clearTimeout(killTimer);
-    ready.resolve(undefined);
-    landed.resolve();
+    ready.resolve(false);
     exited.resolve();
   });
   child.stdout.setEncoding("utf8");
@@ -71,10 +68,9 @@ export async function startNativeCaptureFeedback(
         switch (event.event) {
           case "ready":
             clearTimeout(readyDeadline);
-            ready.resolve(event.animate);
+            ready.resolve(true);
             break;
           case "landed":
-            landed.resolve();
             break;
           case "done":
             close();
@@ -85,25 +81,14 @@ export async function startNativeCaptureFeedback(
       }
     }
   });
-  const animationStarted = await ready.promise;
-  if (animationStarted === undefined) {
+  if (!(await ready.promise)) {
     close();
     await exited.promise;
     return undefined;
   }
   return {
-    animationStarted,
     closed: exited.promise,
-    async animateTo(title: string, frame: Parameters<LinuxCaptureFeedback["animateTo"]>[0]) {
-      if (closing || closed || !animationStarted) return;
-      if (!flying) {
-        flying = true;
-        child.stdin.write(`${JSON.stringify({ command: "animate", title, frame })}\n`);
-      }
-      await landed.promise;
-    },
     async complete() {
-      if (flying) await landed.promise;
       close();
       await exited.promise;
     },

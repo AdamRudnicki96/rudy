@@ -638,9 +638,7 @@ function EventLogSection(props: {
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className="flex w-full items-center gap-1.5 border-b px-3 py-2.5 text-left text-xs font-medium text-muted-foreground">
         <T>Event log</T>
-        <ChevronDown
-          className={cn("ml-auto size-3.5 transition-transform", open && "rotate-180")}
-        />
+        <ChevronDown className={cn("ml-auto size-3.5", open && "rotate-180")} />
       </CollapsibleTrigger>
       <CollapsiblePanel>
         <EventLogEntries access={props.access} device={props.device} />

@@ -294,10 +294,7 @@ function ModelCard(props: ModelCardProps) {
                 aria-valuenow={percent}
                 className="h-1 overflow-hidden rounded-full bg-muted"
               >
-                <div
-                  className="h-full bg-primary transition-[width] duration-200"
-                  style={{ width: `${percent}%` }}
-                />
+                <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
               </div>
               <p className="mt-1 text-2xs text-muted-foreground">
                 {model.state === "verifying"

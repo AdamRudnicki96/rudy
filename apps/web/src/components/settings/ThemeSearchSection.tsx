@@ -1,7 +1,7 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
-import { ExternalLinkIcon, PackagePlusIcon, PaletteIcon, SearchIcon } from "lucide-react";
+import { ExternalLinkIcon, PackagePlusIcon, PaletteIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import {
   importOpenVsxThemeExtension,
@@ -27,7 +27,7 @@ import {
 } from "../ui/alert-dialog";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
+import { SearchField } from "../ui/search-field";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Spinner } from "../ui/spinner";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
@@ -318,32 +318,27 @@ export function ThemeSearchSection({
           <T>Find open-source themes from Open VSX.</T>
         </p>
       </div>
-      <InputGroup>
-        <InputGroupAddon>
-          {isSearching ? <Spinner aria-hidden /> : <SearchIcon aria-hidden />}
-        </InputGroupAddon>
-        {/* Native search inputs clear on Escape even during IME composition. */}
-        <InputGroupInput
-          aria-label={gt`Search Open VSX themes`}
-          autoFocus
-          onChange={(event) => changeQuery(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-            if (event.key === "Escape" && (query || event.repeat)) {
-              event.preventDefault();
-              event.stopPropagation();
-              changeQuery("");
-            }
-            if (event.key === "Enter" && !isSearching && installingId === null)
-              themeSearch.searchNow();
-          }}
-          placeholder={gt`Search themes...`}
-          role="searchbox"
-          size="lg"
-          type="text"
-          value={query}
-        />
-      </InputGroup>
+      {/* Native search inputs clear on Escape even during IME composition. */}
+      <SearchField
+        aria-label={gt`Search Open VSX themes`}
+        autoFocus
+        isBusy={isSearching}
+        onChange={(event) => changeQuery(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+          if (event.key === "Escape" && (query || event.repeat)) {
+            event.preventDefault();
+            event.stopPropagation();
+            changeQuery("");
+          }
+          if (event.key === "Enter" && !isSearching && installingId === null)
+            themeSearch.searchNow();
+        }}
+        placeholder={gt`Search themes...`}
+        role="searchbox"
+        type="text"
+        value={query}
+      />
 
       {!isSearching || results !== null ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -443,7 +438,7 @@ export function ThemeSearchSection({
               const action = isInstalled ? gt`Update` : gt`Install`;
               return (
                 <article
-                  className="group flex min-w-0 flex-col gap-3 rounded-xl border border-border/70 bg-card/60 p-3 transition-colors hover:bg-accent/20"
+                  className="group flex min-w-0 flex-col gap-3 rounded-xl border border-border/70 bg-card/60 p-3 hover:bg-accent/20"
                   key={extension.id}
                 >
                   <div className="flex min-w-0 gap-3">

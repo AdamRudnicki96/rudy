@@ -28,9 +28,6 @@ export interface ComposerBannerStackItem {
 
 const GROUPS = ["environment", "attention"] as const;
 
-const FADE_IN =
-  "transition-opacity duration-150 ease-out starting:opacity-0 motion-reduce:transition-none";
-
 /**
  * Notices about sending from this composer, each its own attached card. Consecutive cards join
  * edge to edge, and the last joins the composer or the drawer below it. Detached cards stand
@@ -48,13 +45,13 @@ export function ComposerBannerStack({
   );
   if (detached) {
     return ordered.map((item) => (
-      <div key={item.id} data-composer-banner-stack="true" className={FADE_IN}>
+      <div key={item.id} data-composer-banner-stack="true">
         <NoticeCard item={item} detached />
       </div>
     ));
   }
   return ordered.map((item) => (
-    <ComposerBanner.Attachment key={item.id} data-composer-banner-stack="true" className={FADE_IN}>
+    <ComposerBanner.Attachment key={item.id} data-composer-banner-stack="true">
       <NoticeCard item={item} />
     </ComposerBanner.Attachment>
   ));

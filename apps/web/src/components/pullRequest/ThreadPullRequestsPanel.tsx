@@ -34,6 +34,7 @@ import {
   COMPOSER_PULL_REQUEST_DRAG_TYPE,
   encodePullRequestDragPayload,
 } from "~/components/chat/composerMentionDrag";
+import { FLOATING_SIDE_OFFSET } from "~/components/ui/floatingSurface";
 import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { pullRequestLinkPanelTarget, useOpenPrLink } from "~/lib/openPullRequestLink";
 import { preloadPullRequestDetailPanel } from "../chat/rightPanelSurfacePreload";
@@ -373,7 +374,7 @@ function LinkRowImpl({
             anchor={menuAnchor}
             align={menuPosition ? "start" : "end"}
             side="bottom"
-            sideOffset={menuPosition ? 0 : 4}
+            sideOffset={menuPosition ? 0 : FLOATING_SIDE_OFFSET}
           >
             <MenuItem
               onClick={() =>

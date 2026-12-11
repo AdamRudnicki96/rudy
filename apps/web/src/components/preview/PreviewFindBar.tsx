@@ -2,7 +2,7 @@ import { useGT } from "gt-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from "lucide-react";
 import { Button } from "../ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
+import { SearchField } from "../ui/search-field";
 import { cn } from "~/lib/utils";
 import { previewBridge } from "./previewBridge";
 
@@ -82,60 +82,57 @@ export function PreviewFindBar({ tabId, focusRequestId, onClose }: PreviewFindBa
   const navigationDisabled = !result || result.matches === 0;
 
   return (
-    <div className="pointer-events-auto absolute top-3 right-3 z-40 w-[min(22rem,calc(100%-1.5rem))]">
-      <InputGroup
-        variant="popover"
-        size="lg"
-        role="search"
+    <div
+      role="search"
+      aria-label={gt`Find in page`}
+      className="pointer-events-auto absolute top-3 right-3 z-40 w-[min(22rem,calc(100%-1.5rem))]"
+    >
+      <SearchField
+        isFloating
+        ref={inputRef}
+        value={query}
         aria-label={gt`Find in page`}
-        className="w-full"
-      >
-        <InputGroupInput
-          ref={inputRef}
-          type="search"
-          size="sm"
-          value={query}
-          aria-label={gt`Find in page`}
-          placeholder={gt`Find in page`}
-          maxLength={200}
-          spellCheck={false}
-          autoComplete="off"
-          onChange={(event) => handleQueryChange(event.target.value)}
-          onKeyDown={handleKeyDown}
-        />
-        <InputGroupAddon align="inline-end" inset="pill">
-          <span
-            aria-live="polite"
-            className={cn(
-              "min-w-10 text-center text-xs tabular-nums",
-              noResults ? "text-destructive" : "text-muted-foreground",
-            )}
-          >
-            {label}
-          </span>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={gt`Previous match`}
-            disabled={navigationDisabled}
-            onClick={() => step(false)}
-          >
-            <ChevronUpIcon />
-          </Button>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={gt`Next match`}
-            disabled={navigationDisabled}
-            onClick={() => step(true)}
-          >
-            <ChevronDownIcon />
-          </Button>
-          <Button size="icon-xs" variant="ghost" aria-label={gt`Close find`} onClick={onClose}>
-            <XIcon />
-          </Button>
-        </InputGroupAddon>
-      </InputGroup>
+        placeholder={gt`Find in page`}
+        maxLength={200}
+        spellCheck={false}
+        autoComplete="off"
+        onChange={(event) => handleQueryChange(event.target.value)}
+        onKeyDown={handleKeyDown}
+        trailing={
+          <div className="flex shrink-0 items-center gap-0.5">
+            <span
+              aria-live="polite"
+              className={cn(
+                "min-w-10 text-center text-xs tabular-nums",
+                noResults ? "text-destructive" : "text-muted-foreground",
+              )}
+            >
+              {label}
+            </span>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={gt`Previous match`}
+              disabled={navigationDisabled}
+              onClick={() => step(false)}
+            >
+              <ChevronUpIcon />
+            </Button>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={gt`Next match`}
+              disabled={navigationDisabled}
+              onClick={() => step(true)}
+            >
+              <ChevronDownIcon />
+            </Button>
+            <Button size="icon-xs" variant="ghost" aria-label={gt`Close find`} onClick={onClose}>
+              <XIcon />
+            </Button>
+          </div>
+        }
+      />
     </div>
   );
 }

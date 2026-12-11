@@ -18,11 +18,15 @@ Style with Tailwind classes in the component that renders the element.
 
 - Global CSS, in [`index.css`](../../apps/web/src/index.css) or any other stylesheet, is only for
   what classes on the owning component can't express: generated Markdown or imperative DOM, custom
-  elements and shadow roots, animations, runtime theme variables, and browser or Electron
+  elements and shadow roots, indicator keyframes, runtime theme variables, and browser or Electron
   integration.
 - No `style={{ ... }}` or inline `<style>` for static values a class covers. Values computed at
   runtime are fine.
 - Theme-only rules use `@variant dark` and `@variant light`, not `.dark` selectors.
+- Nothing in the interface animates. Base UI's `data-starting-style` and `data-ending-style`
+  hooks, `transition-*`, and smooth scrolling are off the table; state changes land in one frame.
+  The exception is an activity indicator, which goes behind `motion-safe:` (or a
+  `prefers-reduced-motion: no-preference` query in CSS) and must not repaint every frame.
 
 ## Composition
 
@@ -33,7 +37,7 @@ The composer banners are the reference.
   merging classes with `cn`. Variants and density are props on `Root`. A slot that needs a control
   renders `Button`.
 - [`ComposerBannerStack.tsx`](../../apps/web/src/components/chat/ComposerBannerStack.tsx) composes
-  the slots and owns only stack behavior: priority, expand and collapse, dismiss transitions.
+  the slots and owns only stack behavior: priority, expand and collapse, dismissal.
 
 Build new UI the same way. Compose or extend a component instead of copying its markup and classes.
 When a call site repeats a treatment another one already uses, make it a variant or a slot on the

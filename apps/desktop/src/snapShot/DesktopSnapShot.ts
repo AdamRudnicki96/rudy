@@ -75,7 +75,6 @@ import {
   type RegionSnapShotPool,
   type RegionSnapShotSource,
 } from "./RegionSnapShot.ts";
-import { type SnapShotAnimationDestination, SnapShotTransition } from "./SnapShotTransition.ts";
 import {
   type AccessibilityProcessPool,
   makeSnapShotAccessibilityProcessPool,
@@ -102,10 +101,8 @@ const MAX_CAPTURE_HEIGHT = 1_600;
 const SHORTCUT_COOLDOWN_NS = 200_000_000n;
 const WAYLAND_MODIFIER_PAIR_UNAVAILABLE_MESSAGE =
   "Modifier-pair shortcuts aren't available in this Wayland session. Choose another shortcut or use Take snapshot from the command palette.";
-const FLASH_ANIMATION_DURATION_MS = 180;
-const FLASH_STATIC_DURATION_MS = 60;
-const FLASH_FRAME_INTERVAL_MS = 16;
-const FLASH_PEAK_OPACITY = 0.08;
+const FLASH_DURATION_MS = 60;
+const FLASH_OPACITY = 0.08;
 const MAC_SCREEN_CAPTURE_SETTINGS_URL = MAC_PERMISSION_SETTINGS_URLS["screen-recording"];
 const MAC_SCREEN_CAPTURE_PERMISSION_MESSAGE =
   "Allow Screen Recording in System Settings, then restart Rudy.";
@@ -214,11 +211,6 @@ export class DesktopSnapShot extends Context.Service<
       DesktopSnapShotError
     >;
     readonly read: (id: string) => Effect.Effect<DesktopSnapShotValue, DesktopSnapShotError>;
-    readonly setAnimationDestination: (
-      id: string,
-      destination: SnapShotAnimationDestination,
-    ) => Effect.Effect<void>;
-    readonly dismissAnimation: (id: string) => Effect.Effect<void>;
     readonly acknowledge: (id: string) => Effect.Effect<void, DesktopSnapShotError>;
   }
 >()("@t3tools/desktop/snapShot/DesktopSnapShot") {}
@@ -298,19 +290,10 @@ function macCommandFailure(cause: unknown) {
     : ({ status: "failed" } as const);
 }
 
-type SnapShotSystemAnimationSettings = Pick<
-  ReturnType<typeof Electron.systemPreferences.getAnimationSettings>,
-  "prefersReducedMotion" | "shouldRenderRichAnimation"
->;
-
 function captureMode(platform: NodeJS.Platform): DesktopSnapShotState["mode"] {
   if (platform === "linux")
     return isWaylandSession(platform, process.env) ? "portal" : "unavailable";
   return platform === "darwin" || platform === "win32" ? "direct" : "unavailable";
-}
-
-function shouldAnimateSnapShot(settings: SnapShotSystemAnimationSettings): boolean {
-  return settings.shouldRenderRichAnimation && !settings.prefersReducedMotion;
 }
 
 function snapShotThumbnailSize(active: ActiveWindow | undefined): Electron.Size {
@@ -454,7 +437,6 @@ async function captureSource({
   platform,
   settings,
   flash,
-  transition,
   imageTempPath,
   linuxAppId,
   kdeCapturePaths,
@@ -469,7 +451,6 @@ async function captureSource({
   platform: NodeJS.Platform;
   settings: ClientSettings;
   flash: SnapShotFlash;
-  transition: SnapShotTransition;
   imageTempPath: string;
   linuxAppId: string;
   kdeCapturePaths: KdeCapturePaths;
@@ -486,7 +467,6 @@ async function captureSource({
   const destinationWindow =
     Electron.BrowserWindow.getFocusedWindow() ??
     Electron.BrowserWindow.getAllWindows().find((window) => !window.isDestroyed());
-  const destinationWindowBounds = destinationWindow?.getBounds();
   {
     const revealPreparation =
       platform === "win32" ? prepareReveal().catch(() => undefined) : Promise.resolve();
@@ -520,12 +500,7 @@ async function captureSource({
       const { captureLinuxWindow } = await import("./LinuxSnapShot.ts");
       const snapshot = await captureLinuxWindow(
         linuxAppId,
-        {
-          flash: settings.snapShotFlash,
-          animate:
-            settings.snapShotAnimations &&
-            shouldAnimateSnapShot(Electron.systemPreferences.getAnimationSettings()),
-        },
+        { flash: settings.snapShotFlash },
         kdeCapturePaths,
         hyprlandCapturePaths,
       );
@@ -585,25 +560,13 @@ async function captureSource({
         linuxActivationFailure = { cause };
       });
     }
-    const animationStarted =
-      linuxFeedback?.animationStarted ??
-      (await showCaptureFeedback(
-        transition,
-        flash,
-        captureId,
-        `data:image/png;base64,${png.toString("base64")}`,
-        settings,
-        active,
-        platform,
-        destinationWindowBounds,
-      ));
+    if (!linuxFeedback) await showCaptureFlash(flash, settings, active, platform);
     return {
       source,
       active,
       linuxWindow,
       linuxActivationFailure,
       contextPromise,
-      animationStarted,
       png,
       imageTempReady,
     };
@@ -621,7 +584,7 @@ function createSnapShotFlashWindow(bounds: Electron.Rectangle): Electron.BaseWin
     show: false,
     skipTaskbar: true,
     backgroundColor: "#ffffff",
-    opacity: FLASH_PEAK_OPACITY,
+    opacity: FLASH_OPACITY,
     transparent: false,
   });
   window.setIgnoreMouseEvents(true);
@@ -630,7 +593,6 @@ function createSnapShotFlashWindow(bounds: Electron.Rectangle): Electron.BaseWin
 
 class SnapShotFlash {
   private flashWindow: Electron.BaseWindow | undefined;
-  private animationTimer: ReturnType<typeof setInterval> | undefined;
   private closeTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly showWindow: (window: Electron.BaseWindow) => void;
 
@@ -640,47 +602,22 @@ class SnapShotFlash {
     this.showWindow = showWindow;
   }
 
-  showAnimated(bounds: Electron.Rectangle): Promise<void> {
-    return this.show(bounds, true, FLASH_ANIMATION_DURATION_MS);
-  }
-
-  showStatic(bounds: Electron.Rectangle): Promise<void> {
-    return this.show(bounds, false, FLASH_STATIC_DURATION_MS);
-  }
-
-  dispose(): void {
-    if (this.animationTimer) clearInterval(this.animationTimer);
-    if (this.closeTimer) clearTimeout(this.closeTimer);
-    this.animationTimer = undefined;
-    this.closeTimer = undefined;
-    if (this.flashWindow && !this.flashWindow.isDestroyed()) this.flashWindow.destroy();
-    this.flashWindow = undefined;
-  }
-
-  private async show(
-    bounds: Electron.Rectangle,
-    animated: boolean,
-    durationMs: number,
-  ): Promise<void> {
+  show(bounds: Electron.Rectangle): void {
     this.dispose();
     const window = createSnapShotFlashWindow(bounds);
     this.flashWindow = window;
     if (window.isDestroyed()) return;
     this.showWindow(window);
-    if (animated) {
-      let opacity = FLASH_PEAK_OPACITY;
-      this.animationTimer = setInterval(() => {
-        if (window.isDestroyed()) return this.dispose();
-        opacity = Math.max(
-          0,
-          opacity - (FLASH_PEAK_OPACITY * FLASH_FRAME_INTERVAL_MS) / durationMs,
-        );
-        window.setOpacity(opacity);
-      }, FLASH_FRAME_INTERVAL_MS);
-    }
     this.closeTimer = setTimeout(() => {
       if (this.flashWindow === window) this.dispose();
-    }, durationMs);
+    }, FLASH_DURATION_MS);
+  }
+
+  dispose(): void {
+    if (this.closeTimer) clearTimeout(this.closeTimer);
+    this.closeTimer = undefined;
+    if (this.flashWindow && !this.flashWindow.isDestroyed()) this.flashWindow.destroy();
+    this.flashWindow = undefined;
   }
 }
 
@@ -694,40 +631,15 @@ function snapShotFlashBounds(
     : active.bounds;
 }
 
-async function showCaptureFeedback(
-  transition: SnapShotTransition,
+async function showCaptureFlash(
   flash: SnapShotFlash,
-  captureId: string,
-  snapshotDataUrl: string,
   settings: ClientSettings,
   active: ActiveWindow | undefined,
   platform: NodeJS.Platform,
-  destinationWindowBounds?: Electron.Rectangle,
-): Promise<boolean> {
+): Promise<void> {
   // Wayland does not let this client position overlays on another app's window.
-  if (platform === "linux") return false;
-  const bounds = snapShotFlashBounds(active, platform);
-  const animationsEnabled =
-    settings.snapShotAnimations &&
-    shouldAnimateSnapShot(Electron.systemPreferences.getAnimationSettings());
-  if (animationsEnabled) {
-    try {
-      await transition.begin(
-        captureId,
-        bounds,
-        snapshotDataUrl,
-        settings.snapShotFlash,
-        destinationWindowBounds,
-      );
-      return true;
-    } catch {
-      transition.dispose();
-    }
-  }
-  if (!settings.snapShotFlash) return false;
-  const playback = animationsEnabled ? flash.showAnimated(bounds) : flash.showStatic(bounds);
-  await playback.catch(() => undefined);
-  return false;
+  if (platform === "linux" || !settings.snapShotFlash) return;
+  flash.show(snapShotFlashBounds(active, platform));
 }
 
 function observedPairMessage(
@@ -840,13 +752,6 @@ export const make = Effect.gen(function* () {
   const showCaptureWindow =
     environment.platform === "win32" ? showWindowsCaptureOverlay : undefined;
   const flash = new SnapShotFlash(showCaptureWindow);
-  const transition = new SnapShotTransition({
-    showWindow: showCaptureWindow,
-    waitForCompositorFrame: environment.platform === "win32",
-    // Transparent Windows surfaces must not resize while their compositor animation is running.
-    boundOverlayToCaptureDisplays: environment.platform !== "linux",
-    alwaysOnTopLevel: environment.platform === "linux" ? undefined : "pop-up-menu",
-  });
   let linuxFeedback: { id: string; feedback: LinuxCaptureFeedback } | undefined;
   const closeLinuxFeedback = (id?: string) => {
     if (!linuxFeedback || (id !== undefined && linuxFeedback.id !== id)) return;
@@ -907,7 +812,6 @@ export const make = Effect.gen(function* () {
 
   const discardCapture = Effect.fn("desktop.snapShot.discardCapture")(function* (id: string) {
     closeLinuxFeedback(id);
-    transition.dismiss(id);
     yield* Effect.forEach(
       [`${id}.png`, `${id}.tmp.png`, `${id}.json`, `${id}.json.tmp`],
       (name) => fileSystem.remove(path.join(captureDirectory, name), { force: true }),
@@ -929,7 +833,6 @@ export const make = Effect.gen(function* () {
       // Retire feedback before capture so rapid captures cannot photograph the previous overlay.
       closeLinuxFeedback();
       flash.dispose();
-      transition.dispose();
       yield* fileSystem.makeDirectory(captureDirectory, { recursive: true });
       yield* emit({ type: "requested", id: id as DesktopSnapShotId });
       const snapshot = yield* Effect.tryPromise({
@@ -940,7 +843,6 @@ export const make = Effect.gen(function* () {
             platform: environment.platform,
             settings,
             flash,
-            transition,
             imageTempPath,
             linuxAppId,
             kdeCapturePaths,
@@ -961,11 +863,7 @@ export const make = Effect.gen(function* () {
           snapshot.linuxActivationFailure.cause,
         );
       }
-      if (snapshot.animationStarted) {
-        yield* emit({ type: "started", id: id as DesktopSnapShotId });
-      } else {
-        yield* desktopWindow.activate.pipe(Effect.ignoreCause);
-      }
+      yield* desktopWindow.activate.pipe(Effect.ignoreCause);
       return { id, capturedAt, ...snapshot };
     }).pipe(Effect.mapError((cause) => captureFailure(cause, id)));
   });
@@ -1055,8 +953,7 @@ export const make = Effect.gen(function* () {
   }).pipe(Effect.withSpan("desktop.snapShot.capture"));
 
   const captureFromShortcut = Effect.gen(function* () {
-    // Repeated shortcuts must not replace a capture during its flight.
-    if (shortcutSuppressed || transition.isAnimating) return;
+    if (shortcutSuppressed) return;
     shortcutVerified = true;
     const now = yield* Clock.currentTimeNanos;
     if (lastShortcutAt !== undefined && now - lastShortcutAt < SHORTCUT_COOLDOWN_NS) return;
@@ -1163,8 +1060,7 @@ export const make = Effect.gen(function* () {
     if (!settings.snapShotEnabled || !settings.snapShotFlash || mode === "unavailable") {
       flash.dispose();
     }
-    if (!settings.snapShotEnabled || !settings.snapShotAnimations || mode === "unavailable") {
-      transition.dispose();
+    if (!settings.snapShotEnabled || mode === "unavailable") {
       closeLinuxFeedback();
     }
     // Unrelated settings saves must not uninstall the keyboard hook or drop an approved portal session.
@@ -1548,7 +1444,6 @@ export const make = Effect.gen(function* () {
     Effect.sync(() => {
       releaseShortcut();
       flash.dispose();
-      transition.dispose();
       closeLinuxFeedback();
       accessibilityProcessPool.close();
       regionSnapShotPool.close();
@@ -1772,31 +1667,8 @@ export const make = Effect.gen(function* () {
           ),
         ),
     ),
-    setAnimationDestination: Effect.fn("DesktopSnapShot.setAnimationDestination")(
-      function (id, destination) {
-        return Effect.promise(async () => {
-          if (linuxFeedback?.id === id && destination.relativeFrame) {
-            await linuxFeedback.feedback
-              .animateTo(destination.relativeFrame)
-              .catch(() => closeLinuxFeedback(id));
-            return;
-          }
-          transition.animateTo(id, destination);
-          await transition.waitForLanding(id);
-        });
-      },
-    ),
-    dismissAnimation: Effect.fn("DesktopSnapShot.dismissAnimation")(function (id) {
-      return Effect.sync(() => {
-        closeLinuxFeedback(id);
-        transition.dismiss(id);
-      });
-    }),
     acknowledge: Effect.fn("DesktopSnapShot.acknowledge")(function (id) {
-      return Effect.promise(async () => {
-        await completeLinuxFeedback(id);
-        await transition.complete(id);
-      }).pipe(
+      return Effect.promise(() => completeLinuxFeedback(id)).pipe(
         Effect.andThen(
           Effect.all(
             [

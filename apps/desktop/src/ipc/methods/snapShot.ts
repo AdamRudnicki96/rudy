@@ -1,7 +1,6 @@
 import {
   DesktopPendingSnapShot,
   DesktopSnapShot as DesktopSnapShotSchema,
-  DesktopSnapShotAnimationDestination,
   DesktopSnapShotId,
   DesktopSnapShotShortcutAvailability,
   DesktopSnapShotState,
@@ -15,7 +14,6 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-i18n";
-import type * as Electron from "electron";
 
 import * as ElectronWindow from "../../electron/ElectronWindow.ts";
 import * as ElectronDialog from "../../electron/ElectronDialog.ts";
@@ -46,33 +44,6 @@ const ensureTrustedSnapShotSender = Effect.fn("desktop.ipc.snapShot.ensureTruste
     return main.value;
   },
 );
-
-function snapShotScreenFrame(
-  viewportFrame: DesktopSnapShotAnimationDestination["viewportFrame"],
-  contentBounds: Electron.Rectangle,
-  zoomFactor: number,
-): Electron.Rectangle {
-  return {
-    x: contentBounds.x + viewportFrame.x * zoomFactor,
-    y: contentBounds.y + viewportFrame.y * zoomFactor,
-    width: viewportFrame.width * zoomFactor,
-    height: viewportFrame.height * zoomFactor,
-  };
-}
-
-function snapShotRelativeFrame(
-  frame: DesktopSnapShotAnimationDestination["viewportFrame"],
-  bounds: Electron.Rectangle,
-  zoom: number,
-): Electron.Rectangle | undefined {
-  if (bounds.width <= 0 || bounds.height <= 0) return undefined;
-  return {
-    x: (frame.x * zoom) / bounds.width,
-    y: (frame.y * zoom) / bounds.height,
-    width: (frame.width * zoom) / bounds.width,
-    height: (frame.height * zoom) / bounds.height,
-  };
-}
 
 export const getSnapShotState = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.GET_SNAP_SHOT_STATE_CHANNEL,
@@ -180,53 +151,6 @@ export const readSnapShot = DesktopIpc.makeIpcMethod({
   handler: Effect.fn("desktop.ipc.snapShot.read")(function* (id, event) {
     yield* ensureTrustedSnapShotSender(event);
     return yield* (yield* DesktopSnapShot.DesktopSnapShot).read(id);
-  }),
-});
-
-export const setSnapShotAnimationDestination = DesktopIpc.makeIpcMethod({
-  channel: IpcChannels.SET_SNAP_SHOT_ANIMATION_DESTINATION_CHANNEL,
-  payload: DesktopSnapShotAnimationDestination,
-  result: Schema.Void,
-  handler: Effect.fn("desktop.ipc.snapShot.setAnimationDestination")(
-    function* (destination, event) {
-      const window = yield* ensureTrustedSnapShotSender(event);
-      if (
-        destination.viewportFrame.width <= 0 ||
-        destination.viewportFrame.height <= 0 ||
-        destination.borderWidth < 0 ||
-        destination.cornerRadius < 0
-      ) {
-        return;
-      }
-      yield* (yield* DesktopSnapShot.DesktopSnapShot).setAnimationDestination(destination.id, {
-        relativeFrame: snapShotRelativeFrame(
-          destination.viewportFrame,
-          window.getContentBounds(),
-          window.webContents.getZoomFactor(),
-        ),
-        frame: snapShotScreenFrame(
-          destination.viewportFrame,
-          window.getContentBounds(),
-          window.webContents.getZoomFactor(),
-        ),
-        backgroundColor: destination.backgroundColor,
-        borderColor: destination.borderColor,
-        borderWidth: destination.borderWidth * window.webContents.getZoomFactor(),
-        cornerRadius: destination.cornerRadius * window.webContents.getZoomFactor(),
-        scaleFactor: window.webContents.getZoomFactor(),
-        details: destination.details,
-      });
-    },
-  ),
-});
-
-export const dismissSnapShotAnimation = DesktopIpc.makeIpcMethod({
-  channel: IpcChannels.DISMISS_SNAP_SHOT_ANIMATION_CHANNEL,
-  payload: DesktopSnapShotId,
-  result: Schema.Void,
-  handler: Effect.fn("desktop.ipc.snapShot.dismissAnimation")(function* (id, event) {
-    yield* ensureTrustedSnapShotSender(event);
-    yield* (yield* DesktopSnapShot.DesktopSnapShot).dismissAnimation(id);
   }),
 });
 

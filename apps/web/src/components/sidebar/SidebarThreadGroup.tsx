@@ -219,6 +219,7 @@ export function SidebarThreadGroup(props: {
     : null;
   const dot = collapsed ? resolveSidebarFolderDot(members) : null;
   const { listeners, node, setNodeRef, transform, transition, isDragging } = useSortable({
+    transition: null,
     id,
     disabled: props.draggable ? SIDEBAR_SORTABLE_DRAG_ENABLED : SIDEBAR_SORTABLE_DRAG_DISABLED,
     animateLayoutChanges: animateSidebarLayoutChanges,

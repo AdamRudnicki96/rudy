@@ -12,6 +12,7 @@ import {
 import {
   hasUnseenCompletion,
   resolveThreadListStatus,
+  type ThreadListStatus,
   type ThreadListStatusInput,
 } from "@t3tools/client-runtime/state/thread-status";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
@@ -56,7 +57,10 @@ import { observeIntersection } from "../lib/observeIntersection";
 import { deadlineAfter, deadlineStore, type ClockStore } from "@t3tools/client-runtime/clock";
 import { useDeadlinePassed } from "../hooks/useDeadline";
 import { isElectron } from "../env";
-import { shouldShowThreadJumpHintsForModifiers } from "../keybindings";
+import {
+  shouldShowProjectJumpHintsForModifiers,
+  shouldShowThreadJumpHintsForModifiers,
+} from "../keybindings";
 import { isTerminalFocused, subscribeToTerminalFocusChanges } from "../lib/terminalFocus";
 import { isPreviewFocused } from "../lib/previewFocus";
 import { isModelPickerOpen, subscribeToModelPickerVisibility } from "../modelPickerVisibility";
@@ -914,11 +918,27 @@ export function useThreadJumpHintsVisible(
   keybindings: ResolvedKeybindingsConfig,
   routeThreadRef: ScopedThreadRef | null,
 ): boolean {
+  return useJumpHintsVisible(shouldShowThreadJumpHintsForModifiers, keybindings, routeThreadRef);
+}
+
+/** The rail's project jump hints, held and hidden like thread jump hints. */
+export function useProjectJumpHintsVisible(
+  keybindings: ResolvedKeybindingsConfig,
+  routeThreadRef: ScopedThreadRef | null,
+): boolean {
+  return useJumpHintsVisible(shouldShowProjectJumpHintsForModifiers, keybindings, routeThreadRef);
+}
+
+function useJumpHintsVisible(
+  shouldShow: typeof shouldShowThreadJumpHintsForModifiers,
+  keybindings: ResolvedKeybindingsConfig,
+  routeThreadRef: ScopedThreadRef | null,
+): boolean {
   return React.useSyncExternalStore(
     subscribeToThreadJumpHintInputs,
     () =>
       threadJumpModifierHold.getSnapshot() &&
-      shouldShowThreadJumpHintsForModifiers(shortcutModifierStore.getSnapshot(), keybindings, {
+      shouldShow(shortcutModifierStore.getSnapshot(), keybindings, {
         platform: navigator.platform,
         context: threadShortcutContext(routeThreadRef),
       }),
@@ -1150,10 +1170,7 @@ export function filterSidebarProjectScopeItems<TItem extends { readonly value: s
   const query = input.query.trim();
   if (query.length === 0) return input.items;
   return input.items.filter(
-    (item) =>
-      item.value !== "all" &&
-      item.value !== ADD_PROJECT_SCOPE_ITEM_VALUE &&
-      input.matches(item, query),
+    (item) => item.value !== ADD_PROJECT_SCOPE_ITEM_VALUE && input.matches(item, query),
   );
 }
 
@@ -1514,4 +1531,70 @@ export function threadGroupDestinations(input: {
     environmentLabel:
       machines.size > 1 ? input.environmentLabel(destination.projectRef.environmentId) : null,
   }));
+}
+
+export type SidebarActiveLane = "attention" | "running" | "recent";
+
+const SIDEBAR_ACTIVE_LANE_RANK: Record<SidebarActiveLane, number> = {
+  attention: 0,
+  running: 1,
+  recent: 2,
+};
+
+/**
+ * Splits Active into lanes by status. Each lane keeps the order Active already had, so a hand-made
+ * order survives, and a group sits in the lane of its most urgent member so its rows stay together.
+ */
+export function laneSidebarActiveThreads<T>(input: {
+  readonly threads: readonly T[];
+  readonly keyOf: (thread: T) => string;
+  readonly groupOf: (thread: T) => string | null;
+  readonly laneOf: (thread: T) => SidebarActiveLane;
+}): { readonly threads: readonly T[]; readonly laneByKey: ReadonlyMap<string, SidebarActiveLane> } {
+  const ownLane = new Map(input.threads.map((thread) => [thread, input.laneOf(thread)] as const));
+  const groupLane = new Map<string, SidebarActiveLane>();
+  for (const [thread, lane] of ownLane) {
+    const group = input.groupOf(thread);
+    if (group === null) {
+      continue;
+    }
+    const current = groupLane.get(group);
+    if (
+      current === undefined ||
+      SIDEBAR_ACTIVE_LANE_RANK[lane] < SIDEBAR_ACTIVE_LANE_RANK[current]
+    ) {
+      groupLane.set(group, lane);
+    }
+  }
+  const laneOf = (thread: T): SidebarActiveLane => {
+    const group = input.groupOf(thread);
+    return (group === null ? undefined : groupLane.get(group)) ?? ownLane.get(thread) ?? "recent";
+  };
+  const laneByKey = new Map(input.threads.map((thread) => [input.keyOf(thread), laneOf(thread)]));
+  const threads = (["attention", "running", "recent"] as const).flatMap((lane) =>
+    input.threads.filter((thread) => laneByKey.get(input.keyOf(thread)) === lane),
+  );
+  return { threads, laneByKey };
+}
+
+/** The lane an Active thread belongs in, from the status its row shows. */
+export function sidebarActiveLaneOf(input: {
+  readonly status: ThreadListStatus;
+  readonly isUnread: boolean;
+  readonly isWoke: boolean;
+}): SidebarActiveLane {
+  switch (input.status) {
+    case "approval":
+    case "input":
+    case "request":
+    case "failed":
+    case "limited":
+      return "attention";
+    case "preparing":
+    case "working":
+    case "waiting":
+      return "running";
+    default:
+      return input.isUnread || input.isWoke ? "attention" : "recent";
+  }
 }

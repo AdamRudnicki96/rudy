@@ -325,10 +325,7 @@ export function SavedBackendListRow({
                 )}`}
             <ChevronRightIcon
               aria-hidden
-              className={cn(
-                "size-3 shrink-0 transition-transform duration-150 motion-reduce:transition-none",
-                routesOpen && "rotate-90",
-              )}
+              className={cn("size-3 shrink-0", routesOpen && "rotate-90")}
             />
           </button>
           <span aria-hidden className="shrink-0">
@@ -344,10 +341,7 @@ export function SavedBackendListRow({
             <T>Permissions</T>
             <ChevronRightIcon
               aria-hidden
-              className={cn(
-                "size-3 shrink-0 transition-transform duration-150 motion-reduce:transition-none",
-                permissionsOpen && "rotate-90",
-              )}
+              className={cn("size-3 shrink-0", permissionsOpen && "rotate-90")}
             />
           </button>
         </span>

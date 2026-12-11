@@ -69,10 +69,7 @@ export function MarkdownDetails({
               setIsOpen(true);
             }}
           >
-            <ChevronRightIcon
-              className="size-4 shrink-0 text-muted-foreground transition-transform"
-              aria-hidden
-            />
+            <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             <span>{summary}</span>
           </button>
         </div>
@@ -97,10 +94,7 @@ export function MarkdownDetails({
           // The swap replaced a focused placeholder button.
           ref={armed === "focus" ? focusOnMount : undefined}
         >
-          <ChevronRightIcon
-            className="size-4 shrink-0 text-muted-foreground transition-transform"
-            aria-hidden
-          />
+          <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <span>{summary}</span>
         </CollapsibleTrigger>
         <CollapsiblePanel ref={revealRef} hiddenUntilFound={searching}>

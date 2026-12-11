@@ -508,11 +508,11 @@ function ProcessResourceHistoryChart({
                       {gt`Average CPU ${{ average: bucket.avgCpuPercent.toFixed(1) }}%, peak CPU ${{ peak: bucket.maxCpuPercent.toFixed(1) }}%`}
                     </span>
                     <div
-                      className="absolute inset-x-0 bottom-0 rounded-t-sm bg-foreground/15 transition-colors"
+                      className="absolute inset-x-0 bottom-0 rounded-t-sm bg-foreground/15"
                       style={{ height: `${peakHeight}%` }}
                     />
                     <div
-                      className="absolute inset-x-0 bottom-0 rounded-t-sm bg-foreground/60 transition-colors"
+                      className="absolute inset-x-0 bottom-0 rounded-t-sm bg-foreground/60"
                       style={{ height: `${averageHeight}%` }}
                     />
                   </div>

@@ -441,11 +441,6 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("latex tex katex equations formulas markdown")],
   },
   {
-    id: "panel-animations",
-    title: msg("Panel animations"),
-    to: "/settings/appearance",
-  },
-  {
     id: "environment-identification",
     title: msg("Environment identification"),
     to: "/settings/appearance",
@@ -499,12 +494,6 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "composer-context",
     title: msg("Composer context"),
     to: "/settings/appearance",
-  },
-  {
-    id: "project-grouping",
-    title: msg("Project grouping"),
-    to: "/settings/general",
-    searchTerms: [msg("combine matching repositories environments sidebar")],
   },
   {
     id: "navigation-entries",
@@ -1107,12 +1096,6 @@ const SETTINGS_SEARCH_ITEMS = [
   {
     id: "snap-shot-flash",
     title: msg("Capture flash"),
-    to: "/settings/snap-shot",
-    targetId: "snap-shot-enabled",
-  },
-  {
-    id: "snap-shot-animations",
-    title: msg("Capture animations"),
     to: "/settings/snap-shot",
     targetId: "snap-shot-enabled",
   },

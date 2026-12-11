@@ -128,7 +128,7 @@ const V2SubagentGroup = memo(function V2SubagentGroup({
           aria-label={label}
           aria-description={statusSummary}
           className={cn(
-            "flex w-full min-w-0 items-center gap-2.5 py-2 pr-3.25 text-left transition-opacity hover:opacity-100",
+            "flex w-full min-w-0 items-center gap-2.5 py-2 pr-3.25 text-left hover:opacity-100",
             expanded || summary.active
               ? "text-foreground opacity-100"
               : "text-muted-foreground opacity-55",
@@ -167,14 +167,11 @@ const V2SubagentGroup = memo(function V2SubagentGroup({
           </span>
           <ChevronDownIcon
             aria-hidden
-            className={cn(
-              "size-3.5 shrink-0 text-muted-foreground transition-transform",
-              expanded && "rotate-180",
-            )}
+            className={cn("size-3.5 shrink-0 text-muted-foreground", expanded && "rotate-180")}
           />
         </CollapsibleTrigger>
         {/* Virtualized rows must settle before disclosure scroll anchoring resumes. */}
-        <CollapsiblePanel animate={false}>
+        <CollapsiblePanel>
           {expanded ? (
             <div className="mt-1 mb-1 rounded-lg border border-border/60 bg-card/30 p-1">
               {members.map((item) => (

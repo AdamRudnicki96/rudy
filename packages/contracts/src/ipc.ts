@@ -1,5 +1,6 @@
 import * as Schema from "effect/Schema";
 import type { DatabaseMigrationProgress } from "./server.ts";
+import type { KeybindingCommand } from "./keybindings.ts";
 import type { PreviewCaptureFailureEncoded } from "./previewCapture.ts";
 
 import { SnapShotSource } from "./chatAttachment.ts";
@@ -32,60 +33,44 @@ export interface ContextMenuItem<T extends string = string> {
   icon?: string;
   /** PNG data URL; takes precedence over `icon`. */
   iconImage?: string;
+  /** A ready-made shortcut label, for actions that are not keybinding commands. */
+  shortcut?: string;
+  /** Shows this command's current shortcut, following the user's keybindings. */
+  shortcutCommand?: KeybindingCommand;
   separatorBefore?: boolean;
   checked?: boolean;
   children?: readonly ContextMenuItem<T>[];
 }
 
-const DesktopQuitRequestId = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(64));
+const DesktopRequestId = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(64));
 
 /** The desktop app asks its window whether quitting would stop local work. */
-export const DesktopQuitRequest = Schema.Struct({ requestId: DesktopQuitRequestId });
+export const DesktopQuitRequest = Schema.Struct({ requestId: DesktopRequestId });
 export type DesktopQuitRequest = typeof DesktopQuitRequest.Type;
 
 /** "prompting" means the window is asking the user; "quit" or "cancel" follows. */
 export const DesktopQuitResponse = Schema.Struct({
-  requestId: DesktopQuitRequestId,
+  requestId: DesktopRequestId,
   decision: Schema.Literals(["quit", "prompting", "cancel"]),
 });
 export type DesktopQuitResponse = typeof DesktopQuitResponse.Type;
 
-export interface ContextMenuItemSchemaType {
-  readonly id: string;
-  readonly label: string;
-  readonly detail?: string;
-  readonly destructive?: boolean;
-  readonly disabled?: boolean;
-  readonly header?: boolean;
-  readonly icon?: string;
-  readonly iconImage?: string;
-  readonly separatorBefore?: boolean;
-  readonly checked?: boolean;
-  readonly children?: readonly ContextMenuItemSchemaType[];
+export type ContextMenuSource = "mouse" | "keyboard";
+
+/**
+ * The desktop app asks the window to draw its text menu (spelling, links, cut/copy/paste),
+ * then runs the item the window answers with. Only the main process sees spelling and edit state.
+ */
+export interface DesktopEditMenuRequest {
+  readonly requestId: string;
+  readonly items: readonly ContextMenuItem[];
 }
 
-export const ContextMenuItemSchema: Schema.Codec<ContextMenuItemSchemaType> = Schema.Struct({
-  id: Schema.String,
-  label: Schema.String,
-  detail: Schema.optionalKey(Schema.String),
-  destructive: Schema.optionalKey(Schema.Boolean),
-  disabled: Schema.optionalKey(Schema.Boolean),
-  header: Schema.optionalKey(Schema.Boolean),
-  icon: Schema.optionalKey(Schema.String),
-  iconImage: Schema.optionalKey(Schema.String),
-  separatorBefore: Schema.optionalKey(Schema.Boolean),
-  checked: Schema.optionalKey(Schema.Boolean),
-  children: Schema.optionalKey(
-    Schema.Array(
-      Schema.suspend((): Schema.Codec<ContextMenuItemSchemaType> => ContextMenuItemSchema),
-    ),
-  ),
+export const DesktopEditMenuResponse = Schema.Struct({
+  requestId: DesktopRequestId,
+  itemId: Schema.NullOr(Schema.String),
 });
-
-// Native menus opened from the keyboard select their first item, which is what
-// moves a screen reader into the menu. Electron assumes a mouse unless told.
-export const ContextMenuSource = Schema.Literals(["mouse", "keyboard"]);
-export type ContextMenuSource = typeof ContextMenuSource.Type;
+export type DesktopEditMenuResponse = typeof DesktopEditMenuResponse.Type;
 
 export type DesktopUpdateStatus =
   | "disabled"
@@ -236,7 +221,6 @@ export type DesktopSnapShotId = typeof DesktopSnapShotId.Type;
 /** `id` is absent for failures before a capture exists. */
 export const DesktopSnapShotEvent = Schema.Union([
   Schema.Struct({ type: Schema.Literal("requested"), id: DesktopSnapShotId }),
-  Schema.Struct({ type: Schema.Literal("started"), id: DesktopSnapShotId }),
   Schema.Struct({ type: Schema.Literal("ready"), id: DesktopSnapShotId }),
   Schema.Struct({ type: Schema.Literal("failed"), id: Schema.optional(DesktopSnapShotId) }),
   Schema.Struct({ type: Schema.Literal("shortcut-changed") }),
@@ -257,28 +241,6 @@ export const DesktopSnapShot = Schema.Struct({
   dataUrl: Schema.String,
 });
 export type DesktopSnapShot = typeof DesktopSnapShot.Type;
-
-export const DesktopSnapShotAnimationDestination = Schema.Struct({
-  id: DesktopSnapShotId,
-  viewportFrame: Schema.Struct({
-    x: Schema.Number,
-    y: Schema.Number,
-    width: Schema.Number,
-    height: Schema.Number,
-  }),
-  backgroundColor: Schema.String,
-  borderColor: Schema.String,
-  borderWidth: Schema.Number,
-  cornerRadius: Schema.Number,
-  details: Schema.optional(
-    Schema.Struct({
-      appName: SnapShotSource.fields.appName,
-      windowTitle: SnapShotSource.fields.windowTitle,
-      appIconDataUrl: SnapShotSource.fields.appIconDataUrl,
-    }),
-  ),
-});
-export type DesktopSnapShotAnimationDestination = typeof DesktopSnapShotAnimationDestination.Type;
 
 export interface DesktopRuntimeInfo {
   hostArch: DesktopRuntimeArch;
@@ -1183,10 +1145,6 @@ export interface DesktopBridge {
   setSnapShotShortcutSuppressed: (suppressed: boolean) => Promise<void>;
   listPendingSnapShots: () => Promise<readonly DesktopPendingSnapShot[]>;
   readSnapShot: (id: string) => Promise<DesktopSnapShot>;
-  setSnapShotAnimationDestination: (
-    destination: DesktopSnapShotAnimationDestination,
-  ) => Promise<void>;
-  dismissSnapShotAnimation: (id: DesktopSnapShotId) => Promise<void>;
   acknowledgeSnapShot: (id: string) => Promise<void>;
   ensureSshEnvironment: (
     target: DesktopSshEnvironmentTarget,
@@ -1221,11 +1179,6 @@ export interface DesktopBridge {
   pickProjectFavicon: (initialPath?: string) => Promise<string | null>;
   pickThemeFiles: () => Promise<readonly PickedThemeFile[] | null>;
   setTheme: (theme: DesktopTheme) => Promise<void>;
-  showContextMenu: <T extends string>(
-    items: readonly ContextMenuItem<T>[],
-    position?: { x: number; y: number },
-    source?: ContextMenuSource,
-  ) => Promise<T | null>;
   receiveProviderAuthCallback: (authorizationUrl: string) => Promise<string>;
   cancelProviderAuthCallback: (authorizationUrl: string) => Promise<void>;
   startFileDrag: (input: { environmentId: EnvironmentId; path: string }) => Promise<boolean>;
@@ -1240,6 +1193,10 @@ export interface DesktopBridge {
   pasteAsText: () => Promise<void>;
   onMenuAction: (listener: (action: string) => void) => () => void;
   onSnapShotEvent: (listener: (event: DesktopSnapShotEvent) => void) => () => void;
+  editMenu: {
+    onRequest: (listener: (request: DesktopEditMenuRequest) => void) => () => void;
+    respond: (response: DesktopEditMenuResponse) => Promise<void>;
+  };
   quitConfirmation: {
     onRequest: (listener: (request: DesktopQuitRequest) => void) => () => void;
     respond: (response: DesktopQuitResponse) => Promise<void>;
@@ -1455,10 +1412,18 @@ export interface DesktopPreviewBridge {
 
 export type ConfirmDialogVariant = "default" | "destructive";
 
+export type ConfirmDialogIcon = "terminal";
+
 export interface ConfirmDialogOptions {
   readonly variant?: ConfirmDialogVariant;
   /** Which button takes focus on open. Defaults to Cancel; destructive confirms always keep Cancel. */
   readonly initialFocus?: "confirm" | "cancel";
+  /** Names the action on the confirm button, such as "Close Terminal". Defaults to "Confirm". */
+  readonly confirmLabel?: string;
+  /** Replaces the variant's default icon with one naming what the action touches. */
+  readonly icon?: ConfirmDialogIcon;
+  /** Shows a "Don't ask again" checkbox; called when the user confirms with it checked. */
+  readonly onDontAskAgain?: () => void;
 }
 
 export interface LocalApi {

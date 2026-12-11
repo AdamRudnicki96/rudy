@@ -28,7 +28,6 @@ import {
   MaximizeIcon,
   MinusIcon,
   PlusIcon,
-  SearchIcon,
   TriangleAlertIcon,
   UnfoldVerticalIcon,
   FoldVerticalIcon,
@@ -71,9 +70,9 @@ import { accessConfig } from "../auth/ConnectAgentSurface";
 import { connectionPhaseDotClassName } from "../ConnectionStatusDot";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { Button } from "../ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { SearchField } from "../ui/search-field";
 import {
   buildFleetGraph,
   anchorFleetView,
@@ -155,10 +154,6 @@ const NO_STACKS: ReadonlySet<string> = new Set();
 const NO_SELECTION: ReadonlySet<string> = new Set();
 /** Search centres a machine at a scale it can be read at, however far out the map was. */
 const FOUND_MIN_SCALE = 0.85;
-
-/** What an opened stack adds fades in over the same time the view takes to make room for it. */
-const APPEAR =
-  "transition-opacity duration-200 ease-out starting:opacity-0 motion-reduce:transition-none";
 
 /** Dashes repeat a link's health without colour, one pattern per kind of trouble. */
 function healthDash(health: PeerLinkHealth): string | undefined {
@@ -685,16 +680,11 @@ function FleetCanvas({
       ? null
       : { width, height: held?.height ?? fleetCanvasHeight(layout, width, CANVAS_HEIGHT) };
   const view = held?.view ?? (size === null ? null : fitFleetLayout(layout, size));
-  const glide = manual !== null && (held === null || held.glide);
-  const setView = (next: FleetViewTransform, eased: boolean) => {
+  const setView = (next: FleetViewTransform) => {
     if (size === null) return;
-    setManual({ key: graphKey, view: next, height: size.height, glide: eased, undo: null });
+    setManual({ key: graphKey, view: next, height: size.height, undo: null });
   };
-  const zoom = (
-    factor: number,
-    anchor?: { readonly x: number; readonly y: number },
-    eased = true,
-  ) => {
+  const zoom = (factor: number, anchor?: { readonly x: number; readonly y: number }) => {
     if (view === null || size === null) return;
     setView(
       zoomFleetView(
@@ -703,21 +693,19 @@ function FleetCanvas({
         anchor ?? { x: size.width / 2, y: size.height / 2 },
         fitFleetLayout(layout, size).scale,
       ),
-      eased,
     );
   };
-  // Keeps the entry so the scene eases back to the fit; its stale key marks it as not held.
+  // Keeps the entry so undo still works; its stale key marks it as not held.
   const fit = () => setManual((current) => (current === null ? null : { ...current, key: "" }));
   const onWheel = useEffectEvent((event: WheelEvent) => {
     // Plain scrolling stays the page's; a pinch or Ctrl/Cmd + wheel zooms the map.
     if (!event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    zoom(
-      Math.exp(-event.deltaY * 0.01),
-      { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
-      false,
-    );
+    zoom(Math.exp(-event.deltaY * 0.01), {
+      x: event.clientX - bounds.left,
+      y: event.clientY - bounds.top,
+    });
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the canvas with ResizeObserver, and React's wheel listener is passive so it cannot stop the page zooming
   useEffect(() => {
@@ -748,7 +736,6 @@ function FleetCanvas({
       return {
         key: graphKey,
         height: size.height,
-        glide: true,
         undo: null,
         view: {
           scale: shown.scale,
@@ -761,14 +748,11 @@ function FleetCanvas({
   const centre = (rect: FleetRect) => {
     if (size === null || view === null) return;
     const scale = Math.max(view.scale, FOUND_MIN_SCALE);
-    setView(
-      {
-        scale,
-        x: size.width / 2 - (rect.x + rect.width / 2) * scale,
-        y: size.height / 2 - (rect.y + rect.height / 2) * scale,
-      },
-      true,
-    );
+    setView({
+      scale,
+      x: size.width / 2 - (rect.x + rect.width / 2) * scale,
+      y: size.height / 2 - (rect.y + rect.height / 2) * scale,
+    });
   };
 
   const matchIds = fleetSearch(graph, query);
@@ -836,7 +820,7 @@ function FleetCanvas({
       return;
     }
     setDragging(true);
-    setView({ ...current.origin, x: current.origin.x + dx, y: current.origin.y + dy }, false);
+    setView({ ...current.origin, x: current.origin.x + dx, y: current.origin.y + dy });
   };
   const endDrag = (event: PointerEvent<HTMLDivElement>, cancelled: boolean) => {
     const current = drag.current;
@@ -888,41 +872,34 @@ function FleetCanvas({
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-t-xl border-b border-border/60 bg-background/50 px-3 py-1.5">
-        <div className="w-48">
-          <InputGroup>
-            <InputGroupAddon>
-              <SearchIcon aria-hidden />
-            </InputGroupAddon>
-            {/* Native search inputs clear on Escape even during IME composition. */}
-            <InputGroupInput
-              size="sm"
-              type="text"
-              role="searchbox"
-              enterKeyHint="search"
-              value={query}
-              aria-label={gt`Find a machine on the map`}
-              placeholder={gt`Find a machine`}
-              spellCheck={false}
-              autoComplete="off"
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                // Enter and Escape that belong to an IME must not drive the map or close Settings.
-                if (event.nativeEvent.isComposing || event.keyCode === 229) {
-                  event.stopPropagation();
-                  return;
-                }
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  goToFirstMatch();
-                } else if (event.key === "Escape" && query !== "") {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setQuery("");
-                }
-              }}
-            />
-          </InputGroup>
-        </div>
+        {/* Native search inputs clear on Escape even during IME composition. */}
+        <SearchField
+          className="w-48"
+          type="text"
+          role="searchbox"
+          enterKeyHint="search"
+          value={query}
+          aria-label={gt`Find a machine on the map`}
+          placeholder={gt`Find a machine`}
+          spellCheck={false}
+          autoComplete="off"
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            // Enter and Escape that belong to an IME must not drive the map or close Settings.
+            if (event.nativeEvent.isComposing || event.keyCode === 229) {
+              event.stopPropagation();
+              return;
+            }
+            if (event.key === "Enter") {
+              event.preventDefault();
+              goToFirstMatch();
+            } else if (event.key === "Escape" && query !== "") {
+              event.preventDefault();
+              event.stopPropagation();
+              setQuery("");
+            }
+          }}
+        />
         <p role="status" className="min-w-0 text-2xs text-muted-foreground">
           {matches === null
             ? null
@@ -1021,8 +998,7 @@ function FleetCanvas({
       <div
         ref={setCanvas}
         data-dragging={dragging || undefined}
-        data-glide={glide || undefined}
-        className="relative min-h-45 cursor-grab touch-none overflow-clip bg-background/50 select-none data-dragging:cursor-grabbing data-glide:transition-[height,background-size,background-position] data-glide:duration-200 data-glide:ease-out motion-reduce:transition-none"
+        className="relative min-h-45 cursor-grab touch-none overflow-clip bg-background/50 select-none data-dragging:cursor-grabbing"
         style={
           view === null || size === null
             ? undefined
@@ -1049,7 +1025,7 @@ function FleetCanvas({
         {view === null ? null : (
           <div
             data-fleet-scene
-            className="absolute top-0 left-0 origin-top-left in-data-dragging:will-change-transform in-data-glide:transition-transform in-data-glide:duration-200 in-data-glide:ease-out motion-reduce:transition-none"
+            className="absolute top-0 left-0 origin-top-left in-data-dragging:will-change-transform"
             style={{
               width: layout.width,
               height: layout.height,
@@ -1411,25 +1387,14 @@ const FleetScene = memo(function FleetScene({
   const titles = COLUMN_TITLES(gt);
   const isSelected = (kind: FleetFocus["kind"], id: string) =>
     selection?.kind === kind && selection.id === id;
-  const fade = (dimmed: boolean) =>
-    cn(
-      "transition-opacity duration-150 motion-reduce:transition-none",
-      dimmed && "opacity-40 forced-colors:opacity-60",
-    );
+  const fade = (dimmed: boolean) => cn(dimmed && "opacity-40 forced-colors:opacity-60");
   // Lines run the length of the map and cross each other, so one out of focus fades further
   // than a machine does.
-  const fadeLine = (dimmed: boolean) =>
-    cn(
-      "transition-opacity duration-150 motion-reduce:transition-none",
-      dimmed && "opacity-25 forced-colors:opacity-40",
-    );
+  const fadeLine = (dimmed: boolean) => cn(dimmed && "opacity-25 forced-colors:opacity-40");
   // A name on a line stays solid when out of focus, so the lines under it never show through:
   // its text and outline step back instead.
   const fadeName = (dimmed: boolean) =>
-    cn(
-      "transition-colors duration-150 motion-reduce:transition-none",
-      dimmed && "border-border/50 font-normal text-muted-foreground/45",
-    );
+    cn(dimmed && "border-border/50 font-normal text-muted-foreground/45");
   const routeLit = (edge: FleetRouteEdge) => lit === null || lit.edges.has(edge.id);
   // Painted last, so the routes in focus lie over the ones that are not.
   const routePaintOrder =
@@ -1867,7 +1832,7 @@ const FleetScene = memo(function FleetScene({
                   height: face.height,
                 }}
                 className={cn(
-                  "absolute rounded-lg border border-border bg-card transition-opacity duration-200 ease-out motion-reduce:transition-none",
+                  "absolute rounded-lg border border-border bg-card",
                   group !== null && "border-dashed",
                   stack.expanded && "opacity-0",
                 )}
@@ -1877,10 +1842,7 @@ const FleetScene = memo(function FleetScene({
               <div
                 aria-hidden
                 style={{ left: tray.x, top: tray.y, width: tray.width, height: tray.height }}
-                className={cn(
-                  "absolute rounded-xl border border-border/70 bg-foreground/3",
-                  APPEAR,
-                )}
+                className={cn("absolute rounded-xl border border-border/70 bg-foreground/3")}
               />
             )}
             <button
@@ -1984,7 +1946,6 @@ const FleetScene = memo(function FleetScene({
                 style={{ left: more.x, top: more.y, width: more.width, height: more.height }}
                 className={cn(
                   "absolute flex cursor-pointer items-center rounded-md border border-dashed border-foreground/30 px-2 text-2xs leading-none text-muted-foreground outline-none hover:border-foreground/55 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                  APPEAR,
                 )}
                 onClick={() => onSelect({ kind: "stack", id: stack.id })}
                 onFocus={() => setRoving(fleetMoreNodeId(stack.id))}
@@ -2046,7 +2007,7 @@ const FleetScene = memo(function FleetScene({
               className={cn(
                 nodeClass(node.id),
                 "gap-2 border bg-card text-foreground/90 hover:border-foreground/50 hover:text-foreground",
-                compact ? cn("rounded-md px-2", APPEAR) : "rounded-lg px-2.5",
+                compact ? "rounded-md px-2" : "rounded-lg px-2.5",
                 first ? healthBorder(first.health) : "border-border",
               )}
             >
@@ -2107,7 +2068,6 @@ const FleetScene = memo(function FleetScene({
               className={cn(
                 nodeClass(node.id),
                 "gap-1.5 rounded-md border border-dashed border-foreground/25 bg-card px-2 text-foreground/90 hover:border-foreground/50 hover:text-foreground",
-                APPEAR,
               )}
             >
               <span
@@ -2237,7 +2197,7 @@ const FleetScene = memo(function FleetScene({
                   }
                 }}
                 className={cn(
-                  "absolute flex size-4.5 cursor-crosshair touch-none items-center justify-center rounded-full bg-primary text-primary-foreground outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-inset motion-safe:transition-transform motion-safe:duration-150 forced-colors:border",
+                  "absolute flex size-4.5 cursor-crosshair touch-none items-center justify-center rounded-full bg-primary text-primary-foreground outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-inset forced-colors:border",
                   fade(nodeDimmed(node.id)),
                 )}
                 {...handleProps(node.id)}

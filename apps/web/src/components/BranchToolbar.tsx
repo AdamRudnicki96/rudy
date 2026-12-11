@@ -25,7 +25,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { flushSync } from "react-dom";
 
 import { useAtomValue } from "@effect/atom-react";
 import { useComposerDraftStore, type DraftId } from "../composerDraftStore";
@@ -522,8 +521,6 @@ const RunContextSelector = memo(function RunContextSelector({
   );
 });
 
-const COMPOSER_CONTEXT_MOTION_DURATION_MS = 180;
-const COMPOSER_CONTEXT_MOTION_EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
 const COMPOSER_CONTEXT_LABEL_SELECTOR = "[data-composer-label]";
 
 /** A hidden or squeezed label's scrollWidth loses its tail, causing label/icon flapping. */
@@ -534,44 +531,9 @@ function labelTextWidth(label: HTMLElement, range: Range): number {
     range.selectNodeContents(node);
     width += range.getBoundingClientRect().width;
   }
-  const motion = label.querySelector<HTMLElement>("[data-composer-label-motion]");
-  const maxWidth = motion ? Number.parseFloat(getComputedStyle(motion).maxWidth) : Number.NaN;
+  const text = label.querySelector<HTMLElement>("[data-composer-label-text]");
+  const maxWidth = text ? Number.parseFloat(getComputedStyle(text).maxWidth) : Number.NaN;
   return Number.isFinite(maxWidth) ? Math.min(width, maxWidth) : width;
-}
-
-function animateLabelWidths(
-  previousRects: ReadonlyMap<HTMLElement, DOMRect>,
-  animations: Map<HTMLElement, Animation>,
-) {
-  for (const animation of animations.values()) animation.cancel();
-  animations.clear();
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-  for (const [label, previousRect] of previousRects) {
-    if (!label.isConnected) continue;
-    const nextWidth = label.getBoundingClientRect().width;
-    if (Math.abs(previousRect.width - nextWidth) < 0.5) continue;
-
-    const animation = label.animate(
-      [
-        { width: `${previousRect.width}px`, maxWidth: `${previousRect.width}px` },
-        { width: `${nextWidth}px`, maxWidth: `${nextWidth}px` },
-      ],
-      {
-        duration: COMPOSER_CONTEXT_MOTION_DURATION_MS,
-        easing: COMPOSER_CONTEXT_MOTION_EASING,
-        fill: "backwards",
-      },
-    );
-    animations.set(label, animation);
-    animation.addEventListener(
-      "finish",
-      () => {
-        if (animations.get(label) === animation) animations.delete(label);
-      },
-      { once: true },
-    );
-  }
 }
 
 /**
@@ -587,7 +549,6 @@ function useLabelsOverflow(): readonly [
 
   const attach = (current: HTMLDivElement | null) => {
     if (!current) return;
-    const labelAnimations = new Map<HTMLElement, Animation>();
 
     const measure = () => {
       // The committed attribute, not render state, so a stale closure cannot misread it.
@@ -637,14 +598,7 @@ function useLabelsOverflow(): readonly [
         neededWidth: needed,
         availableWidth: available,
       });
-      if (nextOverflows === compact) return;
-      const previousRects = new Map(
-        Array.from(current.querySelectorAll<HTMLElement>(COMPOSER_CONTEXT_LABEL_SELECTOR)).map(
-          (label) => [label, label.getBoundingClientRect()] as const,
-        ),
-      );
-      flushSync(() => setOverflows(nextOverflows));
-      animateLabelWidths(previousRects, labelAnimations);
+      if (nextOverflows !== compact) setOverflows(nextOverflows);
     };
 
     let stopResize = () => {};
@@ -676,7 +630,6 @@ function useLabelsOverflow(): readonly [
       stopResize();
       mutations.disconnect();
       document.fonts.removeEventListener("loadingdone", measure);
-      for (const animation of labelAnimations.values()) animation.cancel();
     };
   };
 

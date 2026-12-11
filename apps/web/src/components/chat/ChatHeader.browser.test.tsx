@@ -1,4 +1,6 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { derivePhysicalProjectKey } from "@t3tools/client-runtime/state/project-grouping";
+import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
@@ -22,9 +24,22 @@ vi.mock(import("~/hooks/useThreadActionMenu"), () => ({
 }));
 
 import { render } from "../../../test/render";
+import { useUiStateStore } from "../../uiStateStore";
 import { ChatHeader } from "./ChatHeader";
 
-function header(title: string) {
+const project: EnvironmentProject = {
+  environmentId: EnvironmentId.make("environment"),
+  id: ProjectId.make("project"),
+  title: "design-system",
+  workspaceRoot: "/design-system",
+  repositoryIdentity: null,
+  defaultModelSelection: null,
+  scripts: [],
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+function header(title: string, activeProject: EnvironmentProject | null = null) {
   return (
     <>
       <ChatHeader
@@ -32,7 +47,7 @@ function header(title: string) {
         activeThreadId={ThreadId.make("thread")}
         activeThreadTitle={title}
         isServerThread
-        activeProject={null}
+        activeProject={activeProject}
         parentThreadLink={null}
         onOpenThread={() => {}}
         rightPanelOpen={false}
@@ -42,6 +57,28 @@ function header(title: string) {
     </>
   );
 }
+
+it("hides the project breadcrumb while the sidebar shows only that project", async () => {
+  useUiStateStore.setState({ sidebarProjectScopeKeys: [derivePhysicalProjectKey(project)] });
+  try {
+    await using screen = await render(header("New thread", project));
+
+    await expect
+      .element(screen.getByRole("button", { name: "New thread in design-system" }))
+      .not.toBeInTheDocument();
+  } finally {
+    useUiStateStore.setState({ sidebarProjectScopeKeys: [] });
+  }
+});
+
+it("keeps the project breadcrumb in the all projects view", async () => {
+  useUiStateStore.setState({ sidebarProjectScopeKeys: [] });
+  await using screen = await render(header("New thread", project));
+
+  await expect
+    .element(screen.getByRole("button", { name: "New thread in design-system" }))
+    .toBeInTheDocument();
+});
 
 it.each(["blur", "Enter"] as const)(
   "preserves a concurrent title update when an untouched rename ends with %s",

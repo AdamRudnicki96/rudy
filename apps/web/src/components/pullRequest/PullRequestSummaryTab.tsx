@@ -366,10 +366,7 @@ function CollapsedComment({
               className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               {label}
-              <ChevronDownIcon
-                aria-hidden
-                className={cn("size-3.5 transition-transform", open && "rotate-180")}
-              />
+              <ChevronDownIcon aria-hidden className={cn("size-3.5", open && "rotate-180")} />
             </CollapsibleTrigger>
             {onAddToChat ? <AddToChatButton onClick={onAddToChat} /> : null}
             {reactionBar}
@@ -444,8 +441,7 @@ export function PullRequestSection({
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  // A reveal opens at once: the opening animation would move what was just scrolled to.
-  const [open, setOpen] = useState<boolean | "revealed">(() =>
+  const [open, setOpen] = useState(() =>
     openKey === undefined ? defaultOpen : (openSections.get(openKey) ?? defaultOpen),
   );
   const [seenRevealCount, setSeenRevealCount] = useState(0);
@@ -453,7 +449,7 @@ export function PullRequestSection({
     setSeenRevealCount(revealCount);
     if (revealCount > seenRevealCount) {
       if (openKey !== undefined) openSections.set(openKey, true, 8 + openKey.length * 2);
-      setOpen("revealed");
+      setOpen(true);
     }
   }
   const headingRef = useRef<HTMLDivElement>(null);
@@ -478,7 +474,7 @@ export function PullRequestSection({
   };
   return (
     <Collapsible
-      open={open !== false}
+      open={open}
       onOpenChange={setOpenWithScrollAnchor}
       render={<section aria-label={title} />}
       data-pull-request-summary-section={name ?? ""}
@@ -491,15 +487,12 @@ export function PullRequestSection({
           <span>{title}</span>
           <ChevronRightIcon
             aria-hidden
-            className={cn(
-              "size-3.5 text-muted-foreground/60 transition-transform",
-              open && "rotate-90",
-            )}
+            className={cn("size-3.5 text-muted-foreground/60", open && "rotate-90")}
           />
         </CollapsibleTrigger>
         {actions}
       </div>
-      <CollapsiblePanel keepMounted={keepMounted} animate={open !== "revealed"}>
+      <CollapsiblePanel keepMounted={keepMounted}>
         <div className="px-4 pb-4">{children}</div>
       </CollapsiblePanel>
     </Collapsible>

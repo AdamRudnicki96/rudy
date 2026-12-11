@@ -1,6 +1,10 @@
 import { msg, plural, part } from "gt-react";
 
-import { ensureClientSettingsHydrated, getClientSettings } from "~/hooks/useSettings";
+import {
+  ensureClientSettingsHydrated,
+  getClientSettings,
+  updateClientSettings,
+} from "~/hooks/useSettings";
 import { m } from "~/i18n/messages";
 import { readLocalApi } from "~/localApi";
 
@@ -46,7 +50,17 @@ export async function confirmTerminalClose(
               msg`This stops their running processes and clears their histories: ${{ labels: labels.map((label) => `"${label}"`).join(", ") }}.`,
             ),
           ].join("\n"),
-      { variant: "destructive" },
+      {
+        variant: "destructive",
+        icon: "terminal",
+        confirmLabel:
+          labels.length === 1
+            ? m(msg({ context: "button, closes one terminal" })`Close Terminal`)
+            : m(msg({ context: "button, closes several terminals" })`Close Terminals`),
+        onDontAskAgain: () => {
+          void updateClientSettings({ confirmTerminalClose: false });
+        },
+      },
     );
   } catch {
     return false;

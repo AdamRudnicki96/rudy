@@ -24,7 +24,7 @@ Turn on **Settings → Appearance → Render math** (per device) to render LaTeX
 
 ## Motion
 
-Sidebars, the right panel, and the terminal drawer open immediately by default. Adjust **Settings → Appearance → Panel animations** (0–400 ms) to enable transitions, unless OS reduced motion is enabled.
+Rudy doesn't animate its interface. Panels, menus, and dialogs open and close instantly. Activity indicators such as spinners and the working pulse move only when your operating system's reduce motion setting is off.
 
 ## Custom themes
 

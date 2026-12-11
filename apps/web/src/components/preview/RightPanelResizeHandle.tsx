@@ -9,9 +9,17 @@ interface Props extends Pick<
   handlers: ResizableWidthHandlers;
   className?: string;
   label?: string;
+  /** Grabs the gutter left of an island, with no visible line. */
+  isInGutter?: boolean;
 }
 
-export function RightPanelResizeHandle({ handlers, className, label, ...separatorProps }: Props) {
+export function RightPanelResizeHandle({
+  handlers,
+  className,
+  label,
+  isInGutter = false,
+  ...separatorProps
+}: Props) {
   return (
     <div
       role="separator"
@@ -20,13 +28,17 @@ export function RightPanelResizeHandle({ handlers, className, label, ...separato
       {...separatorProps}
       className={cn(
         "group absolute inset-y-0 left-0 z-40 w-1 cursor-col-resize touch-none select-none any-pointer-coarse:w-2",
+        isInGutter && "md:-left-(--island-gap) md:w-(--island-gap)",
         className,
       )}
       {...handlers}
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 w-px -translate-x-1/2 bg-transparent transition-colors duration-150 group-hover:bg-border group-focus-visible:bg-primary/60 group-active:bg-primary/60"
+        className={cn(
+          "pointer-events-none absolute inset-y-0 left-0 w-px -translate-x-1/2 bg-transparent group-hover:bg-border group-focus-visible:bg-primary/60 group-active:bg-primary/60",
+          isInGutter && "md:hidden",
+        )}
       />
     </div>
   );
