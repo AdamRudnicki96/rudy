@@ -32,6 +32,10 @@ import {
   threadWokeAt,
 } from "@t3tools/client-runtime/state/thread-settled";
 import {
+  hasUnseenCompletion,
+  resolveThreadListRowStatus,
+} from "@t3tools/client-runtime/state/thread-status";
+import {
   asLaunchingThread,
   createInboxReturnTracker,
   inboxThreadSortKey,
@@ -200,6 +204,10 @@ import {
 } from "./threadActionMenu.logic";
 import {
   applySidebarThreadDrop,
+  laneSidebarActiveThreads,
+  resolveThreadLastVisitedAt,
+  sidebarActiveLaneOf,
+  type SidebarActiveLane,
   buildBulkTitleRegenerationContextMenuItem,
   buildBulkUnpinContextMenuItem,
   deleteSelectedThreadEntries,
@@ -459,8 +467,29 @@ function useSidebarThreads(input: {
     clockKey: `${nowMinute}:${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
-  const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
-    partition;
+  const { pinnedThreads, workingThreads, snoozedThreads, settledThreads } = partition;
+  const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
+  const lanes = laneSidebarActiveThreads({
+    threads: partition.activeThreads,
+    keyOf: threadShellKey,
+    groupOf: (thread) => thread.group?.id ?? null,
+    laneOf: (thread) => {
+      const lastVisitedAt = resolveThreadLastVisitedAt(
+        thread.lastVisitedAt,
+        localLastVisitedAtById[threadShellKey(thread)],
+      );
+      const wokeAt = threadWokeAt(thread, { now: partition.snoozeNow });
+      return sidebarActiveLaneOf({
+        status: resolveThreadListRowStatus({ ...thread, lastVisitedAt }),
+        isUnread: hasUnseenCompletion({ ...thread, lastVisitedAt }),
+        isWoke:
+          wokeAt !== null &&
+          thread.settledOverride !== "settled" &&
+          (lastVisitedAt === undefined || Date.parse(lastVisitedAt) < Date.parse(wokeAt)),
+      });
+    },
+  });
+  const activeThreads = lanes.threads;
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
     scopes: resolveOlderSettledScopes({
@@ -510,6 +539,8 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
+    activeThreads,
+    activeLaneByKey: lanes.laneByKey,
     threads,
     searchableThreads: [
       ...pinnedThreads,
@@ -1299,6 +1330,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     pinnedThreads,
     draggableThreadKeys,
     activeThreads,
+    activeLaneByKey,
     workingThreads,
     snoozedThreads,
     settledThreads,
@@ -4022,10 +4054,50 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             onDraftContextMenu={handleDraftContextMenu}
                           />,
                         ];
+                        // Lane headings show only once Active has more than one lane to tell apart.
+                        const laneCounts = new Map<SidebarActiveLane, number>();
+                        for (const lane of activeLaneByKey.values()) {
+                          laneCounts.set(lane, (laneCounts.get(lane) ?? 0) + 1);
+                        }
+                        const showsLanes = laneCounts.size > 1;
+                        let shownLane: SidebarActiveLane | null = null;
+                        const laneLabel: Record<SidebarActiveLane, string> = {
+                          attention: gt({
+                            context: "sidebar lane: threads waiting on the user",
+                          })`Needs you`,
+                          running: gt({
+                            context: "sidebar lane: threads that are working",
+                          })`Running`,
+                          recent: gt({ context: "sidebar lane: other active threads" })`Recent`,
+                        };
+                        const pushLaneHeading = (threadKey: string | undefined) => {
+                          const lane =
+                            threadKey === undefined ? undefined : activeLaneByKey.get(threadKey);
+                          if (!showsLanes || lane === undefined || lane === shownLane) {
+                            return;
+                          }
+                          shownLane = lane;
+                          items.push(
+                            <li
+                              key={`active-lane-${lane}`}
+                              data-testid={`sidebar-lane-${lane}`}
+                              className="flex h-7 list-none items-end gap-2 px-2 pb-1 text-2xs font-semibold tracking-wide text-muted-foreground/70 uppercase"
+                            >
+                              {laneLabel[lane]}
+                              <span className="ms-auto font-medium tabular-nums">
+                                {laneCounts.get(lane)}
+                              </span>
+                            </li>,
+                          );
+                        };
                         for (const item of sidebarListItems) {
                           if (item.kind === "group") {
                             const outline = groupOutlines.get(item.key);
                             if (!outline) continue;
+                            if (item.section === "active") {
+                              const first = outline.members[0];
+                              pushLaneHeading(first ? threadShellKey(first) : undefined);
+                            }
                             items.push(
                               <SidebarThreadGroup
                                 key={outline.id}
@@ -4109,6 +4181,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             continue;
                           }
                           if (item.kind === "thread") {
+                            if (item.section === "active" && !item.hidden)
+                              pushLaneHeading(item.key);
                             if (!item.hidden)
                               items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
                             continue;
