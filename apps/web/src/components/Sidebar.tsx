@@ -3976,6 +3976,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                   `${thread.environmentId}:${thread.projectId}`,
                                 ) ?? null
                               }
+                              showsProject={scopedProjectKeys === null}
                               providerEntryByInstanceId={
                                 providerEntriesByEnvironment.get(thread.environmentId) ??
                                 EMPTY_PROVIDER_ENTRIES

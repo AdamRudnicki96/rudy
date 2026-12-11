@@ -70,7 +70,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -1287,13 +1286,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       ref={isRegeneratingTitle ? observeVisibleAnimation : undefined}
       className={cn(
         "min-w-0 text-start text-sm",
-        sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
+        // Card rows are one line with a fixed shape, whatever a stored layout says.
+        sidebarRowItemFlexClassName(
+          { id: "title", form: null, key: "title" },
+          variant === "card" || titleStretches,
+        ),
+        variant === "card" && "min-w-16",
         shouldRecede ? "font-normal" : "font-medium",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
           : variant !== "slim"
             ? cn(
-                titleWraps ? "line-clamp-2 break-words whitespace-normal" : "truncate",
+                "truncate",
                 shouldRecede
                   ? "text-foreground/75 group-hover/sidebar-row:text-foreground group-focus-visible/sidebar-row:text-foreground"
                   : status === "failed" && !isUnread && !isWoke
@@ -2083,62 +2087,61 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     );
   }
 
-  // The card leads with a tile: the thread's status when it has one, its project otherwise.
-  const statusTile = (
-    <span
-      aria-hidden
-      className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-lg",
-        topStatus !== null && cn(topStatus.className, "bg-current/12"),
-        topStatus === null &&
-          !props.isActive &&
-          "opacity-60 grayscale group-focus-within/sidebar-row:opacity-100 group-focus-within/sidebar-row:grayscale-0 group-hover/sidebar-row:opacity-100 group-hover/sidebar-row:grayscale-0",
-      )}
-    >
-      {topStatus === null ? (
-        projectFavicon
-      ) : topStatus.icon === "done" ? (
-        <span className="size-2 rounded-full bg-current" />
-      ) : (
-        <TopStatusIcon icon={topStatus.icon} className="size-4" />
-      )}
-    </span>
-  );
-  // A status colors the time and, while a turn runs, counts how long it has been going.
+  // The row leads with a tinted square for the thread's status; an idle thread has none.
+  const statusSquare =
+    topStatus === null ? null : (
+      <span
+        aria-hidden
+        className={cn(
+          "grid size-5.5 shrink-0 place-items-center rounded-md bg-current/14",
+          topStatus.className,
+        )}
+      >
+        {topStatus.icon === "done" ? (
+          <span className="size-2 rounded-full bg-current" />
+        ) : (
+          <TopStatusIcon icon={topStatus.icon} className="size-3.5" />
+        )}
+      </span>
+    );
+  // A running turn shows how long it has been going in the status color; otherwise the age.
   const cardTime = pendingSync ? (
     <PendingSyncLabel />
   ) : isWokeStatus ? (
     statusNode
-  ) : (
-    <span className={cn(topStatus !== null && cn("font-medium", topStatus.className))}>
-      {status === "preparing" || status === "working" ? (
-        <WorkingDuration
-          environmentId={thread.environmentId}
-          startedAt={resolveWorkingStartedAt(thread)}
-        />
-      ) : status === "waiting" ? (
-        <WorkingDuration
-          environmentId={thread.environmentId}
-          startedAt={thread.latestRun?.completedAt ?? null}
-        />
-      ) : (
-        <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
-      )}
+  ) : status === "preparing" || status === "working" || status === "waiting" ? (
+    <span className={cn("font-medium", topStatus?.className)}>
+      <WorkingDuration
+        environmentId={thread.environmentId}
+        startedAt={
+          status === "waiting"
+            ? (thread.latestRun?.completedAt ?? null)
+            : resolveWorkingStartedAt(thread)
+        }
+      />
     </span>
+  ) : (
+    <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
   );
+  // Hover swaps the icons and time for the row's controls; a Woke label stays, since it is a button too.
   const cardControlsShown = cn(
     "hidden has-[:focus-visible]:flex group-any-hover/sidebar-row:flex",
     snoozeMenuOpen && "flex",
+  );
+  const cardHiddenOnHover = cn(
+    cardHasHoverActions &&
+      "group-any-hover/sidebar-row:hidden group-has-[:focus-visible]/sidebar-row:hidden",
+    cardHasHoverActions && snoozeMenuOpen && "hidden",
   );
   return (
     <li
       data-thread-item={threadKey}
       {...sortableRootProps}
       {...(fileDropHandlers ?? {})}
-      // The hint is the rendered height inside py-0.5. Revealing the open thread measures rows
+      // The hint is the rendered height inside py-px. Revealing the open thread measures rows
       // that have not rendered yet, so a hint off by a pixel lands it a pixel short per row above.
       className={cn(
-        "list-none py-0.5 [content-visibility:auto] [contain-intrinsic-size:auto_4rem]",
+        "list-none py-px [content-visibility:auto] [contain-intrinsic-size:auto_1.875rem]",
         sortable?.isDragging && "relative z-20",
         props.dragInGroup && "ps-5",
       )}
@@ -2157,7 +2160,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             aria-current={accessibility.current}
             data-testid="sidebar-row-card"
             aria-busy={isRegeneratingTitle || undefined}
-            className={cn(rowSurfaceClassName, "rounded-lg")}
+            className={cn(rowSurfaceClassName, "rounded-md")}
             onClick={handleClick}
             onPointerEnter={intentPrefetch.onPointerEnter}
             onPointerLeave={intentPrefetch.onPointerLeave}
@@ -2168,86 +2171,58 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           />
         }
       >
-        <div className="relative z-10 flex h-16 min-w-0 items-center gap-2.5 px-2.5">
-          {statusTile}
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <div className="flex h-5 min-w-0 items-center gap-1.5">
-              {title}
-              {isRegeneratingTitle ? (
-                <span role="status" className="sr-only">
-                  <T>Regenerating title</T>
-                </span>
-              ) : null}
-              {pinIndicator}
-              {hostPressureIcon}
-              {sortable?.isDragging ? (
-                dragDestination
-              ) : (
-                <span
-                  className={cn(
-                    "relative ml-auto flex h-5 shrink-0 items-center gap-1 text-xs text-secondary-label tabular-nums [&_svg]:size-3.5",
-                    props.sweepAction !== null && "hidden",
-                    jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
-                  )}
-                >
-                  {cardTime}
-                  {jumpHintLabel ? <JumpHintBadge label={jumpHintLabel} /> : null}
-                </span>
-              )}
-              {props.sweepAction !== null ? dragDestination : null}
-            </div>
-            {/* Clipped across only, so a crowded line never pushes the controls out of the card. */}
-            <div
+        <div
+          className={cn(
+            "relative z-10 flex h-7.5 min-w-0 items-center gap-2 pe-2",
+            topStatus === null ? "ps-2" : "ps-1",
+          )}
+        >
+          {statusSquare}
+          {props.showsProject ? projectFavicon : null}
+          {title}
+          {isRegeneratingTitle ? (
+            <span role="status" className="sr-only">
+              <T>Regenerating title</T>
+            </span>
+          ) : null}
+          {sortable?.isDragging ? (
+            dragDestination
+          ) : (
+            <span
               className={cn(
-                "flex h-4.5 min-w-0 items-center gap-2.5 overflow-x-clip text-xs text-secondary-label",
-                LINE_BADGE_ROOM_CLASS_NAME,
+                "relative ms-auto flex h-5 min-w-0 items-center gap-2 text-xs text-secondary-label tabular-nums",
+                props.sweepAction !== null && "hidden",
+                jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
               )}
             >
-              {props.showsProject && props.projectDisplayName ? (
-                <span className="flex min-w-0 shrink items-center gap-1.5">
-                  {props.project ? (
-                    <ProjectFavicon
-                      project={props.project}
-                      fallbackProjects={projectIconFallbacks}
-                      className="size-3.5 shrink-0"
-                    />
-                  ) : null}
-                  <span className="truncate">{props.projectDisplayName}</span>
-                </span>
-              ) : null}
-              {props.environmentLabel === null ? null : (
-                <span className="flex min-w-0 shrink items-center gap-1.5">
-                  {environmentIcon}
-                  <span className="truncate">{props.environmentLabel}</span>
-                </span>
-              )}
-              {prBadge}
-              {runningTerminalIds.length > 0 ? terminalStatusIcon : null}
-              {subagentsBadge}
-              {issueBadge}
-              {hasUnsentDraft ? (
+              <span
+                className={cn(
+                  "flex min-w-0 items-center gap-2 overflow-x-clip text-icon-muted [&_svg]:size-3.5",
+                  cardHiddenOnHover,
+                )}
+              >
+                {hostPressureIcon}
+                {draftIndicator}
+                {runningTerminalIds.length > 0 ? terminalStatusIcon : null}
+                {subagentsBadge}
+                {issueBadge}
+                {prBadge}
+                {checkoutThread.worktreePath?.trim() ? worktreeIndicator : null}
+                {compactEnvironment}
+                {pinIndicator}
+              </span>
+              <span
+                className={cn(
+                  "flex min-w-6 shrink-0 items-center justify-end",
+                  !isWokeStatus && cardHiddenOnHover,
+                )}
+              >
+                {cardTime}
+              </span>
+              {cardHasHoverActions ? (
                 <span
-                  data-testid={`sidebar-draft-indicator-${thread.id}`}
-                  className="flex shrink-0 items-center gap-1 text-warning-foreground"
+                  className={cn("-me-1.5 shrink-0 items-stretch self-stretch", cardControlsShown)}
                 >
-                  <SquarePenIcon aria-hidden className={draftPenClassName} />
-                  <T context="an unsent message draft">Draft</T>
-                </span>
-              ) : null}
-              {checkoutThread.branch ? (
-                <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                  {checkoutThread.worktreePath?.trim() ? (
-                    worktreeIndicator
-                  ) : (
-                    <GitBranchIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
-                  )}
-                  <span className="flex min-w-0">{branchName}</span>
-                </span>
-              ) : (
-                <span className="flex-1" />
-              )}
-              {cardHasHoverActions && props.sweepAction === null && !sortable?.isDragging ? (
-                <span className={cn("-me-1.5 shrink-0 items-stretch self-stretch", cardControlsShown)}>
                   {hasUnsentDraft ? (
                     <SharedTooltipTrigger
                       render={
@@ -2299,8 +2274,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   ) : null}
                 </span>
               ) : null}
-            </div>
-          </div>
+              {jumpHintLabel ? <JumpHintBadge label={jumpHintLabel} /> : null}
+            </span>
+          )}
+          {props.sweepAction !== null ? dragDestination : null}
         </div>
       </ThreadHoverCardTrigger>
     </li>
