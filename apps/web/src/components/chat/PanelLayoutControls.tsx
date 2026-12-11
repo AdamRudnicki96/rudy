@@ -1,7 +1,7 @@
 import {
-  PanelBottomIcon,
   PanelRightIcon,
   SquareMenuIcon,
+  SquareTerminalIcon,
   Maximize2Icon,
   Minimize2Icon,
 } from "lucide-react";
@@ -22,6 +22,8 @@ export interface PanelLayoutControlsProps {
   showThreadPanelControl?: boolean;
   showTerminalControl?: boolean;
   showRightPanelControl?: boolean;
+  /** Renders the terminal toggle ahead of the thread details toggle. */
+  terminalFirst?: boolean;
   terminalAvailable: boolean;
   terminalOpen: boolean;
   terminalShortcutLabel: string | null;
@@ -42,6 +44,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   showThreadPanelControl = true,
   showTerminalControl = true,
   showRightPanelControl = true,
+  terminalFirst = false,
   terminalAvailable,
   terminalOpen,
   terminalShortcutLabel,
@@ -89,39 +92,42 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
     </SharedTooltipTrigger>
   );
 
+  const terminalControl = showTerminalControl ? (
+    <SharedTooltipTrigger
+      render={<span className="flex shrink-0" />}
+      label={
+        terminalAvailable
+          ? terminalShortcutLabel
+            ? gt`Toggle terminal drawer (${{ shortcut: terminalShortcutLabel }})`
+            : gt`Toggle terminal drawer`
+          : gt`Terminal drawer is unavailable`
+      }
+      side="bottom"
+    >
+      <Toggle
+        className="shrink-0 [-webkit-app-region:no-drag]"
+        pressed={terminalOpen}
+        onPointerEnter={terminalAvailable ? preloadThreadTerminalDrawer : undefined}
+        onFocus={terminalAvailable ? preloadThreadTerminalDrawer : undefined}
+        onPressedChange={onToggleTerminal}
+        aria-label={gt`Toggle terminal drawer`}
+        variant="ghost"
+        size="sm"
+        disabled={!terminalAvailable}
+      >
+        <SquareTerminalIcon className="size-4" />
+      </Toggle>
+    </SharedTooltipTrigger>
+  ) : null;
+
   return (
     <div
       className="flex h-full shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
       data-panel-layout-controls
     >
+      {terminalFirst ? terminalControl : null}
       {showThreadPanelControl ? threadPanelControl : null}
-      {showTerminalControl ? (
-        <SharedTooltipTrigger
-          render={<span className="flex shrink-0" />}
-          label={
-            terminalAvailable
-              ? terminalShortcutLabel
-                ? gt`Toggle terminal drawer (${{ shortcut: terminalShortcutLabel }})`
-                : gt`Toggle terminal drawer`
-              : gt`Terminal drawer is unavailable`
-          }
-          side="bottom"
-        >
-          <Toggle
-            className="shrink-0 [-webkit-app-region:no-drag]"
-            pressed={terminalOpen}
-            onPointerEnter={terminalAvailable ? preloadThreadTerminalDrawer : undefined}
-            onFocus={terminalAvailable ? preloadThreadTerminalDrawer : undefined}
-            onPressedChange={onToggleTerminal}
-            aria-label={gt`Toggle terminal drawer`}
-            variant="ghost"
-            size="sm"
-            disabled={!terminalAvailable}
-          >
-            <PanelBottomIcon className="size-4" />
-          </Toggle>
-        </SharedTooltipTrigger>
-      ) : null}
+      {terminalFirst ? null : terminalControl}
       {showRightPanelControl ? (
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}
@@ -211,7 +217,7 @@ export function ThreadPanelHeaderControl(props: PanelLayoutControlsProps) {
       )}
       data-workspace-titlebar-controls
     >
-      <PanelLayoutControls {...props} showTerminalControl={false} showRightPanelControl={false} />
+      <PanelLayoutControls {...props} showRightPanelControl={false} terminalFirst />
     </div>
   );
 }
