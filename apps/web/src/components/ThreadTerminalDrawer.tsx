@@ -458,6 +458,8 @@ export function terminalSelectionLineRange(
 }
 
 export type TerminalContextMenuAction =
+  | "open-link"
+  | "copy-link"
   | "add-to-chat"
   | "copy"
   | "paste"
@@ -477,16 +479,38 @@ function terminalSelectionMenuItems(options?: {
   ];
 }
 
+function terminalLinkMenuItems(options: {
+  linkText: string;
+  canOpen: boolean;
+}): ContextMenuItem<"open-link" | "copy-link">[] {
+  const isUrl = isTerminalUrl(options.linkText);
+  return [
+    ...(options.canOpen
+      ? ([
+          {
+            id: "open-link",
+            label: isUrl ? m(msg("Open link")) : m(msg("Open file")),
+          },
+        ] satisfies ContextMenuItem<"open-link">[])
+      : []),
+    { id: "copy-link", label: isUrl ? m(msg("Copy link")) : m(msg("Copy path")) },
+  ];
+}
+
 function terminalContextMenuItems(options: {
   hasSelection: boolean;
   canAddToChat?: boolean;
   readOnly?: boolean;
+  link?: { linkText: string; canOpen: boolean };
 }): ContextMenuItem<TerminalContextMenuAction>[] {
   const { hasSelection, canAddToChat = true } = options;
+  const linkItems = options.link ? terminalLinkMenuItems(options.link) : [];
   return [
-    ...terminalSelectionMenuItems({ canAddToChat }).map((item) => ({
+    ...linkItems,
+    ...terminalSelectionMenuItems({ canAddToChat }).map((item, index) => ({
       ...item,
       disabled: !hasSelection,
+      ...(index === 0 && linkItems.length > 0 ? { separatorBefore: true } : {}),
     })),
     { id: "paste", label: m(msg("Paste")), ...(options.readOnly ? { disabled: true } : {}) },
     { id: "select-all", label: m(msg({ context: "select all terminal text" })`Select all`) },
@@ -815,8 +839,8 @@ function TerminalSessionViewport({
               : null,
           ),
         // Surface listeners start before WASM loading finishes and the terminal handler exists.
-        onContextMenu: (event) => {
-          if (terminalRef.current) void showTerminalContextMenu(event);
+        onContextMenu: (event, linkText) => {
+          if (terminalRef.current) void showTerminalContextMenu(event, linkText);
         },
       });
       const terminal = await GhosttyTerminalSurface.create(mount, terminalOptions);
@@ -963,6 +987,19 @@ function TerminalSessionViewport({
         focusIfCurrent(requestId);
       };
 
+      const copyLink = async (text: string, requestId: number) => {
+        try {
+          await writeTextToClipboard(text, {
+            target: "terminal link",
+            unavailableMessage: msg("Clipboard API is unavailable while copying terminal link."),
+            failureMessage: msg("Failed to copy terminal link to the clipboard."),
+          });
+        } catch (error) {
+          reportIfCurrent(requestId, error, m(msg("Unable to copy terminal link")));
+        }
+        focusIfCurrent(requestId);
+      };
+
       const pasteFromClipboard = async (requestId: number) => {
         if (!hasTerminalWriteAccess()) return;
         const activeTerminal = terminalRef.current;
@@ -987,7 +1024,7 @@ function TerminalSessionViewport({
         focusIfCurrent(requestId);
       };
 
-      const showTerminalContextMenu = async (event: MouseEvent) => {
+      const showTerminalContextMenu = async (event: MouseEvent, linkText: string | null) => {
         if (!localApi || !terminalRef.current) return;
         // Prevent default before awaits; native menus offer a permanently disabled Paste over the canvas.
         event.preventDefault();
@@ -1001,6 +1038,16 @@ function TerminalSessionViewport({
               hasSelection: selectionAction !== null,
               canAddToChat: canAddSelectionToChat(),
               readOnly: !hasTerminalWriteAccess(),
+              ...(linkText === null
+                ? {}
+                : {
+                    link: {
+                      linkText,
+                      canOpen:
+                        isTerminalUrl(linkText) ||
+                        readEnvironmentScope(environmentId, AuthOrchestrationOperateScope),
+                    },
+                  }),
             }),
             { x: event.clientX, y: event.clientY },
             contextMenuSourceOf(event),
@@ -1014,6 +1061,22 @@ function TerminalSessionViewport({
           return;
         }
         switch (clicked) {
+          case "open-link":
+            if (linkText !== null) {
+              handleLinkActivate(linkText, event);
+            }
+            focusIfCurrent(requestId);
+            return;
+          case "copy-link":
+            if (linkText !== null) {
+              await copyLink(
+                isTerminalUrl(linkText)
+                  ? linkText
+                  : resolveTerminalLinkTarget(linkText, cwd, readHostname()),
+                requestId,
+              );
+            }
+            return;
           case "add-to-chat":
             if (selectionAction && canAddSelectionToChat()) {
               addSelectionToChat(selectionAction.clipboardText);
