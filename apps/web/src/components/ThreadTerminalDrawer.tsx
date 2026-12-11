@@ -42,11 +42,25 @@ import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
 import * as Schema from "effect/Schema";
 import { AsyncResult } from "effect/reactivity";
 import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  useDraggable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragMoveEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import { createPortal } from "react-dom";
+import {
   type FocusEvent as ReactFocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
+  type ReactNode,
+  Fragment,
   useEffect,
   useContext,
   useEffectEvent,
@@ -69,6 +83,7 @@ import {
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { readTextFromClipboard, writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { cn } from "~/lib/utils";
+import { beginDragCursor, endDragCursor } from "~/lib/dragCursor";
 import { type TerminalContextSelection } from "~/lib/terminalContext";
 import {
   GhosttyTerminalSurface,
@@ -1370,6 +1385,8 @@ interface ThreadTerminalDrawerProps {
   onSplitTerminalVertical: (targetTerminalId?: string) => void;
   onNewTerminal: (targetTerminalId?: string) => void;
   onRenameTerminal: (terminalId: string, label: string) => void;
+  /** Moves a tab to `targetIndex` of a split in the shown group; layout only. */
+  onMoveTerminal?: (terminalId: string, targetPaneId: string, targetIndex: number) => void;
   splitShortcutLabel?: string | undefined;
   splitVerticalShortcutLabel?: string | undefined;
   newShortcutLabel?: string | undefined;
@@ -1383,7 +1400,68 @@ interface ThreadTerminalDrawerProps {
   terminalLaunchLocationsById?: ReadonlyMap<string, TerminalLaunchLocation>;
 }
 
-type TerminalTabContextMenuAction = "rename" | "split" | "split-vertical" | "close";
+type TerminalTabContextMenuAction =
+  | "rename"
+  | "split"
+  | "split-vertical"
+  | "move-previous"
+  | "move-next"
+  | "close";
+
+interface TerminalTabDropTarget {
+  paneId: string;
+  /** Position among the pane's tabs, not counting the dragged one. */
+  index: number;
+  inTabStrip: boolean;
+}
+
+interface TerminalTabDrag {
+  terminalId: string;
+  target: TerminalTabDropTarget | null;
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+function rectContains(rect: DOMRect, point: Point): boolean {
+  return (
+    point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom
+  );
+}
+
+const TERMINAL_TAB_INSERTION_MARK = (
+  // Negative margins cancel the strip's gap, so the mark does not push tabs aside.
+  <span aria-hidden className="-mx-[3px] h-5 w-0.5 shrink-0 rounded-full bg-primary" />
+);
+
+function DraggableTerminalTab({
+  terminalId,
+  disabled,
+  className,
+  onContextMenu,
+  children,
+}: {
+  terminalId: string;
+  disabled: boolean;
+  className: string;
+  onContextMenu: (event: ReactMouseEvent<HTMLDivElement>) => void;
+  children: ReactNode;
+}) {
+  const { listeners, setNodeRef } = useDraggable({ id: terminalId, disabled });
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      data-terminal-tab-id={terminalId}
+      className={className}
+      onContextMenu={onContextMenu}
+    >
+      {children}
+    </div>
+  );
+}
 
 // Mounted only while renaming, so each rename starts from the current label. The text stays
 // uncontrolled so React never rewrites it under the caret.
@@ -1486,6 +1564,12 @@ interface TerminalPaneViewProps {
   splitShortcutLabel: string | undefined;
   splitVerticalShortcutLabel: string | undefined;
   otherTerminalGroups: ThreadTerminalGroup[];
+  splitDirection: "horizontal" | "vertical";
+  previousPane: ThreadTerminalPane | null;
+  nextPane: ThreadTerminalPane | null;
+  onMoveTerminal: ((terminalId: string, targetPaneId: string, targetIndex: number) => void) | null;
+  draggingTerminalId: string | null;
+  dropTarget: TerminalTabDropTarget | null;
 }
 
 function TerminalPaneView({
@@ -1514,6 +1598,12 @@ function TerminalPaneView({
   splitShortcutLabel,
   splitVerticalShortcutLabel,
   otherTerminalGroups,
+  splitDirection,
+  previousPane,
+  nextPane,
+  onMoveTerminal,
+  draggingTerminalId,
+  dropTarget,
 }: TerminalPaneViewProps): ReactElement {
   const gt = useGT();
   const paneActiveTerminalId = pane.terminalIds.includes(pane.activeTerminalId)
@@ -1570,6 +1660,22 @@ function TerminalPaneView({
   const commitPaneRename = (label: string): void => {
     commitRename(paneActiveTerminalId, label);
   };
+  const moveToPreviousPaneLabel =
+    splitDirection === "vertical" ? gt`Move to Split Above` : gt`Move to Left Split`;
+  const moveToNextPaneLabel =
+    splitDirection === "vertical" ? gt`Move to Split Below` : gt`Move to Right Split`;
+  const moveToPane = (terminalId: string, targetPane: ThreadTerminalPane | null): void => {
+    if (!onMoveTerminal || !targetPane) {
+      return;
+    }
+    onMoveTerminal(terminalId, targetPane.id, targetPane.terminalIds.length);
+  };
+  const handleMovePaneToPrevious = (): void => {
+    moveToPane(paneActiveTerminalId, previousPane);
+  };
+  const handleMovePaneToNext = (): void => {
+    moveToPane(paneActiveTerminalId, nextPane);
+  };
   const openTabContextMenu = async (
     event: ReactMouseEvent<HTMLElement>,
     terminalId: string,
@@ -1602,6 +1708,21 @@ function TerminalPaneView({
             ...(splitVerticalShortcutLabel ? { shortcut: splitVerticalShortcutLabel } : {}),
             disabled: cannotSplit,
           },
+          ...(onMoveTerminal && (previousPane || nextPane)
+            ? ([
+                {
+                  id: "move-previous",
+                  label: moveToPreviousPaneLabel,
+                  disabled: !previousPane,
+                  separatorBefore: true,
+                },
+                {
+                  id: "move-next",
+                  label: moveToNextPaneLabel,
+                  disabled: !nextPane,
+                },
+              ] satisfies ContextMenuItem<TerminalTabContextMenuAction>[])
+            : []),
           {
             id: "close",
             label: gt`Close ${{ terminal: terminalLabel }}`,
@@ -1633,6 +1754,12 @@ function TerminalPaneView({
       case "split-vertical":
         onActiveTerminalChange(terminalId);
         onSplitTerminalVertical(terminalId);
+        return;
+      case "move-previous":
+        moveToPane(terminalId, previousPane);
+        return;
+      case "move-next":
+        moveToPane(terminalId, nextPane);
         return;
       case "close":
         onCloseTerminal(terminalId);
@@ -1691,6 +1818,17 @@ function TerminalPaneView({
             <SquareSplitVertical />
             <MenuItemLabel>{splitTerminalVerticalActionLabel}</MenuItemLabel>
           </MenuItem>
+          {onMoveTerminal && (previousPane || nextPane) && (
+            <>
+              <MenuSeparator />
+              <MenuItem onClick={handleMovePaneToPrevious} disabled={!previousPane}>
+                <MenuItemLabel>{moveToPreviousPaneLabel}</MenuItemLabel>
+              </MenuItem>
+              <MenuItem onClick={handleMovePaneToNext} disabled={!nextPane}>
+                <MenuItemLabel>{moveToNextPaneLabel}</MenuItemLabel>
+              </MenuItem>
+            </>
+          )}
           <MenuSeparator />
           <MenuItem
             onClick={handleCloseTerminal}
@@ -1737,9 +1875,16 @@ function TerminalPaneView({
         isPaneActive ? "border-border" : "border-border/60",
       )}
       aria-label={paneLabel}
+      data-terminal-pane-id={pane.id}
       onPointerDownCapture={handlePointerDown}
       onFocusCapture={handlePointerDown}
     >
+      {dropTarget && !dropTarget.inTabStrip && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-20 rounded-md bg-primary/8 ring-2 ring-inset ring-primary/60"
+        />
+      )}
       {hasSingleTab ? (
         <div className="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 rounded-md bg-(--terminal-background)">
           {renamingTerminalId === paneActiveTerminalId && (
@@ -1758,6 +1903,7 @@ function TerminalPaneView({
             className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label={gt`Terminal tabs`}
+            data-terminal-tab-strip
           >
             {pane.terminalIds.map((terminalId) => {
               const isActive = terminalId === paneActiveTerminalId;
@@ -1788,6 +1934,24 @@ function TerminalPaneView({
                 }
                 const currentIndex = pane.terminalIds.indexOf(terminalId);
                 const lastIndex = pane.terminalIds.length - 1;
+                if (
+                  onMoveTerminal &&
+                  event.altKey &&
+                  event.shiftKey &&
+                  (event.key === "ArrowLeft" || event.key === "ArrowRight")
+                ) {
+                  event.preventDefault();
+                  const targetIndex = currentIndex + (event.key === "ArrowLeft" ? -1 : 1);
+                  if (targetIndex < 0 || targetIndex > lastIndex) {
+                    return;
+                  }
+                  onMoveTerminal(terminalId, pane.id, targetIndex);
+                  // Reordering can move the focused tab's node, which drops its focus.
+                  requestAnimationFrame(() => {
+                    document.getElementById(`terminal-tab-${terminalId}`)?.focus();
+                  });
+                  return;
+                }
                 const nextIndex =
                   event.key === "ArrowRight"
                     ? (currentIndex + 1) % pane.terminalIds.length
@@ -1805,66 +1969,82 @@ function TerminalPaneView({
                 onActiveTerminalChange(nextTerminalId);
                 document.getElementById(`terminal-tab-${nextTerminalId}`)?.focus();
               };
+              const tabIndex = pane.terminalIds
+                .filter((id) => id !== draggingTerminalId)
+                .indexOf(terminalId);
+              const showsInsertionMark =
+                dropTarget?.inTabStrip === true &&
+                terminalId !== draggingTerminalId &&
+                dropTarget.index === tabIndex;
               return (
-                <div
-                  key={terminalId}
-                  className={cn(
-                    "group/tab flex h-7 min-w-0 max-w-44 shrink-0 items-center gap-0.5 rounded-md pl-2 text-xs",
-                    isActive
-                      ? "bg-accent text-foreground shadow-xs"
-                      : "text-muted-foreground hover:bg-accent/45 hover:text-foreground",
-                  )}
-                  onContextMenu={handleContextMenu}
-                >
-                  <TerminalSquare className="size-3.5 shrink-0" />
-                  {renamingTerminalId === terminalId ? (
-                    <span className="flex min-w-0 flex-1 items-center self-stretch px-1">
-                      <TerminalTabRenameEditor
-                        label={terminalLabel}
-                        onCommit={handleCommitRename}
-                        onCancel={cancelRename}
-                      />
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      aria-controls={`terminal-panel-${terminalId}`}
-                      id={`terminal-tab-${terminalId}`}
-                      tabIndex={isActive ? 0 : -1}
-                      className="min-w-0 flex-1 cursor-pointer self-stretch px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
-                      onClick={handleSelect}
-                      onDoubleClick={handleStartRename}
-                      onKeyDown={handleKeyDown}
-                    >
-                      <span className="block truncate">{terminalLabel}</span>
-                    </button>
-                  )}
-                  {canOperateTerminal && (
-                    <SharedTooltipTrigger
-                      label={closeTerminalLabel}
-                      render={
-                        <button
-                          type="button"
-                          aria-label={closeTerminalLabel}
-                          tabIndex={isActive ? 0 : -1}
-                          className={cn(
-                            "mr-1 inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60",
-                            isActive
-                              ? "opacity-70 hover:opacity-100"
-                              : "opacity-0 group-hover/tab:opacity-70 group-focus-within/tab:opacity-70",
-                          )}
-                          onClick={handleClose}
+                <Fragment key={terminalId}>
+                  {showsInsertionMark && TERMINAL_TAB_INSERTION_MARK}
+                  <DraggableTerminalTab
+                    terminalId={terminalId}
+                    disabled={!onMoveTerminal || renamingTerminalId === terminalId}
+                    className={cn(
+                      "group/tab flex h-7 min-w-0 max-w-44 shrink-0 items-center gap-0.5 rounded-md pl-2 text-xs",
+                      isActive
+                        ? "bg-accent text-foreground shadow-xs"
+                        : "text-muted-foreground hover:bg-accent/45 hover:text-foreground",
+                      terminalId === draggingTerminalId && "opacity-50",
+                    )}
+                    onContextMenu={handleContextMenu}
+                  >
+                    <TerminalSquare className="size-3.5 shrink-0" />
+                    {renamingTerminalId === terminalId ? (
+                      <span className="flex min-w-0 flex-1 items-center self-stretch px-1">
+                        <TerminalTabRenameEditor
+                          label={terminalLabel}
+                          onCommit={handleCommitRename}
+                          onCancel={cancelRename}
                         />
-                      }
-                    >
-                      <X className="size-3" />
-                    </SharedTooltipTrigger>
-                  )}
-                </div>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-controls={`terminal-panel-${terminalId}`}
+                        id={`terminal-tab-${terminalId}`}
+                        tabIndex={isActive ? 0 : -1}
+                        className="min-w-0 flex-1 cursor-pointer self-stretch px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
+                        onClick={handleSelect}
+                        onDoubleClick={handleStartRename}
+                        onKeyDown={handleKeyDown}
+                      >
+                        <span className="block truncate">{terminalLabel}</span>
+                      </button>
+                    )}
+                    {canOperateTerminal && (
+                      <SharedTooltipTrigger
+                        label={closeTerminalLabel}
+                        render={
+                          <button
+                            type="button"
+                            aria-label={closeTerminalLabel}
+                            tabIndex={isActive ? 0 : -1}
+                            className={cn(
+                              "mr-1 inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60",
+                              isActive
+                                ? "opacity-70 hover:opacity-100"
+                                : "opacity-0 group-hover/tab:opacity-70 group-focus-within/tab:opacity-70",
+                            )}
+                            onClick={handleClose}
+                          />
+                        }
+                      >
+                        <X className="size-3" />
+                      </SharedTooltipTrigger>
+                    )}
+                  </DraggableTerminalTab>
+                </Fragment>
               );
             })}
+            {dropTarget?.inTabStrip === true &&
+              dropTarget.index >=
+                pane.terminalIds.filter((id) => id !== draggingTerminalId).length &&
+              TERMINAL_TAB_INSERTION_MARK}
           </div>
           {paneActions}
         </div>
@@ -1929,10 +2109,12 @@ interface TerminalSplitPanesProps {
   closeShortcutLabel: string | undefined;
   splitShortcutLabel: string | undefined;
   splitVerticalShortcutLabel: string | undefined;
+  onMoveTerminal: ((terminalId: string, targetPaneId: string, targetIndex: number) => void) | null;
 }
 
 function TerminalSplitPanes(props: TerminalSplitPanesProps): ReactElement {
-  const { terminalGroup } = props;
+  const { terminalGroup, onMoveTerminal, terminalLabelById } = props;
+  const gt = useGT();
   const panes =
     terminalGroup.panes ??
     terminalGroup.terminalIds.map((terminalId) => ({
@@ -1941,20 +2123,147 @@ function TerminalSplitPanes(props: TerminalSplitPanesProps): ReactElement {
       activeTerminalId: terminalId,
     }));
   const splitDirection = terminalGroup.splitDirection ?? "horizontal";
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const dragOriginRef = useRef<Point | null>(null);
+  const [drag, setDrag] = useState<TerminalTabDrag | null>(null);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+
+  // Tabs never move while dragging, so their on-screen rects are the drop geometry.
+  const resolveDropTarget = (terminalId: string, point: Point): TerminalTabDropTarget | null => {
+    const root = rootRef.current;
+    if (!root) {
+      return null;
+    }
+    for (const paneElement of root.querySelectorAll<HTMLElement>("[data-terminal-pane-id]")) {
+      if (!rectContains(paneElement.getBoundingClientRect(), point)) {
+        continue;
+      }
+      const pane = panes.find((entry) => entry.id === paneElement.dataset.terminalPaneId);
+      if (!pane) {
+        return null;
+      }
+      const strip = paneElement.querySelector<HTMLElement>("[data-terminal-tab-strip]");
+      const inTabStrip = strip !== null && rectContains(strip.getBoundingClientRect(), point);
+      let index = pane.terminalIds.filter((id) => id !== terminalId).length;
+      if (strip && inTabStrip) {
+        index = 0;
+        for (const tab of strip.querySelectorAll<HTMLElement>("[data-terminal-tab-id]")) {
+          if (tab.dataset.terminalTabId === terminalId) {
+            continue;
+          }
+          const tabRect = tab.getBoundingClientRect();
+          if (point.x > tabRect.left + tabRect.width / 2) {
+            index += 1;
+          }
+        }
+      }
+      const sourceIndex = pane.terminalIds.indexOf(terminalId);
+      if (sourceIndex >= 0 && (!inTabStrip || index === sourceIndex)) {
+        return null;
+      }
+      return { paneId: pane.id, index, inTabStrip };
+    }
+    return null;
+  };
+  const dragPoint = (delta: Point): Point | null => {
+    const origin = dragOriginRef.current;
+    return origin ? { x: origin.x + delta.x, y: origin.y + delta.y } : null;
+  };
+  const handleDragStart = ({ active, activatorEvent }: DragStartEvent): void => {
+    beginDragCursor();
+    dragOriginRef.current =
+      activatorEvent instanceof MouseEvent
+        ? { x: activatorEvent.clientX, y: activatorEvent.clientY }
+        : null;
+    setDrag({ terminalId: String(active.id), target: null });
+  };
+  const handleDragMove = ({ active, delta }: DragMoveEvent): void => {
+    const point = dragPoint(delta);
+    const terminalId = String(active.id);
+    const target = point ? resolveDropTarget(terminalId, point) : null;
+    setDrag((current) =>
+      current?.terminalId === terminalId &&
+      current.target?.paneId === target?.paneId &&
+      current.target?.index === target?.index &&
+      current.target?.inTabStrip === target?.inTabStrip
+        ? current
+        : { terminalId, target },
+    );
+  };
+  const endDrag = (): void => {
+    endDragCursor();
+    dragOriginRef.current = null;
+    setDrag(null);
+  };
+  const handleDragEnd = ({ active, delta }: DragEndEvent): void => {
+    const point = dragPoint(delta);
+    const terminalId = String(active.id);
+    const target = point ? resolveDropTarget(terminalId, point) : null;
+    endDrag();
+    if (target && onMoveTerminal) {
+      onMoveTerminal(terminalId, target.paneId, target.index);
+    }
+  };
+  const announcedTabLabel = (id: string | number): string =>
+    terminalLabelById.get(String(id)) ?? gt`Terminal`;
+  const draggingLabel = drag ? announcedTabLabel(drag.terminalId) : null;
 
   return (
-    <div
-      className="grid h-full w-full min-w-0 gap-1 overflow-hidden bg-background p-1"
-      style={
-        splitDirection === "vertical"
-          ? { gridTemplateRows: `repeat(${panes.length}, minmax(0, 1fr))` }
-          : { gridTemplateColumns: `repeat(${panes.length}, minmax(0, 1fr))` }
-      }
+    <DndContext
+      sensors={sensors}
+      autoScroll={false}
+      accessibility={{
+        announcements: {
+          onDragStart: ({ active }) => gt`Picked up ${{ item: announcedTabLabel(active.id) }}.`,
+          onDragOver: () => undefined,
+          onDragMove: () => undefined,
+          onDragEnd: ({ active }) =>
+            drag?.target
+              ? gt`Dropped ${{ item: announcedTabLabel(active.id) }}.`
+              : gt`Put ${{ item: announcedTabLabel(active.id) }} back.`,
+          onDragCancel: ({ active }) => gt`Put ${{ item: announcedTabLabel(active.id) }} back.`,
+        },
+      }}
+      onDragStart={handleDragStart}
+      onDragMove={handleDragMove}
+      onDragEnd={handleDragEnd}
+      onDragCancel={endDrag}
     >
-      {panes.map((pane) => (
-        <TerminalPaneView key={pane.id} {...props} pane={pane} />
-      ))}
-    </div>
+      <div
+        ref={rootRef}
+        className="grid h-full w-full min-w-0 gap-1 overflow-hidden bg-background p-1"
+        style={
+          splitDirection === "vertical"
+            ? { gridTemplateRows: `repeat(${panes.length}, minmax(0, 1fr))` }
+            : { gridTemplateColumns: `repeat(${panes.length}, minmax(0, 1fr))` }
+        }
+      >
+        {panes.map((pane, index) => (
+          <TerminalPaneView
+            key={pane.id}
+            {...props}
+            pane={pane}
+            splitDirection={splitDirection}
+            previousPane={panes[index - 1] ?? null}
+            nextPane={panes[index + 1] ?? null}
+            draggingTerminalId={drag?.terminalId ?? null}
+            dropTarget={drag?.target?.paneId === pane.id ? drag.target : null}
+          />
+        ))}
+      </div>
+      {/* A transformed or clipping ancestor would offset or hide a fixed overlay. */}
+      {createPortal(
+        <DragOverlay className="pointer-events-none" dropAnimation={null} zIndex={100}>
+          {draggingLabel !== null ? (
+            <div className="flex h-7 w-fit max-w-44 items-center gap-1.5 rounded-md border border-border bg-popover px-2 text-xs text-foreground shadow-md">
+              <TerminalSquare className="size-3.5 shrink-0" />
+              <span className="truncate">{draggingLabel}</span>
+            </div>
+          ) : null}
+        </DragOverlay>,
+        document.body,
+      )}
+    </DndContext>
   );
 }
 
@@ -1976,6 +2285,7 @@ export default function ThreadTerminalDrawer({
   onSplitTerminalVertical,
   onNewTerminal,
   onRenameTerminal,
+  onMoveTerminal,
   splitShortcutLabel,
   splitVerticalShortcutLabel,
   newShortcutLabel,
@@ -2376,6 +2686,7 @@ export default function ThreadTerminalDrawer({
           closeShortcutLabel={closeShortcutLabel}
           splitShortcutLabel={splitShortcutLabel}
           splitVerticalShortcutLabel={splitVerticalShortcutLabel}
+          onMoveTerminal={onMoveTerminal ?? null}
         />
       </div>
     </aside>

@@ -97,6 +97,48 @@ describe("terminalUiStateStore actions", () => {
     expect(layout().terminalIds).toEqual([DEFAULT_THREAD_TERMINAL_ID, "term-2", "term-4"]);
   });
 
+  it("moves tabs within and between splits without closing their sessions", () => {
+    const store = useTerminalUiStateStore.getState();
+    store.setTerminalOpen(THREAD_REF, true);
+    store.splitTerminal(THREAD_REF, "term-2");
+    store.newTerminal(THREAD_REF, "term-3", DEFAULT_THREAD_TERMINAL_ID);
+    store.renameTerminal(THREAD_REF, "term-2", "Server");
+    const defaultPaneId = `pane-${DEFAULT_THREAD_TERMINAL_ID}`;
+
+    store.moveTerminal(THREAD_REF, "term-3", defaultPaneId, 0);
+    expect(layout().terminalGroups[0]?.panes).toEqual([
+      {
+        id: defaultPaneId,
+        terminalIds: ["term-3", DEFAULT_THREAD_TERMINAL_ID],
+        activeTerminalId: "term-3",
+      },
+      { id: "pane-term-2", terminalIds: ["term-2"], activeTerminalId: "term-2" },
+    ]);
+
+    store.moveTerminal(THREAD_REF, "term-2", defaultPaneId, 1);
+    expect(layout()).toMatchObject({
+      terminalIds: [DEFAULT_THREAD_TERMINAL_ID, "term-2", "term-3"],
+      activeTerminalId: "term-2",
+      terminalGroups: [
+        {
+          terminalIds: ["term-3", "term-2", DEFAULT_THREAD_TERMINAL_ID],
+          panes: [
+            {
+              id: defaultPaneId,
+              terminalIds: ["term-3", "term-2", DEFAULT_THREAD_TERMINAL_ID],
+              activeTerminalId: "term-2",
+            },
+          ],
+        },
+      ],
+    });
+    const state = useTerminalUiStateStore.getState();
+    expect(state.suppressedTerminalIdsByThreadKey).toEqual({});
+    expect(state.terminalLabelsByThreadKey[scopedThreadKey(THREAD_REF)]).toEqual({
+      "term-2": "Server",
+    });
+  });
+
   it("should persist custom terminal names and remove them when the terminal closes", () => {
     const store = useTerminalUiStateStore.getState();
     store.setTerminalOpen(THREAD_REF, true);

@@ -19,6 +19,7 @@ import {
   type LinkedThreadSurface,
 } from "./linkedThreadSurface";
 import type { ThreadPanelPresentation } from "./rightPanelLayout";
+import { moveTerminalBetweenPanes } from "./terminalPaneLayout";
 import type { ChatFileAttachment, ThreadTerminalPane } from "./types";
 
 const RIGHT_PANEL_KINDS = [
@@ -278,6 +279,14 @@ interface RightPanelStoreState {
   ) => void;
   activateTerminal: (ref: ScopedThreadRef, surfaceId: string, terminalId: string) => void;
   closeTerminal: (ref: ScopedThreadRef, surfaceId: string, terminalId: string) => void;
+  /** Moves a tab between or within the surface's splits; the session is untouched. */
+  moveTerminal: (
+    ref: ScopedThreadRef,
+    surfaceId: string,
+    terminalId: string,
+    targetPaneId: string,
+    targetIndex: number,
+  ) => void;
   activateSurface: (ref: ScopedThreadRef, surfaceId: string) => void;
   /** Agent-driven activation. Not a user action, so it does not move keyboard focus. */
   revealSurface: (ref: ScopedThreadRef, surfaceId: string) => void;
@@ -1483,6 +1492,26 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
           closeAction(state, scopedThreadKey(ref), (current) =>
             withoutTerminal(current, surfaceId, terminalId),
           ),
+        ),
+      moveTerminal: (ref, surfaceId, terminalId, targetPaneId, targetIndex) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(ref), (current) => {
+            const surface = current.surfaces.find((entry) => entry.id === surfaceId);
+            if (surface?.kind !== "terminal") return current;
+            const panes = moveTerminalBetweenPanes(
+              terminalPanesForSurface(surface),
+              terminalId,
+              targetPaneId,
+              targetIndex,
+            );
+            if (!panes) return current;
+            return {
+              ...current,
+              surfaces: current.surfaces.map((entry) =>
+                entry === surface ? { ...surface, activeTerminalId: terminalId, panes } : entry,
+              ),
+            };
+          }),
         ),
       activateSurface: (ref, surfaceId) =>
         set((state) =>

@@ -3,6 +3,7 @@ import { type ScopedThreadRef } from "@t3tools/contracts";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { resolveStorage } from "./lib/storage";
+import { moveTerminalBetweenPanes } from "./terminalPaneLayout";
 import {
   DEFAULT_THREAD_TERMINAL_HEIGHT,
   DEFAULT_THREAD_TERMINAL_ID,
@@ -568,6 +569,36 @@ function setThreadActiveTerminal(
   };
 }
 
+function moveThreadTerminal(
+  state: ThreadTerminalUiState,
+  terminalId: string,
+  targetPaneId: string,
+  targetIndex: number,
+): ThreadTerminalUiState {
+  const normalized = normalizeThreadTerminalUiState(state);
+  const group = normalized.terminalGroups.find((entry) => entry.terminalIds.includes(terminalId));
+  if (!group) {
+    return normalized;
+  }
+  const panes = moveTerminalBetweenPanes(
+    terminalPanesForGroup(group),
+    terminalId,
+    targetPaneId,
+    targetIndex,
+  );
+  if (!panes) {
+    return normalized;
+  }
+  return normalizeThreadTerminalUiState({
+    ...normalized,
+    activeTerminalId: terminalId,
+    activeTerminalGroupId: group.id,
+    terminalGroups: normalized.terminalGroups.map((entry) =>
+      entry.id === group.id ? { ...entry, panes, terminalIds: flattenTerminalPanes(panes) } : entry,
+    ),
+  });
+}
+
 function closeThreadTerminal(
   state: ThreadTerminalUiState,
   terminalId: string,
@@ -819,6 +850,13 @@ interface TerminalUiStateStoreState {
   ) => void;
   setActiveTerminal: (threadRef: ScopedThreadRef, terminalId: string) => void;
   closeTerminal: (threadRef: ScopedThreadRef, terminalId: string) => void;
+  /** Moves a tab between or within the splits of its group; the session is untouched. */
+  moveTerminal: (
+    threadRef: ScopedThreadRef,
+    terminalId: string,
+    targetPaneId: string,
+    targetIndex: number,
+  ) => void;
   reconcileTerminalIds: (
     threadRef: ScopedThreadRef,
     serverIds: string[],
@@ -1015,6 +1053,10 @@ export const useTerminalUiStateStore = create<TerminalUiStateStoreState>()(
             terminalId,
             suppressed: true,
           }),
+        moveTerminal: (threadRef, terminalId, targetPaneId, targetIndex) =>
+          updateTerminal(threadRef, (state) =>
+            moveThreadTerminal(state, terminalId, targetPaneId, targetIndex),
+          ),
         reconcileTerminalIds: (threadRef, serverIds, snapshotId) => {
           if (threadRef.threadId.length === 0) return;
           const threadKey = terminalThreadKey(threadRef);

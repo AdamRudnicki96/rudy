@@ -139,6 +139,7 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
   );
   const storeSetActiveTerminal = useTerminalUiStateStore((state) => state.setActiveTerminal);
   const storeCloseTerminal = useTerminalUiStateStore((state) => state.closeTerminal);
+  const storeMoveTerminal = useTerminalUiStateStore((state) => state.moveTerminal);
   const reconcileTerminalIds = useTerminalUiStateStore((state) => state.reconcileTerminalIds);
 
   for (const [terminalId, label] of Object.entries(terminalLabelOverrides ?? {})) {
@@ -199,6 +200,11 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
     storeRenameTerminal(threadRef, terminalId, label),
   );
 
+  const moveTerminal = useStableCallback(
+    (terminalId: string, targetPaneId: string, targetIndex: number) =>
+      storeMoveTerminal(threadRef, terminalId, targetPaneId, targetIndex),
+  );
+
   const activateTerminal = (terminalId: string) => {
     storeSetActiveTerminal(threadRef, terminalId);
     if (visible) focusTerminal(threadRef, terminalId);
@@ -251,6 +257,7 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
             onSplitTerminalVertical={splitTerminalVertical}
             onNewTerminal={createNewTerminal}
             onRenameTerminal={renameTerminal}
+            onMoveTerminal={moveTerminal}
             splitShortcutLabel={visible ? splitShortcutLabel : undefined}
             splitVerticalShortcutLabel={visible ? splitVerticalShortcutLabel : undefined}
             newShortcutLabel={visible ? newShortcutLabel : undefined}
@@ -372,6 +379,12 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
   const renameTerminal = useStableCallback((terminalId: string, label: string) =>
     storeRenameTerminal(threadRef, terminalId, label),
   );
+  const moveTerminal = useStableCallback(
+    (terminalId: string, targetPaneId: string, targetIndex: number) =>
+      useRightPanelStore
+        .getState()
+        .moveTerminal(threadRef, surface.id, terminalId, targetPaneId, targetIndex),
+  );
 
   if (!project || !cwd) return null;
 
@@ -403,6 +416,7 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
         onSplitTerminalVertical={onSplitTerminalVertical}
         onNewTerminal={onNewTerminal}
         onRenameTerminal={renameTerminal}
+        onMoveTerminal={moveTerminal}
         splitShortcutLabel={splitShortcutLabel}
         splitVerticalShortcutLabel={splitVerticalShortcutLabel}
         newShortcutLabel={newShortcutLabel}

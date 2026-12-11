@@ -752,6 +752,44 @@ describe("rightPanelStore", () => {
     });
   });
 
+  it("moves terminal tabs within and between splits and drops the emptied split", () => {
+    const store = useRightPanelStore.getState();
+    store.openTerminal(refA, "term-1");
+    store.splitTerminal(refA, "terminal:term-1", "term-2");
+    store.newTerminalTab(refA, "terminal:term-1", "term-3", "term-1");
+    store.newTerminalTab(refA, "terminal:term-1", "term-4", "term-2");
+    const surface = () =>
+      selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA);
+
+    store.moveTerminal(refA, "terminal:term-1", "term-1", "pane-term-1", 1);
+    expect(surface()).toMatchObject({
+      activeTerminalId: "term-1",
+      panes: [
+        { terminalIds: ["term-3", "term-1"], activeTerminalId: "term-1" },
+        { terminalIds: ["term-2", "term-4"], activeTerminalId: "term-4" },
+      ],
+    });
+
+    store.moveTerminal(refA, "terminal:term-1", "term-2", "pane-term-1", 0);
+    expect(surface()).toMatchObject({
+      terminalIds: ["term-1", "term-2", "term-3", "term-4"],
+      activeTerminalId: "term-2",
+      panes: [
+        { terminalIds: ["term-2", "term-3", "term-1"], activeTerminalId: "term-2" },
+        { terminalIds: ["term-4"], activeTerminalId: "term-4" },
+      ],
+    });
+
+    store.moveTerminal(refA, "terminal:term-1", "term-4", "pane-term-1", 3);
+    expect(surface()).toMatchObject({
+      terminalIds: ["term-1", "term-2", "term-3", "term-4"],
+      activeTerminalId: "term-4",
+      panes: [
+        { terminalIds: ["term-2", "term-3", "term-1", "term-4"], activeTerminalId: "term-4" },
+      ],
+    });
+  });
+
   it("closing the final terminal pane removes its surface and closes the panel", () => {
     useRightPanelStore.getState().openTerminal(refA, "term-1");
     useRightPanelStore.getState().closeTerminal(refA, "terminal:term-1", "term-1");
