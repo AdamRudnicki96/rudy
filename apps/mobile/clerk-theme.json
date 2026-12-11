@@ -1,7 +1,7 @@
 {
   "colors": {
     "primary": "#3d63f0",
-    "background": "#e9ebef",
+    "background": "#e3e6eb",
     "input": "#ffffff",
     "danger": "#c21f2a",
     "success": "#059669",
@@ -18,7 +18,7 @@
   },
   "darkColors": {
     "primary": "#4a67e8",
-    "background": "#17191d",
+    "background": "#121316",
     "input": "#26282d",
     "danger": "#ff8a8f",
     "success": "#34d399",
