@@ -17,6 +17,10 @@ import {
   type TerminalSessionState,
 } from "@t3tools/client-runtime/state/terminal";
 import {
+  ArrowDownToLine,
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  ArrowUpToLine,
   ChevronDown,
   PencilLine,
   Plus,
@@ -1531,7 +1535,7 @@ function TerminalTabRenameEditor({
       onPointerDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
       className={cn(
-        "block min-w-[1ch] cursor-text overflow-hidden whitespace-nowrap rounded-xs text-foreground outline-none ring-1 ring-ring/60",
+        "block min-w-[1ch] cursor-text overflow-hidden whitespace-nowrap rounded-xs bg-foreground/10 text-foreground outline-none",
         className,
       )}
     />
@@ -1713,12 +1717,15 @@ function TerminalPaneView({
                 {
                   id: "move-previous",
                   label: moveToPreviousPaneLabel,
+                  icon: splitDirection === "vertical" ? "arrow-up-to-line" : "arrow-left-to-line",
                   disabled: !previousPane,
                   separatorBefore: true,
                 },
                 {
                   id: "move-next",
                   label: moveToNextPaneLabel,
+                  icon:
+                    splitDirection === "vertical" ? "arrow-down-to-line" : "arrow-right-to-line",
                   disabled: !nextPane,
                 },
               ] satisfies ContextMenuItem<TerminalTabContextMenuAction>[])
@@ -1779,7 +1786,7 @@ function TerminalPaneView({
             type="button"
             disabled={!canOperateTerminal}
             aria-label={gt`New Terminal`}
-            className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-64"
+            className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-64"
             onClick={handleNewTerminal}
           />
         }
@@ -1791,7 +1798,7 @@ function TerminalPaneView({
           render={
             <button
               type="button"
-              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
+              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60 data-popup-open:bg-background data-popup-open:text-foreground"
               aria-label={gt`Terminal pane actions`}
             />
           }
@@ -1822,9 +1829,11 @@ function TerminalPaneView({
             <>
               <MenuSeparator />
               <MenuItem onClick={handleMovePaneToPrevious} disabled={!previousPane}>
+                {splitDirection === "vertical" ? <ArrowUpToLine /> : <ArrowLeftToLine />}
                 <MenuItemLabel>{moveToPreviousPaneLabel}</MenuItemLabel>
               </MenuItem>
               <MenuItem onClick={handleMovePaneToNext} disabled={!nextPane}>
+                {splitDirection === "vertical" ? <ArrowDownToLine /> : <ArrowRightToLine />}
                 <MenuItemLabel>{moveToNextPaneLabel}</MenuItemLabel>
               </MenuItem>
             </>
@@ -1895,7 +1904,7 @@ function TerminalPaneView({
           {paneActions}
         </div>
       ) : (
-        <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border/70 px-1.5">
+        <div className="flex h-9 shrink-0 items-center gap-1 px-1.5">
           <div
             className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
@@ -1981,9 +1990,12 @@ function TerminalPaneView({
                     disabled={!onMoveTerminal || renamingTerminalId === terminalId}
                     className={cn(
                       "group/tab flex h-7 min-w-0 max-w-44 shrink-0 items-center gap-0.5 rounded-md pl-2 text-xs",
-                      isActive
-                        ? "bg-accent text-foreground shadow-xs"
-                        : "text-muted-foreground hover:bg-accent/45 hover:text-foreground",
+                      // The island color lifts the active tab off the darker terminal; a
+                      // fainter lift marks the active tab of a split that isn't focused.
+                      isActive && isPaneActive && "bg-background text-foreground",
+                      isActive && !isPaneActive && "bg-background/60 text-foreground",
+                      !isActive &&
+                        "text-muted-foreground hover:bg-background/20 hover:text-foreground",
                       terminalId === draggingTerminalId && "opacity-50",
                     )}
                     onContextMenu={handleContextMenu}
@@ -2022,7 +2034,7 @@ function TerminalPaneView({
                             aria-label={closeTerminalLabel}
                             tabIndex={isActive ? 0 : -1}
                             className={cn(
-                              "mr-1 inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60",
+                              "mr-1 inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60",
                               isActive
                                 ? "opacity-70 hover:opacity-100"
                                 : "opacity-0 group-hover/tab:opacity-70 group-focus-within/tab:opacity-70",
@@ -2252,7 +2264,7 @@ function TerminalSplitPanes(props: TerminalSplitPanesProps): ReactElement {
       {createPortal(
         <DragOverlay className="pointer-events-none" dropAnimation={null} zIndex={100}>
           {draggingLabel !== null ? (
-            <div className="flex h-7 w-fit max-w-44 items-center gap-1.5 rounded-md border border-border bg-popover px-2 text-xs text-foreground shadow-md">
+            <div className="flex h-7 w-fit max-w-44 items-center gap-1.5 rounded-md bg-background px-2 text-xs text-foreground shadow-lg">
               <TerminalSquare className="size-3.5 shrink-0" />
               <span className="truncate">{draggingLabel}</span>
             </div>
