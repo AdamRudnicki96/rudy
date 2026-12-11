@@ -86,6 +86,7 @@ import type { DesktopPreviewOverlay } from "~/previewStateStore";
 import { linkedThreadTitle } from "~/linkedThreadSurface";
 import { isPreviewFileSurface, type RightPanelSurface } from "~/rightPanelStore";
 import { cn } from "~/lib/utils";
+import { beginDragCursor, endDragCursor } from "~/lib/dragCursor";
 import { issueStatePresentation } from "~/components/issue/issuePresentation";
 import { issueEnvironment } from "~/state/issues";
 import { resolveShortcutCommand, type ShortcutMatchContext } from "~/keybindings";
@@ -223,7 +224,7 @@ const SURFACE_DISABLED_REASONS = {
   sideChat: msg("Side chats start after the first message."),
 } as const;
 
-// Closed keepMounted popups must stop blocking shortcuts once their exit transition ends.
+// Closed keepMounted popups must stop blocking shortcuts as soon as they close.
 const LAUNCHER_SHORTCUT_BLOCKING_LAYERS = [
   "dialog-popup",
   "alert-dialog-popup",
@@ -561,7 +562,7 @@ function RightPanelEmptyState(props: {
                   onFocus={"onPreload" in action ? action.onPreload : undefined}
                   onClick={action.onClick}
                   className={cn(
-                    "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm transition-colors group-hover:bg-accent/60",
+                    "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm group-hover:bg-accent/60",
                     isHighlighted(action) && "bg-accent/60",
                   )}
                 >
@@ -992,9 +993,14 @@ function SortableTabList(props: {
       collisionDetection={closestCenter}
       modifiers={TAB_DRAG_MODIFIERS}
       onDragStart={({ active }) => {
+        beginDragCursor();
         if (mounted.current && !selectedIds.includes(String(active.id))) props.onClearSelection();
       }}
-      onDragEnd={handleDragEnd}
+      onDragEnd={(event) => {
+        endDragCursor();
+        handleDragEnd(event);
+      }}
+      onDragCancel={() => endDragCursor()}
     >
       <SortableContext items={surfaceIds} strategy={strategy}>
         {props.children}
@@ -1056,6 +1062,7 @@ function RightPanelTab(
     onFinishRename,
   } = props;
   const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    transition: null,
     id: surface.id,
     disabled: props.dragDisabled,
   });
@@ -1218,7 +1225,7 @@ function RightPanelTab(
           "bg-primary/15 text-foreground ring-1 ring-inset ring-primary/50 hover:bg-primary/20",
         props.selected &&
           !isDragging &&
-          "in-data-dragging-selection:relative in-data-dragging-selection:z-10 in-data-dragging-selection:transform-(--selected-tab-drag-transform)! in-data-dragging-selection:transition-none!",
+          "in-data-dragging-selection:relative in-data-dragging-selection:z-10 in-data-dragging-selection:transform-(--selected-tab-drag-transform)!",
         isDragging && "relative z-10",
       )}
     >
@@ -1297,11 +1304,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   const scrollTabs = (direction: -1 | 1) => {
     const viewport = tabScrollViewport(tabListRef.current);
     if (!viewport) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    viewport.scrollBy({
-      left: direction * Math.max(120, viewport.clientWidth * 0.75),
-      behavior: reduceMotion ? "auto" : "smooth",
-    });
+    viewport.scrollBy({ left: direction * Math.max(120, viewport.clientWidth * 0.75) });
   };
 
   const addSurfaceActions = [
@@ -1470,7 +1473,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     items.push(
       selectedIds.includes(surface.id)
         ? { id: "close-selected", label: gt`Close selected tabs` }
-        : { id: "close", label: gt`Close` },
+        : { id: "close", label: gt`Close`, shortcutCommand: "rightPanel.close" },
       {
         id: "close-others",
         label: gt`Close others`,

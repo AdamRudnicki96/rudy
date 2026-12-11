@@ -12,12 +12,6 @@ import {
   resolveSnapShotAttachmentTarget,
   resolveSnapShotDeliveryTarget,
 } from "./SnapShotCoordinator";
-import {
-  beginSnapShotAnimation,
-  dismissAllSnapShotAnimations,
-  getPendingSnapShotAnimations,
-  scheduleSnapShotAnimationDestination,
-} from "../../lib/snapShotAnimation";
 
 vi.mock(import("../../hooks/useSettings"), { spy: true });
 vi.mock(import("../../hooks/useHandleNewThread"), { spy: true });
@@ -55,7 +49,6 @@ function setup(): Disposable {
   });
   return {
     [Symbol.dispose]() {
-      dismissAllSnapShotAnimations();
       vi.unstubAllGlobals();
       vi.restoreAllMocks();
     },
@@ -169,7 +162,7 @@ describe("durable snapshot delivery", () => {
 });
 
 describe("snapshot destination ownership", () => {
-  it.each(["unmount"])("keeps the original environment and thread after %s", async (reason) => {
+  it("keeps the original environment and thread after navigation", async () => {
     using _env = setup();
     const original = scopeThreadRef(environmentId, ThreadId.make("original"));
     const next = scopeThreadRef(EnvironmentId.make("another-environment"), ThreadId.make("next"));
@@ -177,16 +170,8 @@ describe("snapshot destination ownership", () => {
     let current = original;
     const resolveTarget = async () => current;
     const requested = resolveSnapShotDeliveryTarget(targets, "capture", resolveTarget);
-    if (reason !== "disabled animations") {
-      beginSnapShotAnimation("capture", original);
-      if (reason === "unmount") {
-        const unmount = scheduleSnapShotAnimationDestination("capture", () => undefined);
-        unmount();
-      } else dismissAllSnapShotAnimations();
-    }
     current = next;
     await requested;
-    expect(getPendingSnapShotAnimations()).toHaveLength(0);
     expect(await resolveSnapShotDeliveryTarget(targets, "capture", resolveTarget)).toEqual(
       original,
     );

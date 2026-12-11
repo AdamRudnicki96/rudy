@@ -542,7 +542,7 @@ function ThemeImportBody({
           <div className="space-y-4">
             <div
               className={cn(
-                "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-3 py-3 transition-colors",
+                "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-3 py-3",
                 isDropTarget ? "border-ring bg-accent/20" : "border-border/80 bg-muted/20",
               )}
               {...dropHandlers}

@@ -17,6 +17,7 @@ import {
   isSidebarToggleShortcut,
   isTerminalNewShortcut,
   isTerminalSplitShortcut,
+  isThreadNavigationShortcut,
   resolveChatShortcutCommand,
   resolveShortcutCommand,
   shouldShowProjectJumpHintsForModifiers,
@@ -311,6 +312,13 @@ describe("thread navigation helpers", () => {
     );
     assert.isFalse(
       shouldShowThreadJumpHintsForModifiers(holdingCmd, DEFAULT_RESOLVED_KEYBINDINGS, desktopMac),
+    );
+    // A focused terminal hands these keys to the sidebar instead of the shell.
+    assert.isTrue(
+      isThreadNavigationShortcut(event({ key: "2", metaKey: true }), DEFAULT_RESOLVED_KEYBINDINGS, {
+        platform: "MacIntel",
+        context: { isDesktop: true, terminalFocus: true },
+      }),
     );
   });
 });

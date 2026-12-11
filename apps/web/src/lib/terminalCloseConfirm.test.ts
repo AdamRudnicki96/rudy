@@ -20,6 +20,7 @@ const { confirmMock, readLocalApiMock, settingsMock, hydrateMock } = vi.hoisted(
 vi.mock("~/hooks/useSettings", () => ({
   getClientSettings: () => settingsMock,
   ensureClientSettingsHydrated: () => hydrateMock(),
+  updateClientSettings: () => Promise.resolve(),
 }));
 
 vi.mock("~/localApi", () => ({

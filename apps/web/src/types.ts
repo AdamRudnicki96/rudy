@@ -36,10 +36,17 @@ export const DEFAULT_THREAD_TERMINAL_ID = "term-1";
 export const MAX_TERMINALS_PER_GROUP = 4;
 export type ProjectScript = ContractProjectScript;
 
+export interface ThreadTerminalPane {
+  id: string;
+  terminalIds: string[];
+  activeTerminalId: string;
+}
+
 export interface ThreadTerminalGroup {
   id: string;
   terminalIds: string[];
   splitDirection?: "horizontal" | "vertical";
+  panes?: ThreadTerminalPane[];
 }
 
 export interface ChatImageAttachment extends ContractChatImageAttachment {

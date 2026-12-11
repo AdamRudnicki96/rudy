@@ -30,3 +30,20 @@ describe("dialog initial focus", () => {
     },
   );
 });
+
+describe("alert dialog dismissal", () => {
+  it("cancels when the backdrop is pressed", async () => {
+    resetConfirmDialogForTests();
+    await using _screen = await render(<ConfirmDialogHost />);
+    let confirmation: Promise<boolean> | undefined;
+    await act(() => {
+      confirmation = requestConfirmDialog("Continue?");
+    });
+    await expect.element(page.getByRole("alertdialog")).toBeVisible();
+
+    await userEvent.click(document.body, { position: { x: 5, y: 5 } });
+
+    await expect(confirmation).resolves.toBe(false);
+    await expect.element(page.getByRole("alertdialog")).not.toBeInTheDocument();
+  });
+});

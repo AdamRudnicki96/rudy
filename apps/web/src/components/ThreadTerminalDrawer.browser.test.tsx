@@ -359,6 +359,7 @@ function Drawer(props: {
       onSplitTerminal={() => {}}
       onSplitTerminalVertical={() => {}}
       onNewTerminal={() => {}}
+      onRenameTerminal={() => {}}
       onActiveTerminalChange={props.onActiveTerminalChange ?? (() => {})}
       onCloseTerminal={props.onCloseTerminal}
       onHeightChange={() => {}}

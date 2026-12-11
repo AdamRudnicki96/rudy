@@ -26,6 +26,7 @@ import {
 
 import { cn } from "~/lib/utils";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
+import { beginDragCursor, endDragCursor } from "~/lib/dragCursor";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { PreviewCard, PreviewCardPopup, PreviewCardTrigger } from "../ui/preview-card";
 import {
@@ -41,9 +42,9 @@ import { ThreadPreviewList } from "./ThreadPreviewList";
 
 const RAIL_DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];
 const RAIL_TILE_CLASS_NAME =
-  "relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sidebar-foreground/80 outline-none transition-shadow hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
+  "relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sidebar-foreground/80 outline-none hover:bg-black/5 hover:text-sidebar-foreground active:bg-black/12 dark:hover:bg-black/30 dark:active:bg-black/45 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 const RAIL_TILE_SELECTED_CLASS_NAME =
-  "bg-sidebar-row-selected text-sidebar-foreground ring-2 ring-sidebar-foreground/70 ring-offset-2 ring-offset-sidebar";
+  "bg-sidebar-row-selected text-sidebar-foreground island-ring md:bg-sidebar before:absolute before:inset-y-2 before:-left-2.5 before:w-[3px] before:rounded-r-full before:bg-primary";
 
 // The rows' status colours, so a badge matches the rows its card lists.
 const ATTENTION_BADGE_CLASS_NAME: Record<ProjectRailAttentionNeed, string> = {
@@ -110,7 +111,7 @@ export const ProjectRail = memo(function ProjectRail(props: ProjectRailProps): R
     <nav
       aria-label={gt`Projects`}
       data-testid="project-rail"
-      className="flex h-full w-14 shrink-0 flex-col items-center gap-2 border-r border-sidebar-border py-2"
+      className="flex h-full w-14 shrink-0 flex-col items-center gap-2 py-2 [--rail-surface:var(--sidebar)] max-md:border-r max-md:border-sidebar-border md:pt-0 md:[--rail-surface:var(--app-chrome-background)]"
     >
       <RailTile
         label={gt`Home`}
@@ -128,7 +129,12 @@ export const ProjectRail = memo(function ProjectRail(props: ProjectRailProps): R
           sensors={sensors}
           collisionDetection={closestCenter}
           modifiers={RAIL_DRAG_MODIFIERS}
-          onDragEnd={handleDragEnd}
+          onDragStart={() => beginDragCursor()}
+          onDragEnd={(event) => {
+            endDragCursor();
+            handleDragEnd(event);
+          }}
+          onDragCancel={() => endDragCursor()}
         >
           <SortableContext items={pinnedKeys} strategy={verticalListSortingStrategy}>
             {props.pinnedProjects.map((project, index) => (
@@ -234,7 +240,7 @@ interface RailProjectProps {
 }
 
 function SortableRailProject(props: Omit<RailProjectProps, "sortable">): ReactElement {
-  const sortable = useSortable({ id: props.project.projectKey });
+  const sortable = useSortable({ id: props.project.projectKey, transition: null });
 
   return <RailProject {...props} sortable={sortable} />;
 }
@@ -349,14 +355,14 @@ function RailProject(props: RailProjectProps): ReactElement {
         <ProjectFavicon
           project={project}
           fallbackProjects={groupIconFallbacks(project.memberProjects, project)}
-          className="size-5"
+          className="size-full rounded-lg"
         />
       )}
       {hasAttention ? (
         <span
           aria-hidden
           className={cn(
-            "absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-3xs font-semibold tabular-nums leading-none ring-2 ring-sidebar",
+            "absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-3xs font-semibold tabular-nums leading-none ring-2 ring-(--rail-surface)",
             topAttention !== null && ATTENTION_BADGE_CLASS_NAME[topAttention],
           )}
         >
@@ -366,14 +372,14 @@ function RailProject(props: RailProjectProps): ReactElement {
         <span
           aria-hidden
           className={cn(
-            "absolute -right-0.5 -top-0.5 size-2.5 rounded-full ring-2 ring-sidebar",
+            "absolute -right-0.5 -top-0.5 size-2.5 rounded-full ring-2 ring-(--rail-surface)",
             dot === "failed" ? "bg-error" : "bg-success",
           )}
         />
       ) : dot === "working" ? (
         <span
           aria-hidden
-          className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-info ring-2 ring-sidebar"
+          className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-info ring-2 ring-(--rail-surface)"
         />
       ) : null}
       {props.isShowingJumpHint === true && props.shortcutLabel !== null ? (

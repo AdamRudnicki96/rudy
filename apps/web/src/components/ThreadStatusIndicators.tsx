@@ -1353,7 +1353,7 @@ export function ThreadSearchPullRequestNumber({
       className={cn(
         "inline-flex shrink-0 items-center gap-0.5 text-xs tabular-nums",
         settled
-          ? cn("text-secondary-label transition-colors", state && settledPrHoverColorClass(state))
+          ? cn("text-secondary-label", state && settledPrHoverColorClass(state))
           : presentation.toneClassName,
       )}
     >

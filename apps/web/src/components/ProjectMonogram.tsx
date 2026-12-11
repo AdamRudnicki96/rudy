@@ -13,6 +13,12 @@ export function ProjectMonogram({
   readonly color: ProjectIconColor;
   readonly className?: string | undefined;
 }) {
+  const singleGlyph = Array.from(monogramSegmenter.segment(text)).length === 1;
+  // Two glyphs share the tile, so they sit a little smaller with room to breathe.
+  const fontSize = singleGlyph ? 7.8 : 7.2;
+  const textLength = singleGlyph ? 4.8 : 8.9;
+  const baseline = singleGlyph ? 10.8 : 10.6;
+
   // Wrap the tile to avoid menu/button SVG margin trimming.
   return (
     <span
@@ -32,13 +38,13 @@ export function ProjectMonogram({
       >
         <text
           x="8"
-          y="10.8"
+          y={baseline}
           textAnchor="middle"
           fill="currentColor"
           className="font-mono"
-          fontSize="8.25"
+          fontSize={fontSize}
           fontWeight="700"
-          textLength={Array.from(monogramSegmenter.segment(text)).length === 1 ? 6 : 12}
+          textLength={textLength}
           lengthAdjust="spacingAndGlyphs"
           textRendering="geometricPrecision"
         >

@@ -94,7 +94,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   );
 });
 
-function HistoryNavigationButton({
+export function HistoryNavigationButton({
   direction,
   onBackdrop,
 }: {

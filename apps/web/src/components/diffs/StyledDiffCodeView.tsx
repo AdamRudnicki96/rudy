@@ -14,6 +14,13 @@ import { DIFF_SURFACE_THEME_UNSAFE_CSS } from "~/lib/diffRendering";
 import { DiffWorkerPoolProvider } from "../DiffWorkerPoolProvider";
 
 export const DIFF_VIEW_UNSAFE_CSS = `${DIFF_SURFACE_THEME_UNSAFE_CSS}
+
+/* Rudy has no interface motion; the viewer's own hover fades go too. */
+*,
+*::before,
+*::after {
+  transition: none !important;
+}
 /* A 1fr track's automatic minimum grows with the currently mounted lines. In split
    wrap mode that shifts width between columns, rewraps rows and makes the virtualizer
    repeatedly correct the scroll position. Keep both code columns at the same width. */
@@ -184,7 +191,6 @@ export const DIFF_VIEW_UNSAFE_CSS = `${DIFF_SURFACE_THEME_UNSAFE_CSS}
 
 [data-title] {
   cursor: pointer;
-  transition: color 120ms ease;
   font-family: var(--font-sans) !important;
 }
 
@@ -192,27 +198,6 @@ export const DIFF_VIEW_UNSAFE_CSS = `${DIFF_SURFACE_THEME_UNSAFE_CSS}
   color: color-mix(in srgb, var(--code-foreground) 84%, var(--primary)) !important;
 }
 
-/* Expanding a file mounts its body all at once; easing it in matches the 200ms the app's
-   collapsibles take. Appearance only: the viewer owns geometry, so height cannot animate.
-   Departing content cuts, the same one-way rule the pull request chrome fold follows. */
-[data-diff],
-[data-file] {
-  transition: opacity 200ms ease-out;
-}
-
-@starting-style {
-  [data-diff],
-  [data-file] {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-diff],
-  [data-file] {
-    transition: none;
-  }
-}
 `;
 
 export type StyledDiffCodeViewOptions<LAnnotation> = Omit<

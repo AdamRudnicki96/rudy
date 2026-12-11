@@ -163,11 +163,7 @@ export function ThreadDetailsCard({
         <aside
           {...detailsArea}
           data-workspace-focus-key={`details:${threadRef.environmentId}:${threadRef.threadId}`}
-          // Skip the return transition to avoid overlapping the rising preview.
-          className={cn(
-            "absolute z-20",
-            topInset > 0 && "transition-[top] duration-150 ease-out motion-reduce:transition-none",
-          )}
+          className="absolute z-20"
           style={{
             right: placement.right,
             top: placement.y,

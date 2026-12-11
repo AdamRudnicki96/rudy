@@ -32,6 +32,10 @@ import {
   threadWokeAt,
 } from "@t3tools/client-runtime/state/thread-settled";
 import {
+  hasUnseenCompletion,
+  resolveThreadListRowStatus,
+} from "@t3tools/client-runtime/state/thread-status";
+import {
   asLaunchingThread,
   createInboxReturnTracker,
   inboxThreadSortKey,
@@ -106,6 +110,7 @@ import {
   threadTraversalDirectionFromCommand,
 } from "../keybindings";
 import { isModelPickerOpen } from "../modelPickerVisibility";
+import { beginDragCursor, endDragCursor } from "~/lib/dragCursor";
 import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "../localApi";
 import { configuredHostedAppUrl } from "../hostedPairing";
@@ -199,6 +204,10 @@ import {
 } from "./threadActionMenu.logic";
 import {
   applySidebarThreadDrop,
+  laneSidebarActiveThreads,
+  resolveThreadLastVisitedAt,
+  sidebarActiveLaneOf,
+  type SidebarActiveLane,
   buildBulkTitleRegenerationContextMenuItem,
   buildBulkUnpinContextMenuItem,
   deleteSelectedThreadEntries,
@@ -233,7 +242,7 @@ import {
   restrictBelowSidebarLabel,
 } from "./Sidebar.drag";
 import { SidebarPointerSensor } from "./Sidebar.pointer";
-import { createSidebarListMotion } from "./Sidebar.motion";
+import { createSidebarDragRelease } from "./sidebarDragRelease";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
 import {
   pickSnoozePreset,
@@ -458,8 +467,29 @@ function useSidebarThreads(input: {
     clockKey: `${nowMinute}:${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
-  const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
-    partition;
+  const { pinnedThreads, workingThreads, snoozedThreads, settledThreads } = partition;
+  const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
+  const lanes = laneSidebarActiveThreads({
+    threads: partition.activeThreads,
+    keyOf: threadShellKey,
+    groupOf: (thread) => thread.group?.id ?? null,
+    laneOf: (thread) => {
+      const lastVisitedAt = resolveThreadLastVisitedAt(
+        thread.lastVisitedAt,
+        localLastVisitedAtById[threadShellKey(thread)],
+      );
+      const wokeAt = threadWokeAt(thread, { now: partition.snoozeNow });
+      return sidebarActiveLaneOf({
+        status: resolveThreadListRowStatus({ ...thread, lastVisitedAt }),
+        isUnread: hasUnseenCompletion({ ...thread, lastVisitedAt }),
+        isWoke:
+          wokeAt !== null &&
+          thread.settledOverride !== "settled" &&
+          (lastVisitedAt === undefined || Date.parse(lastVisitedAt) < Date.parse(wokeAt)),
+      });
+    },
+  });
+  const activeThreads = lanes.threads;
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
     scopes: resolveOlderSettledScopes({
@@ -509,6 +539,8 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
+    activeThreads,
+    activeLaneByKey: lanes.laneByKey,
     threads,
     searchableThreads: [
       ...pinnedThreads,
@@ -995,7 +1027,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const searchResultsListRef = useRef<HTMLUListElement | null>(null);
   const sidebarContentRef = useRef<HTMLDivElement | null>(null);
   const dragLabelOffsetRef = useRef(0);
-  const listMotionRef = useRef<ReturnType<typeof createSidebarListMotion> | null>(null);
+  const dragReleaseRef = useRef<ReturnType<typeof createSidebarDragRelease> | null>(null);
   const shiftGuardRef = useRef<ReturnType<typeof createSidebarShiftGuard> | null>(null);
   const [dragState, setDragState] = useState<{
     readonly activeKey: string;
@@ -1298,6 +1330,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     pinnedThreads,
     draggableThreadKeys,
     activeThreads,
+    activeLaneByKey,
     workingThreads,
     snoozedThreads,
     settledThreads,
@@ -1790,11 +1823,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     restrictBelowPins,
     restrictToFirstScrollableAncestor,
   ];
-  const attachListMotionRef = (node: HTMLUListElement) => {
+  const attachThreadListRef = (node: HTMLUListElement) => {
     threadListRef.current = node;
-    const motion = createSidebarListMotion(node);
-    listMotionRef.current = motion;
-    motion.update(false);
+    const dragRelease = createSidebarDragRelease(node);
+    dragReleaseRef.current = dragRelease;
+    dragRelease.update();
     const shiftGuard = createSidebarShiftGuard(node);
     shiftGuardRef.current = shiftGuard;
     return () => {
@@ -1802,20 +1835,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       // whose rows are gone can never drop. The compiler memoizes this callback
       // with no deps (it reads only refs), so the cleanup runs only on unmount.
       dragSensorRef.current?.cancel();
-      motion.dispose();
+      dragRelease.dispose();
       shiftGuard.dispose();
-      if (listMotionRef.current === motion) listMotionRef.current = null;
+      if (dragReleaseRef.current === dragRelease) dragReleaseRef.current = null;
       if (shiftGuardRef.current === shiftGuard) shiftGuardRef.current = null;
       if (threadListRef.current === node) threadListRef.current = null;
     };
   };
 
   const attachTreeRef = (node: HTMLUListElement) => {
-    const detachMotion = attachListMotionRef(node);
+    const detachThreadList = attachThreadListRef(node);
     const detachTree = attachSidebarTree(node);
     return () => {
       detachTree?.();
-      detachMotion();
+      detachThreadList();
     };
   };
 
@@ -1828,7 +1861,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     dragScrollRef.current = null;
     endThreadContextDrag();
     if (started) {
-      listMotionRef.current?.release(scroll && !scroll.outside ? scroll.labelHeight : 0);
+      dragReleaseRef.current?.release(scroll && !scroll.outside ? scroll.labelHeight : 0);
       setDragState(null);
     }
   };
@@ -2036,7 +2069,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const activeSection =
       sectionByThreadKey.get(activeKey) ?? groupOutlines.get(activeKey)?.section;
     if (activeSection === undefined) return;
-    listMotionRef.current?.suspend();
+    dragReleaseRef.current?.suspend();
     const list = threadListRef.current;
     const viewport = list?.closest('[data-slot="scroll-area-viewport"]');
     // The labels are sized in rem, and the interface font size setting changes the root size.
@@ -2178,26 +2211,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       cancelThreadDrag();
     }
   }, [cancelThreadDrag, dragState, sidebarListItems]);
-  // Only order, section, or draft changes need layout reads and motion.
-  const listMotionLayoutKey = [sidebarListItemsKey, draftIds.join("\n")].join("\0");
-  const listMotionAnimate = dragState === null && sidebarListItems.length + draftIds.length > 0;
-  // Cache on both fields so layout-key changes trigger the effect even when animate is unchanged.
-  const listMotionPass = { layoutKey: listMotionLayoutKey, animate: listMotionAnimate };
   const shelfLayoutKey = [
     workingShelfExpanded,
     snoozedShelfExpanded,
     settledShelfExpanded,
     showEmptyState,
   ].join(":");
-  const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records moved rows and updates list motion after each layout-affecting commit
+  const listLayoutKey = [sidebarListItemsKey, draftIds.join("\n"), shelfLayoutKey].join("\0");
+  const dragging = dragState !== null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records moved rows and restores a drop's scroll position after each layout-affecting commit
   useLayoutEffect(() => {
     shiftGuardRef.current?.update();
-    // Expanding a shelf or hiding the empty state shifts offsets even for stationary rows.
-    const shelvesUnchanged = previousShelfLayoutKeyRef.current === shelfLayoutKey;
-    previousShelfLayoutKeyRef.current = shelfLayoutKey;
-    listMotionRef.current?.update(listMotionPass.animate && shelvesUnchanged);
-  }, [listMotionPass, shelfLayoutKey]);
+    dragReleaseRef.current?.update();
+  }, [
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Order, section, draft, shelf and drag changes move rows; ending a drag must restore the drop position.
+    listLayoutKey,
+    dragging,
+  ]);
   const handleThreadDragOver = (event: DragOverEvent) => {
     const target = event.over
       ? resolveSidebarDropTarget(sidebarListItems, String(event.active.id), String(event.over.id))
@@ -3643,7 +3673,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   return (
     <SidebarFolderDrop>
-      <SidebarChromeHeader isElectron={isElectron} />
+      <div className="md:hidden">
+        <SidebarChromeHeader isElectron={isElectron} />
+      </div>
       <div className="flex min-h-0 flex-1">
         <ProjectRail
           pinnedProjects={pinnedRailProjects}
@@ -3663,7 +3695,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           onReorder={reorderRailProject}
           onProjectContextMenu={showRailProjectMenu}
         />
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col md:me-(--island-gap) md:overflow-hidden md:rounded-(--island-radius) md:bg-sidebar md:island-ring">
           <SidebarContent
             ref={sidebarContentRef}
             className="min-h-full"
@@ -3704,8 +3736,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     sensors={dndSensors}
                     autoScroll={false}
                     onDragStart={(event) => {
+                      beginDragCursor();
                       contextDragKeyRef.current = String(event.active.id);
                     }}
+                    onDragEnd={() => endDragCursor()}
+                    onDragCancel={() => endDragCursor()}
                   >
                     <ul
                       ref={searchResultsListRef}
@@ -3796,7 +3831,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       <button
                         type="button"
                         onClick={openAddProjectCommandPalette}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
                       >
                         <PlusIcon className="-mx-0.5 size-3" />
                         <T>Add project</T>
@@ -3816,7 +3851,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       <button
                         type="button"
                         onClick={() => setProjectScopeKeys([])}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
                       >
                         <T>Show all projects</T>
                       </button>
@@ -3832,9 +3867,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   autoScroll={isContextDrag ? false : SIDEBAR_AUTO_SCROLL}
                   collisionDetection={dndCollisionDetection}
                   modifiers={dndModifiers}
-                  onDragStart={handleThreadDragStart}
+                  onDragStart={(event) => {
+                    beginDragCursor();
+                    handleThreadDragStart(event);
+                  }}
                   onDragOver={handleThreadDragOver}
-                  onDragEnd={handleThreadDragEnd}
+                  onDragEnd={(event) => {
+                    endDragCursor();
+                    handleThreadDragEnd(event);
+                  }}
+                  onDragCancel={() => endDragCursor()}
                 >
                   <SortableContext items={sortableIds} strategy={sidebarSortingStrategy}>
                     <ul
@@ -3966,6 +4008,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                   `${thread.environmentId}:${thread.projectId}`,
                                 ) ?? null
                               }
+                              showsProject={scopedProjectKeys === null}
                               providerEntryByInstanceId={
                                 providerEntriesByEnvironment.get(thread.environmentId) ??
                                 EMPTY_PROVIDER_ENTRIES
@@ -4011,10 +4054,50 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             onDraftContextMenu={handleDraftContextMenu}
                           />,
                         ];
+                        // Lane headings show only once Active has more than one lane to tell apart.
+                        const laneCounts = new Map<SidebarActiveLane, number>();
+                        for (const lane of activeLaneByKey.values()) {
+                          laneCounts.set(lane, (laneCounts.get(lane) ?? 0) + 1);
+                        }
+                        const showsLanes = laneCounts.size > 1;
+                        let shownLane: SidebarActiveLane | null = null;
+                        const laneLabel: Record<SidebarActiveLane, string> = {
+                          attention: gt({
+                            context: "sidebar lane: threads waiting on the user",
+                          })`Needs you`,
+                          running: gt({
+                            context: "sidebar lane: threads that are working",
+                          })`Running`,
+                          recent: gt({ context: "sidebar lane: other active threads" })`Recent`,
+                        };
+                        const pushLaneHeading = (threadKey: string | undefined) => {
+                          const lane =
+                            threadKey === undefined ? undefined : activeLaneByKey.get(threadKey);
+                          if (!showsLanes || lane === undefined || lane === shownLane) {
+                            return;
+                          }
+                          shownLane = lane;
+                          items.push(
+                            <li
+                              key={`active-lane-${lane}`}
+                              data-testid={`sidebar-lane-${lane}`}
+                              className="flex h-7 list-none items-end gap-2 px-2 pb-1 text-2xs font-semibold tracking-wide text-muted-foreground/70 uppercase"
+                            >
+                              {laneLabel[lane]}
+                              <span className="ms-auto font-medium tabular-nums">
+                                {laneCounts.get(lane)}
+                              </span>
+                            </li>,
+                          );
+                        };
                         for (const item of sidebarListItems) {
                           if (item.kind === "group") {
                             const outline = groupOutlines.get(item.key);
                             if (!outline) continue;
+                            if (item.section === "active") {
+                              const first = outline.members[0];
+                              pushLaneHeading(first ? threadShellKey(first) : undefined);
+                            }
                             items.push(
                               <SidebarThreadGroup
                                 key={outline.id}
@@ -4098,6 +4181,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             continue;
                           }
                           if (item.kind === "thread") {
+                            if (item.section === "active" && !item.hidden)
+                              pushLaneHeading(item.key);
                             if (!item.hidden)
                               items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
                             continue;

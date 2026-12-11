@@ -175,10 +175,7 @@ function ActorTimelineMarker({
     <TimelineMarker className={className}>
       <PullRequestActorAvatar
         actor={actor}
-        className={cn(
-          "size-7 bg-muted text-3xs transition-opacity",
-          muted && "opacity-45 grayscale",
-        )}
+        className={cn("size-7 bg-muted text-3xs", muted && "opacity-45 grayscale")}
       />
     </TimelineMarker>
   );
@@ -448,7 +445,7 @@ function ConversationGroup({
         <div>
           <CollapsibleTrigger
             className={cn(
-              "flex w-full min-w-0 items-center gap-3 py-2 text-left transition-opacity hover:opacity-100",
+              "flex w-full min-w-0 items-center gap-3 py-2 text-left hover:opacity-100",
               open ? "text-foreground opacity-100" : "text-muted-foreground opacity-55",
             )}
           >
@@ -475,10 +472,7 @@ function ConversationGroup({
             </span>
             <ChevronDownIcon
               aria-hidden
-              className={cn(
-                "size-3.5 shrink-0 text-muted-foreground transition-transform",
-                open && "rotate-180",
-              )}
+              className={cn("size-3.5 shrink-0 text-muted-foreground", open && "rotate-180")}
             />
           </CollapsibleTrigger>
           <CollapsiblePanel>
@@ -603,7 +597,7 @@ function ReviewThreadEvent({
         )}
         <ChevronDownIcon
           aria-hidden
-          className={cn("ml-auto size-3.5 shrink-0 transition-transform", expanded && "rotate-180")}
+          className={cn("ml-auto size-3.5 shrink-0", expanded && "rotate-180")}
         />
       </button>
       {expanded ? (
@@ -673,7 +667,7 @@ function CommitEvent({
       />
       <div className="flex min-w-0 items-center gap-2.5 py-1.5">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-xs font-semibold text-foreground transition-colors group-hover:text-primary">
+          <div className="truncate text-xs font-semibold text-foreground group-hover:text-primary">
             {event.body ?? gt`Untitled commit`}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-3xs text-muted-foreground">

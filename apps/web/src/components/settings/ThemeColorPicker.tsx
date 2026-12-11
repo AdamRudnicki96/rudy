@@ -296,7 +296,7 @@ function ThemeColorPicker({
             render={
               <button
                 aria-label={gt`Choose ${{ label }} color`}
-                className="relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-foreground/30 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                className="relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-foreground/30 hover:scale-105 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 onFocus={onInteract}
                 onPointerDown={onInteract}
                 type="button"
@@ -368,7 +368,7 @@ export const ThemeColorField = memo(function ThemeColorField({
   return (
     <div
       className={cn(
-        "flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 transition-[background-color,box-shadow]",
+        "flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2 py-1.5",
         selected && "bg-accent/60 inset-ring inset-ring-ring",
       )}
       data-theme-color-role={role}

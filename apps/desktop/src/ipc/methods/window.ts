@@ -1,7 +1,6 @@
 import {
-  ContextMenuItemSchema,
-  ContextMenuSource,
   DesktopAppBrandingSchema,
+  DesktopEditMenuResponse,
   DatabaseMigrationProgress,
   DesktopEnvironmentBootstrapSchema,
   DesktopMediaReadSchema,
@@ -39,7 +38,6 @@ import * as DesktopWslEnvironment from "../../wsl/DesktopWslEnvironment.ts";
 import * as ElectronApp from "../../electron/ElectronApp.ts";
 import * as ElectronAudio from "../../electron/ElectronAudio.ts";
 import * as ElectronDialog from "../../electron/ElectronDialog.ts";
-import * as ElectronMenu from "../../electron/ElectronMenu.ts";
 import * as ElectronShell from "../../electron/ElectronShell.ts";
 import * as ElectronTheme from "../../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../../electron/ElectronWindow.ts";
@@ -49,23 +47,13 @@ import * as MacPermissions from "../../permissions/MacPermissions.ts";
 import { safariPermissionCheck } from "../../preview/BrowserImport/SafariPermission.ts";
 import { m } from "../../i18n/messages.ts";
 import * as IpcChannels from "../channels.ts";
+import * as DesktopWindow from "../../window/DesktopWindow.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
 import {
   extractDistroFromUncPath,
   resolveWslPickFolderDefaultPath,
   wslUncPathToLinuxPath,
 } from "../../wsl/wslPathParsing.ts";
-
-const ContextMenuPosition = Schema.Struct({
-  x: Schema.Number,
-  y: Schema.Number,
-});
-
-const ContextMenuInput = Schema.Struct({
-  items: Schema.Array(ContextMenuItemSchema),
-  position: Schema.optionalKey(ContextMenuPosition),
-  source: Schema.optionalKey(ContextMenuSource),
-});
 
 function toWebSocketBaseUrl(httpBaseUrl: URL): string {
   const url = new URL(httpBaseUrl.href);
@@ -345,28 +333,6 @@ export const setTheme = DesktopIpc.makeIpcMethod({
   }),
 });
 
-export const showContextMenu = DesktopIpc.makeIpcMethod({
-  channel: IpcChannels.CONTEXT_MENU_CHANNEL,
-  payload: ContextMenuInput,
-  result: Schema.NullOr(Schema.String),
-  handler: Effect.fn("desktop.ipc.window.showContextMenu")(function* (input) {
-    const electronMenu = yield* ElectronMenu.ElectronMenu;
-    const electronWindow = yield* ElectronWindow.ElectronWindow;
-    const window = yield* electronWindow.focusedMainOrFirst;
-    if (Option.isNone(window)) {
-      return null;
-    }
-
-    const selectedItemId = yield* electronMenu.showContextMenu({
-      window: window.value,
-      items: input.items,
-      position: Option.fromNullishOr(input.position),
-      source: Option.fromNullishOr(input.source),
-    });
-    return Option.getOrNull(selectedItemId);
-  }),
-});
-
 export const openExternal = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.OPEN_EXTERNAL_CHANNEL,
   payload: Schema.String,
@@ -480,6 +446,17 @@ export const probeRemoteEditors = DesktopIpc.makeIpcMethod({
       { concurrency: REMOTE_EDITOR_PROBE_CONCURRENCY },
     );
     return REMOTE_CAPABLE_EDITOR_IDS.filter((_, index) => resolved[index]);
+  }),
+});
+
+export const respondEditMenu = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.EDIT_MENU_RESPONSE_CHANNEL,
+  payload: DesktopEditMenuResponse,
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.window.respondEditMenu")(function* (response, event) {
+    if (event === undefined) return;
+    const desktopWindow = yield* DesktopWindow.DesktopWindow;
+    yield* desktopWindow.respondEditMenu(response, event.sender.id);
   }),
 });
 

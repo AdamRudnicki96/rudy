@@ -43,7 +43,6 @@ import {
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
-import { AnimatedHeight } from "../AnimatedHeight";
 import { environmentCatalog } from "~/connection/catalog";
 import {
   connectPairing as connectPairingAtom,
@@ -712,9 +711,7 @@ export function AddEnvironmentDialog({
                   })
                 : null}
             </div>
-            <AnimatedHeight>
-              {savedBackendMode === "ssh" ? renderSshFields() : renderRemoteModeBody()}
-            </AnimatedHeight>
+            <div>{savedBackendMode === "ssh" ? renderSshFields() : renderRemoteModeBody()}</div>
           </div>
         </DialogPanel>
       </DialogPopup>

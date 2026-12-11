@@ -59,7 +59,6 @@ interface ThreadServersPanelProps {
 /** Local servers the thread's terminals and agent started. Hidden while none run. */
 export function ThreadServersPanel(props: ThreadServersPanelProps) {
   return (
-    // Adjacent rows share the hover delay, so the next row's tooltip opens at once.
     <TooltipProvider>
       <ThreadServersList key={`${props.environmentId}:${props.threadId}`} {...props} />
     </TooltipProvider>
@@ -194,7 +193,6 @@ function ThreadServersList(props: ThreadServersPanelProps) {
             >
               <Tooltip>
                 <TooltipTrigger
-                  delay={200}
                   render={
                     <ThreadDetailsControl
                       size="sm"

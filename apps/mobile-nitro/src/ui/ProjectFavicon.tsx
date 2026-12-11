@@ -321,7 +321,7 @@ function ProjectGlyph(props: {
   return (
     <View layout={layout} style={monogramStyle(colors.background, size, opacity)}>
       <Text
-        fontSize={size * ([...text].length === 1 ? 0.6 : 0.515625)}
+        fontSize={size * ([...text].length === 1 ? 0.4875 : 0.45)}
         fontWeight="bold"
         color={colors.foreground}
         numberOfLines={1}

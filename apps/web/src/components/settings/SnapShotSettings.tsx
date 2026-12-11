@@ -86,7 +86,6 @@ export function SnapShotSettings() {
   const setting = useSearchableSetting();
   const gt = useGT();
   const settings = useClientSettings((current) => ({
-    snapShotAnimations: current.snapShotAnimations,
     snapShotEnabled: current.snapShotEnabled,
     snapShotFlash: current.snapShotFlash,
     snapShotIncludeAccessibility: current.snapShotIncludeAccessibility,
@@ -556,19 +555,6 @@ export function SnapShotSettings() {
                     disabled={!captureAvailable || Boolean(feedbackUnavailable)}
                     aria-label={gt`Flash captured window`}
                     onCheckedChange={(checked) => void save({ snapShotFlash: checked })}
-                  />
-                }
-              />
-              <SettingsRow
-                {...setting("snap-shot-animations")}
-                description={gt`Animate captured windows into your draft.`}
-                status={feedbackUnavailable}
-                control={
-                  <Switch
-                    checked={!feedbackUnavailable && settings.snapShotAnimations}
-                    disabled={!captureAvailable || Boolean(feedbackUnavailable)}
-                    aria-label={gt`Animate snapshots`}
-                    onCheckedChange={(checked) => void save({ snapShotAnimations: checked })}
                   />
                 }
               />

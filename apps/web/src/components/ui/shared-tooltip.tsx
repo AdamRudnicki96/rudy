@@ -14,6 +14,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
+import { isDragging, useDragging } from "~/lib/dragCursor";
 import { cn } from "~/lib/utils";
 import {
   trackSafePolygon,
@@ -21,6 +22,7 @@ import {
   type SafePolygonSide,
 } from "~/lib/safePolygon";
 
+import { FLOATING_SIDE_OFFSET } from "./floatingSurface";
 import {
   Tooltip,
   TooltipPopup,
@@ -30,9 +32,8 @@ import {
   useTooltipScrollTracker,
 } from "./tooltip";
 
-// Base UI's tooltip timing: open after a rest, reopen at once right after another closed.
-const OPEN_DELAY_MS = 600;
-const REOPEN_WINDOW_MS = 400;
+// Open at once; the zero-delay timer still lets a pointer that leaves early cancel the open.
+const OPEN_DELAY_MS = 0;
 // Time to travel from the trigger into a hoverable popup.
 const CLOSE_GRACE_MS = 100;
 
@@ -52,8 +53,6 @@ interface SharedTooltipState extends SharedTooltipContent {
   readonly anchor: HTMLElement;
   readonly positionAnchor: ReturnType<typeof createPositionAnchor> | undefined;
   readonly open: boolean;
-  /** Jump to the new anchor instead of sliding there from the previous one. */
-  readonly instant: boolean;
 }
 
 interface HoveredTrigger {
@@ -100,12 +99,6 @@ function setAriaDescribedBy(element: HTMLElement, id: string, present: boolean) 
   else element.removeAttribute("aria-describedby");
 }
 
-// Sliding between unlike tooltips (a row's side card and its button's label) sweeps the popup across
-// the row under the pointer, stealing its hover; only like tooltips, as in a toolbar, glide.
-function isLikePlacement(a: SharedTooltipContent, b: SharedTooltipContent) {
-  return a.side === b.side && a.align === b.align && a.variant === b.variant;
-}
-
 function createPositionAnchor(anchor: HTMLElement) {
   let rect: DOMRect | undefined;
   let frozen = false;
@@ -132,7 +125,6 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SharedTooltipState | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<SharedTooltipState | null>(null);
-  const lastClosedAt = useRef(0);
   const current = useRef<SharedTooltipState | null>(null);
   const hovered = useRef<WeakMap<HTMLElement, HoveredTrigger>>(new WeakMap());
   const popupRef = useRef<HTMLDivElement | null>(null);
@@ -156,7 +148,6 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
   const closeNow = (anchor: HTMLElement) => {
     clearTimer();
     if (current.current?.anchor !== anchor || !current.current.open) return;
-    lastClosedAt.current = performance.now();
     current.current.positionAnchor?.freeze();
     commit({ ...current.current, open: false });
   };
@@ -177,19 +168,16 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
     const show: SharedTooltipApi["show"] = (anchor, content, immediate) => {
       stopSafePolygon();
       clearTimer();
-      const active = current.current?.open ? current.current : null;
       const next = {
         ...content,
         anchor,
         positionAnchor: content.holdPositionOnExit ? createPositionAnchor(anchor) : undefined,
         open: true,
-        instant: active !== null && active.anchor !== anchor && !isLikePlacement(active, content),
       };
-      // A Root that mounts open skips Base UI's mount transition, so the popup would slide in from (0,0).
+      // Mount the Root closed first so the first open runs Base UI's normal positioning.
       if (!current.current) flushSync(() => commit({ ...next, open: false }));
       const open = current.current?.open === true;
-      const reopen = performance.now() - lastClosedAt.current < REOPEN_WINDOW_MS;
-      if (immediate || open || reopen) {
+      if (immediate || open) {
         commit(next);
         return;
       }
@@ -227,7 +215,6 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
       current.current.positionAnchor?.freeze();
       clearTimer();
       timer.current = setTimeout(() => {
-        if (current.current?.open) lastClosedAt.current = performance.now();
         if (current.current) commit({ ...current.current, open: false });
       }, CLOSE_GRACE_MS);
     };
@@ -323,14 +310,12 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
         if (safePolygon.current) {
           stopSafePolygon();
           if (current.current?.open) {
-            lastClosedAt.current = 0;
             current.current.positionAnchor?.freeze();
             commit({ ...current.current, open: false });
           }
           return;
         }
         if (current.current?.anchor !== anchor) return;
-        if (current.current.open) lastClosedAt.current = 0;
         current.current.positionAnchor?.freeze();
         commit({ ...current.current, open: false });
       },
@@ -351,6 +336,12 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
       stopSafePolygon,
     };
   });
+
+  const dragging = useDragging();
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a drag must close the shared tooltip at once, not after its hover grace outlives the drag
+  useEffect(() => {
+    if (dragging && current.current) api.dismiss(current.current.anchor);
+  }, [api, dragging]);
 
   const activeAnchor = state?.open ? state.anchor : null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- links the active trigger DOM element to the shared tooltip popup via aria-describedby
@@ -379,9 +370,8 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
             anchor={state.positionAnchor ?? state.anchor}
             side={state.side ?? "top"}
             align={state.align ?? "center"}
-            sideOffset={state.sideOffset ?? 4}
+            sideOffset={state.sideOffset ?? FLOATING_SIDE_OFFSET}
             variant={state.variant ?? "default"}
-            instantPosition={state.instant}
             className={cn("pointer-events-auto", state.className)}
             onMouseEnter={() => api.holdOpen()}
             onMouseLeave={(event) => {
@@ -439,8 +429,9 @@ export function useSharedTooltip(
   if (!api) return null;
   return {
     // Touch never opens it, as Base UI's mouseOnly trigger; taps also send compatibility mouse events.
+    // A drag sweeps triggers, and the tooltip would otherwise pop open under the dragged item.
     onPointerEnter: (event) => {
-      if (event.pointerType === "touch" || !enabled) return;
+      if (event.pointerType === "touch" || !enabled || isDragging()) return;
       const trigger = event.currentTarget;
       anchorRef.current = trigger;
       // Scrolling the timeline closes it, as it does a TooltipTrigger's.

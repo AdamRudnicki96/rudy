@@ -216,11 +216,7 @@ function ThreadLineageGroup<Row extends LineageRow>(props: {
           )}
           <ChevronDownIcon
             aria-hidden
-            className={cn(
-              THREAD_DETAILS_PANEL_CHEVRON_CLASS,
-              "transition-transform",
-              !expanded && "-rotate-90",
-            )}
+            className={cn(THREAD_DETAILS_PANEL_CHEVRON_CLASS, !expanded && "-rotate-90")}
           />
         </ThreadDetailsControl>
       ) : null}
@@ -379,7 +375,6 @@ function RemoteSubagentRow(props: {
     <li className="group relative flex h-8 items-center rounded-lg">
       <Tooltip>
         <TooltipTrigger
-          delay={200}
           render={
             <ThreadDetailsControl
               size="sm"
@@ -487,7 +482,6 @@ function DelegatedFromRow(props: {
     <li className="group relative flex h-8 items-center rounded-lg">
       <Tooltip>
         <TooltipTrigger
-          delay={200}
           render={
             <ThreadDetailsControl
               size="sm"
@@ -997,7 +991,7 @@ export function ThreadRelationshipsPanel(props: {
           </span>
         </span>
         {agent ? null : (
-          <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+          <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
         )}
         {agent && !failed && (deriveSubagentElapsedMs(agent, 0) !== null || canStopWorkflow) ? (
           <span
@@ -1021,7 +1015,6 @@ export function ThreadRelationshipsPanel(props: {
     const relationshipLink = (
       <Tooltip>
         <TooltipTrigger
-          delay={200}
           render={
             <ThreadDetailsControl
               size="sm"
@@ -1062,7 +1055,6 @@ export function ThreadRelationshipsPanel(props: {
           <div className={THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS}>
             <Tooltip>
               <TooltipTrigger
-                delay={200}
                 render={
                   <ThreadDetailsControl
                     size="sm"

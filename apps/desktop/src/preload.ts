@@ -1,5 +1,7 @@
 import type {
+  ContextMenuItem,
   DesktopBridge,
+  DesktopEditMenuRequest,
   DesktopPreviewAnnotationVoiceEvent,
   DesktopPreviewFindResultEvent,
   DesktopPreviewOpenLinkEvent,
@@ -20,6 +22,22 @@ const SNAP_SHOT_EVENT_TYPES = new Set([
   "failed",
   "shortcut-changed",
 ]);
+function isEditMenuItem(value: unknown): value is ContextMenuItem {
+  if (typeof value !== "object" || value === null) return false;
+  const { id, label, shortcut, disabled, separatorBefore } = value as Record<string, unknown>;
+  return (
+    typeof id === "string" &&
+    typeof label === "string" &&
+    (shortcut === undefined || typeof shortcut === "string") &&
+    (disabled === undefined || typeof disabled === "boolean") &&
+    (separatorBefore === undefined || typeof separatorBefore === "boolean")
+  );
+}
+function isEditMenuRequest(value: unknown): value is DesktopEditMenuRequest {
+  if (typeof value !== "object" || value === null) return false;
+  const { requestId, items } = value as Record<string, unknown>;
+  return typeof requestId === "string" && Array.isArray(items) && items.every(isEditMenuItem);
+}
 function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
   if (typeof value !== "object" || value === null) return false;
   const { type, id } = value as { type?: unknown; id?: unknown };
@@ -172,10 +190,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ipcRenderer.invoke(IpcChannels.SET_SNAP_SHOT_SHORTCUT_SUPPRESSED_CHANNEL, suppressed),
   listPendingSnapShots: () => ipcRenderer.invoke(IpcChannels.LIST_PENDING_SNAP_SHOTS_CHANNEL),
   readSnapShot: (id) => ipcRenderer.invoke(IpcChannels.READ_SNAP_SHOT_CHANNEL, id),
-  setSnapShotAnimationDestination: (destination) =>
-    ipcRenderer.invoke(IpcChannels.SET_SNAP_SHOT_ANIMATION_DESTINATION_CHANNEL, destination),
-  dismissSnapShotAnimation: (id) =>
-    ipcRenderer.invoke(IpcChannels.DISMISS_SNAP_SHOT_ANIMATION_CHANNEL, id),
   acknowledgeSnapShot: (id) => ipcRenderer.invoke(IpcChannels.ACKNOWLEDGE_SNAP_SHOT_CHANNEL, id),
   getConnectionCatalog: () => ipcRenderer.invoke(IpcChannels.GET_CONNECTION_CATALOG_CHANNEL),
   setConnectionCatalog: (catalog, sshTunnelClaim) =>
@@ -247,12 +261,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ipcRenderer.invoke(IpcChannels.PICK_PROJECT_FAVICON_CHANNEL, initialPath),
   pickThemeFiles: () => ipcRenderer.invoke(IpcChannels.PICK_THEME_FILES_CHANNEL, undefined),
   setTheme: (theme) => ipcRenderer.invoke(IpcChannels.SET_THEME_CHANNEL, theme),
-  showContextMenu: (items, position, source) =>
-    ipcRenderer.invoke(IpcChannels.CONTEXT_MENU_CHANNEL, {
-      items,
-      ...(position === undefined ? {} : { position }),
-      ...(source === undefined ? {} : { source }),
-    }),
   receiveProviderAuthCallback: (url: string) =>
     ipcRenderer.invoke(IpcChannels.RECEIVE_PROVIDER_AUTH_CALLBACK_CHANNEL, url),
   cancelProviderAuthCallback: (url: string) =>
@@ -297,6 +305,18 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     return () => {
       ipcRenderer.removeListener(IpcChannels.SNAP_SHOT_EVENT_CHANNEL, wrappedListener);
     };
+  },
+  editMenu: {
+    onRequest: (listener) => {
+      const wrappedListener = (_event: Electron.IpcRendererEvent, request: unknown) => {
+        if (isEditMenuRequest(request)) listener(request);
+      };
+      ipcRenderer.on(IpcChannels.EDIT_MENU_REQUEST_CHANNEL, wrappedListener);
+      return () => {
+        ipcRenderer.removeListener(IpcChannels.EDIT_MENU_REQUEST_CHANNEL, wrappedListener);
+      };
+    },
+    respond: (response) => ipcRenderer.invoke(IpcChannels.EDIT_MENU_RESPONSE_CHANNEL, response),
   },
   quitConfirmation: {
     onRequest: (listener) => {

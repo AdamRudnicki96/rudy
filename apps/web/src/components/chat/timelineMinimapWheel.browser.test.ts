@@ -1,6 +1,5 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
-import { fakeTimers } from "../../../test/render";
 import { forwardWheelToTimeline } from "./timelineMinimapWheel";
 
 function mountTimeline() {
@@ -19,22 +18,12 @@ function wheel(deltaY: number, wheelDeltaY: number): WheelEvent {
 }
 
 describe("forwardWheelToTimeline", () => {
-  it.each([["macOS", -360]])("scrolls %s trackpad deltas immediately", (_platform, wheelDeltaY) => {
+  it.each([
+    ["trackpad", -360],
+    ["mouse wheel", -120],
+  ])("scrolls %s deltas immediately", (_device, wheelDeltaY) => {
     using timeline = mountTimeline();
     forwardWheelToTimeline(wheel(120, wheelDeltaY), timeline);
     expect(timeline.scrollTop).toBe(120);
-  });
-
-  it("glides mouse wheel notches and accumulates them", () => {
-    using timeline = mountTimeline();
-    using _timers = fakeTimers();
-    forwardWheelToTimeline(wheel(100, -120), timeline);
-    forwardWheelToTimeline(wheel(100, -120), timeline);
-    expect(timeline.scrollTop).toBe(0);
-    vi.advanceTimersByTime(75);
-    expect(timeline.scrollTop).toBeGreaterThan(0);
-    expect(timeline.scrollTop).toBeLessThan(200);
-    vi.advanceTimersByTime(100);
-    expect(timeline.scrollTop).toBe(200);
   });
 });

@@ -18,6 +18,7 @@ describe("terminalUiStateStore actions", () => {
     useTerminalUiStateStore.persist.clearStorage();
     useTerminalUiStateStore.setState({
       terminalUiStateByThreadKey: {},
+      terminalLabelsByThreadKey: {},
       serverObservationsByThreadKey: {},
       suppressedTerminalIdsByThreadKey: {},
     });
@@ -54,6 +55,108 @@ describe("terminalUiStateStore actions", () => {
     expect(terminalUiState.terminalGroups).toEqual([
       { id: "group-terminal-2", terminalIds: ["terminal-2"] },
     ]);
+  });
+
+  it("should keep independent tabs in each split when switching and closing terminals", () => {
+    const store = useTerminalUiStateStore.getState();
+    store.setTerminalOpen(THREAD_REF, true);
+    store.splitTerminal(THREAD_REF, "term-2");
+    store.newTerminal(THREAD_REF, "term-3", DEFAULT_THREAD_TERMINAL_ID);
+    store.newTerminal(THREAD_REF, "term-4", "term-2");
+
+    expect(layout().terminalGroups).toEqual([
+      {
+        id: `group-${DEFAULT_THREAD_TERMINAL_ID}`,
+        terminalIds: [DEFAULT_THREAD_TERMINAL_ID, "term-3", "term-2", "term-4"],
+        panes: [
+          {
+            id: `pane-${DEFAULT_THREAD_TERMINAL_ID}`,
+            terminalIds: [DEFAULT_THREAD_TERMINAL_ID, "term-3"],
+            activeTerminalId: "term-3",
+          },
+          {
+            id: "pane-term-2",
+            terminalIds: ["term-2", "term-4"],
+            activeTerminalId: "term-4",
+          },
+        ],
+      },
+    ]);
+
+    store.setActiveTerminal(THREAD_REF, DEFAULT_THREAD_TERMINAL_ID);
+    expect(layout().terminalGroups[0]?.panes).toMatchObject([
+      { activeTerminalId: DEFAULT_THREAD_TERMINAL_ID },
+      { activeTerminalId: "term-4" },
+    ]);
+
+    store.closeTerminal(THREAD_REF, "term-3");
+    expect(layout().terminalGroups[0]?.panes).toMatchObject([
+      { terminalIds: [DEFAULT_THREAD_TERMINAL_ID] },
+      { terminalIds: ["term-2", "term-4"], activeTerminalId: "term-4" },
+    ]);
+    expect(layout().terminalIds).toEqual([DEFAULT_THREAD_TERMINAL_ID, "term-2", "term-4"]);
+  });
+
+  it("moves tabs within and between splits without closing their sessions", () => {
+    const store = useTerminalUiStateStore.getState();
+    store.setTerminalOpen(THREAD_REF, true);
+    store.splitTerminal(THREAD_REF, "term-2");
+    store.newTerminal(THREAD_REF, "term-3", DEFAULT_THREAD_TERMINAL_ID);
+    store.renameTerminal(THREAD_REF, "term-2", "Server");
+    const defaultPaneId = `pane-${DEFAULT_THREAD_TERMINAL_ID}`;
+
+    store.moveTerminal(THREAD_REF, "term-3", defaultPaneId, 0);
+    expect(layout().terminalGroups[0]?.panes).toEqual([
+      {
+        id: defaultPaneId,
+        terminalIds: ["term-3", DEFAULT_THREAD_TERMINAL_ID],
+        activeTerminalId: "term-3",
+      },
+      { id: "pane-term-2", terminalIds: ["term-2"], activeTerminalId: "term-2" },
+    ]);
+
+    store.moveTerminal(THREAD_REF, "term-2", defaultPaneId, 1);
+    expect(layout()).toMatchObject({
+      terminalIds: [DEFAULT_THREAD_TERMINAL_ID, "term-2", "term-3"],
+      activeTerminalId: "term-2",
+      terminalGroups: [
+        {
+          terminalIds: ["term-3", "term-2", DEFAULT_THREAD_TERMINAL_ID],
+          panes: [
+            {
+              id: defaultPaneId,
+              terminalIds: ["term-3", "term-2", DEFAULT_THREAD_TERMINAL_ID],
+              activeTerminalId: "term-2",
+            },
+          ],
+        },
+      ],
+    });
+    const state = useTerminalUiStateStore.getState();
+    expect(state.suppressedTerminalIdsByThreadKey).toEqual({});
+    expect(state.terminalLabelsByThreadKey[scopedThreadKey(THREAD_REF)]).toEqual({
+      "term-2": "Server",
+    });
+  });
+
+  it("should persist custom terminal names and remove them when the terminal closes", () => {
+    const store = useTerminalUiStateStore.getState();
+    store.setTerminalOpen(THREAD_REF, true);
+    store.renameTerminal(THREAD_REF, DEFAULT_THREAD_TERMINAL_ID, "  Production logs  ");
+
+    const threadKey = scopedThreadKey(THREAD_REF);
+    expect(
+      useTerminalUiStateStore.getState().terminalLabelsByThreadKey[threadKey]?.[
+        DEFAULT_THREAD_TERMINAL_ID
+      ],
+    ).toBe("Production logs");
+
+    store.closeTerminal(THREAD_REF, DEFAULT_THREAD_TERMINAL_ID);
+    expect(
+      useTerminalUiStateStore.getState().terminalLabelsByThreadKey[threadKey]?.[
+        DEFAULT_THREAD_TERMINAL_ID
+      ],
+    ).toBeUndefined();
   });
 
   it("does not import a closed panel terminal from stale metadata", () => {

@@ -43,6 +43,7 @@ import { requestConfirmDialog } from "~/confirmDialog";
 import { environmentCatalog } from "~/connection/catalog";
 import { pairRouteDirectly } from "~/connection/onboarding";
 import { cn } from "~/lib/utils";
+import { beginDragCursor, endDragCursor } from "~/lib/dragCursor";
 import type { EnvironmentPresentation } from "~/state/environments";
 import { usePreparedConnection } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -140,7 +141,12 @@ ${{ address }}`,
         sensors={sensors}
         collisionDetection={closestCenter}
         modifiers={[restrictToVerticalAxis, restrictToParentElement]}
-        onDragEnd={handleDragEnd}
+        onDragStart={() => beginDragCursor()}
+        onDragEnd={(event) => {
+          endDragCursor();
+          handleDragEnd(event);
+        }}
+        onDragCancel={() => endDragCursor()}
       >
         <SortableContext items={order} strategy={verticalListSortingStrategy}>
           <ol aria-label={gt`Routes to ${{ environment: environment.label }}, preferred first`}>
@@ -206,7 +212,7 @@ function SortableRouteRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id });
+  } = useSortable({ id, transition: null });
 
   return (
     <li

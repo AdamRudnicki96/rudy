@@ -23,7 +23,7 @@ import {
   revealFolded,
 } from "~/components/chat/threadFindHighlights";
 import { Button } from "~/components/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
+import { SearchField } from "~/components/ui/search-field";
 import { registerCommands } from "~/shortcuts/dispatcher";
 import { cn } from "~/lib/utils";
 import {
@@ -480,84 +480,74 @@ export function RenderedMarkdownFind(props: {
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={handleKeyDown}>
       {open ? (
         // In the layout, not over it: a narrow panel's bar would cover matches in the first lines.
-        <div className="flex shrink-0 justify-end px-3 pt-2">
-          <InputGroup
-            variant="popover"
-            size="lg"
-            role="search"
+        <div role="search" aria-label={label} className="flex shrink-0 justify-end px-3 pt-2">
+          <SearchField
+            className="max-w-80"
+            ref={inputRef}
+            type="text"
+            role="searchbox"
             aria-label={label}
-            className="w-full max-w-80"
-          >
-            <InputGroupInput
-              ref={inputRef}
-              size="sm"
-              type="text"
-              role="searchbox"
-              aria-label={label}
-              placeholder={label}
-              maxLength={200}
-              spellCheck={false}
-              autoComplete="off"
-              value={query}
-              onChange={(event) => {
-                const next = event.target.value;
-                pendingReveal.current = true;
-                setFind((current) => ({ ...current, query: next }));
-                setSearch(EMPTY_FIND_SEARCH);
-              }}
-              onKeyDown={(event) => {
-                if (
-                  event.key !== "Enter" ||
-                  event.nativeEvent.isComposing ||
-                  event.keyCode === 229
-                ) {
-                  return;
-                }
-                event.preventDefault();
-                event.stopPropagation();
-                if (!cannotStep) step(event.shiftKey ? -1 : 1);
-              }}
-            />
-            <InputGroupAddon align="inline-end" inset="pill">
-              {query ? (
-                <span
-                  role="status"
-                  className={cn(
-                    "min-w-10 text-center text-xs tabular-nums",
-                    cannotStep && !counting ? "text-destructive" : "text-muted-foreground",
-                  )}
+            placeholder={label}
+            maxLength={200}
+            spellCheck={false}
+            autoComplete="off"
+            value={query}
+            onChange={(event) => {
+              const next = event.target.value;
+              pendingReveal.current = true;
+              setFind((current) => ({ ...current, query: next }));
+              setSearch(EMPTY_FIND_SEARCH);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) {
+                return;
+              }
+              event.preventDefault();
+              event.stopPropagation();
+              if (!cannotStep) step(event.shiftKey ? -1 : 1);
+            }}
+            trailing={
+              <div className="flex shrink-0 items-center gap-0.5">
+                {query ? (
+                  <span
+                    role="status"
+                    className={cn(
+                      "min-w-10 text-center text-xs tabular-nums",
+                      cannotStep && !counting ? "text-destructive" : "text-muted-foreground",
+                    )}
+                  >
+                    {counting ? gt`Searching…` : formatThreadFindCount(activeIndex, total)}
+                  </span>
+                ) : null}
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={gt`Previous match`}
+                  disabled={cannotStep}
+                  onClick={() => step(-1)}
                 >
-                  {counting ? gt`Searching…` : formatThreadFindCount(activeIndex, total)}
-                </span>
-              ) : null}
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                aria-label={gt`Previous match`}
-                disabled={cannotStep}
-                onClick={() => step(-1)}
-              >
-                <ChevronUpIcon />
-              </Button>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                aria-label={gt`Next match`}
-                disabled={cannotStep}
-                onClick={() => step(1)}
-              >
-                <ChevronDownIcon />
-              </Button>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                aria-label={gt`Close find`}
-                onClick={closeFind}
-              >
-                <XIcon />
-              </Button>
-            </InputGroupAddon>
-          </InputGroup>
+                  <ChevronUpIcon />
+                </Button>
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={gt`Next match`}
+                  disabled={cannotStep}
+                  onClick={() => step(1)}
+                >
+                  <ChevronDownIcon />
+                </Button>
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={gt`Close find`}
+                  onClick={closeFind}
+                >
+                  <XIcon />
+                </Button>
+              </div>
+            }
+          />
         </div>
       ) : null}
       <div

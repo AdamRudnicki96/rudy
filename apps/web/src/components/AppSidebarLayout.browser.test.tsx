@@ -18,6 +18,7 @@ vi.mock(import("../state/server"), async (original) => {
 });
 // The thread list needs live environments; the shortcut lives in the shell around it.
 vi.mock(import("./Sidebar"), () => ({ default: (() => null) as never }));
+vi.mock(import("./shell/AppTitleBar"), () => ({ AppTitleBar: () => <></> }));
 
 import { AppSidebarLayout } from "./AppSidebarLayout";
 

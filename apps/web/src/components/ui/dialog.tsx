@@ -21,6 +21,7 @@ import {
   DIALOG_MOBILE_SHEET_CLASS,
   DIALOG_POPUP_CLASS,
 } from "~/components/ui/dialog-styles";
+import { startDialogDrag } from "~/components/ui/dialog-drag";
 import { ScrollArea } from "~/components/ui/scroll-area";
 
 const ControlledOpenContext = createContext<boolean | undefined>(undefined);
@@ -111,10 +112,11 @@ function DialogPopup({
   className,
   children,
   showCloseButton = true,
-  closeButtonSize = "icon",
+  closeButtonSize = "icon-xs",
   bottomStickOnMobile = true,
   variant = "default",
   mediaControlsPlacement = "outside",
+  onPointerDown,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
@@ -139,13 +141,19 @@ function DialogPopup({
         data-slot="dialog-popup"
         initialFocus={initialFocus}
         render={renderRetainedPopup}
+        onPointerDown={(event) => {
+          onPointerDown?.(event);
+          if (variant === "default") {
+            startDialogDrag(event);
+          }
+        }}
         {...props}
       >
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
             aria-label={gt({ context: "button, closes the dialog" })`Close`}
-            className="absolute end-2 top-2"
+            className="absolute end-3 top-3"
             render={<Button size={closeButtonSize} variant="ghost" />}
           >
             <XIcon />
@@ -192,10 +200,7 @@ function DialogAction(props: DialogActionProps) {
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn(
-        "flex flex-col gap-2 p-6 in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pb-3 max-sm:pb-4",
-        className,
-      )}
+      className={cn("flex cursor-default select-none flex-col gap-1.5 px-5 pt-4 pb-3", className)}
       data-slot="dialog-header"
       {...props}
     />
@@ -212,8 +217,8 @@ function DialogFooter({
   return (
     <div
       className={cn(
-        "flex flex-col-reverse gap-2 px-6 sm:flex-row sm:flex-wrap sm:justify-end sm:rounded-b-[calc(var(--radius-2xl)-1px)]",
-        variant === "default" && "border-t bg-muted/72 py-4",
+        "flex flex-col-reverse gap-2 px-5 sm:flex-row sm:flex-wrap sm:justify-end",
+        variant === "default" && "pt-2 pb-4",
         variant === "bare" && "py-4",
         className,
       )}
@@ -226,7 +231,7 @@ function DialogFooter({
 function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
-      className={cn("wrap-anywhere font-semibold text-xl leading-snug", className)}
+      className={cn("wrap-anywhere font-semibold text-sm leading-snug", className)}
       data-slot="dialog-title"
       {...props}
     />
@@ -236,7 +241,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
 function DialogDescription({ className, ...props }: DialogPrimitive.Description.Props) {
   return (
     <DialogPrimitive.Description
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn("text-muted-foreground text-[13px] select-text", className)}
       data-slot="dialog-description"
       {...props}
     />
@@ -252,7 +257,7 @@ function DialogPanel({
     <ScrollArea scrollFade={scrollFade}>
       <div
         className={cn(
-          "space-y-4 p-6 in-[[data-slot=dialog-popup]:has([data-slot=dialog-header])]:pt-1 in-[[data-slot=dialog-popup]:has([data-slot=dialog-footer]:not(.border-t))]:pb-1",
+          "space-y-4 px-5 py-4 in-[[data-slot=dialog-popup]:has([data-slot=dialog-header])]:pt-1 in-[[data-slot=dialog-popup]:has([data-slot=dialog-footer])]:pb-2",
           className,
         )}
         data-slot="dialog-panel"

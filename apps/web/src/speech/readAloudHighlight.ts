@@ -511,7 +511,6 @@ function follow(target: Range | null, force = false) {
     return;
   scroller.scrollBy({
     top: rect.top - (view.top + view.height * FOLLOW_BAND.target),
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
   });
 }
 

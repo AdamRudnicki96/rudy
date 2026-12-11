@@ -17,6 +17,7 @@ import { createPortal } from "react-dom";
 
 import { updateClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
+import { beginDragCursor, endDragCursor } from "../../lib/dragCursor";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS } from "./threadDetailsPanelStyles";
 import {
@@ -125,12 +126,17 @@ export function ThreadDetailsBlocks(props: {
       collisionDetection={closestCenter}
       modifiers={[restrictToVerticalAxis, restrictToFirstScrollableAncestor]}
       onDragStart={(event) => {
+        beginDragCursor();
         syncHiddenBlocks();
         setDragged(THREAD_DETAILS_BLOCKS.find((block) => block.id === event.active.id) ?? null);
       }}
       onDragMove={syncHiddenBlocks}
-      onDragEnd={handleDragEnd}
+      onDragEnd={(event) => {
+        endDragCursor();
+        handleDragEnd(event);
+      }}
       onDragCancel={() => {
+        endDragCursor();
         setHiddenWhileDragging(new Set());
         setDragged(null);
       }}
@@ -232,6 +238,7 @@ const BlockGrip = memo(function BlockGrip(props: {
     index,
     activeIndex,
   } = useSortable({
+    transition: null,
     id: props.block.id,
     disabled: { draggable: props.disabled, droppable: props.disabled },
   });

@@ -264,8 +264,6 @@ export function WorkflowRunFeed({
   const nowMs = node.run.endedAt === null ? clockMs : Date.parse(node.run.endedAt);
   const panel = useRef<HTMLElement | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  // Steps already there when the run opens are simply shown; only later ones arrive with motion.
-  const [openedAtMs] = useState(() => Date.now());
   const detail = useEnvironmentQuery(
     serverEnvironment.workflowRun({ environmentId, input: { runId: run.runId } }),
   );
@@ -640,7 +638,6 @@ export function WorkflowRunFeed({
               loose={loose}
               paused={pausedApart}
               end={ended ? endWord : null}
-              openedAtMs={openedAtMs}
             />
             <section
               ref={panel}
@@ -716,32 +713,11 @@ const VERB_TONE = {
   failed: "text-destructive",
 } as const;
 
-/**
- * A step's place on the rail: a ring, filled while it works, ticked when it is done. `pulse` and
- * `draw` never change for a step, so each plays once, when its part of the mark first appears.
- */
-function StepMark({
-  tone,
-  pulse,
-  draw,
-}: {
-  readonly tone: StepTone;
-  /** It started while the run was open here. */
-  readonly pulse: boolean;
-  /** It ended while the run was open here. */
-  readonly draw: boolean;
-}) {
+/** A step's place on the rail: a ring, filled while it works, ticked when it is done. */
+function StepMark({ tone }: { readonly tone: StepTone }) {
   const live = tone === "working" || tone === "input";
   return (
     <span aria-hidden className="relative z-10 grid size-5 shrink-0 place-items-center">
-      {live && pulse ? (
-        <span
-          className={cn(
-            "absolute inset-0.5 rounded-full border-2 opacity-0 motion-safe:animate-step-ping",
-            tone === "input" ? "border-warning" : "border-info",
-          )}
-        />
-      ) : null}
       <svg viewBox="0 0 20 20" className="size-5 overflow-visible">
         <circle
           cx="10"
@@ -769,13 +745,9 @@ function StepMark({
             d="M6.3 10.3l2.5 2.4 4.9-5"
             fill="none"
             strokeWidth={1.8}
-            strokeDasharray="12"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className={cn(
-              "stroke-muted-foreground",
-              draw ? "motion-safe:animate-check-draw" : null,
-            )}
+            className="stroke-muted-foreground"
           />
         ) : tone === "failed" ? (
           <path
@@ -802,8 +774,6 @@ function StepMark({
 /** One line of the run: its mark on the rail, name, what it is doing, a word on how it went, its time. */
 function TimelineRow({
   tone,
-  enters,
-  draw,
   lead,
   name,
   note,
@@ -818,10 +788,6 @@ function TimelineRow({
   sub = false,
 }: {
   readonly tone: StepTone;
-  /** It started while the run was open here, so it arrives instead of just being there. */
-  readonly enters: boolean;
-  /** It ended while the run was open here. */
-  readonly draw: boolean;
   /** A small mark before the name, such as the agent's provider. */
   readonly lead?: ReactNode;
   readonly name: string;
@@ -847,7 +813,6 @@ function TimelineRow({
       className={cn(
         "group/row relative flex w-full min-w-0 cursor-pointer items-center gap-2.5 pe-2 text-left",
         sub ? "py-1 ps-1" : "py-1.5",
-        enters ? "motion-safe:animate-step-in" : null,
       )}
       onClick={onPick}
     >
@@ -878,7 +843,7 @@ function TimelineRow({
           />
         </span>
       ) : (
-        <StepMark tone={tone} pulse={enters} draw={draw} />
+        <StepMark tone={tone} />
       )}
       {/* Read left to right: the step, then what came of it. The name keeps its room. */}
       <span className="relative flex min-w-0 flex-1 items-baseline gap-2">
@@ -996,7 +961,6 @@ function WorkflowTimeline({
   loose,
   paused,
   end,
-  openedAtMs,
   current,
 }: {
   readonly environmentId: EnvironmentId;
@@ -1012,8 +976,6 @@ function WorkflowTimeline({
   /** How the run ended, once it has. */
   readonly end: string | null;
   /** What it ended with, in a few words. */
-  /** When this run was opened here: only what changes after that arrives with motion. */
-  readonly openedAtMs: number;
   /** What the pane beside the timeline shows. */
   readonly current: string | null;
 }) {
@@ -1032,7 +994,6 @@ function WorkflowTimeline({
       current={current === `step:${beat.name}`}
       onPick={() => onPick(`step:${beat.name}`)}
       sub={sub}
-      openedAtMs={openedAtMs}
     />
   );
   const items: Array<{
@@ -1052,9 +1013,6 @@ function WorkflowTimeline({
         body: (
           <TimelineRow
             tone="done"
-            // A finished step's own row turns into this one, so it is already there.
-            enters={false}
-            draw={row.endMs > openedAtMs}
             name={
               names.length <= 2
                 ? names.join(" · ")
@@ -1104,8 +1062,6 @@ function WorkflowTimeline({
                           ? "failed"
                           : "done"
                 }
-                pulse={startMs > openedAtMs}
-                draw={running === 0 && endMs > openedAtMs}
               />
               <span
                 className={cn(
@@ -1165,8 +1121,6 @@ function WorkflowTimeline({
       body: (
         <TimelineRow
           tone="input"
-          enters={Date.parse(asked.askedAt) > openedAtMs}
-          draw={false}
           name={asked.name}
           verb={gt({ context: "a workflow step waits on a person's answer" })`Asks you`}
           verbTone="input"
@@ -1183,8 +1137,6 @@ function WorkflowTimeline({
       body: (
         <TimelineRow
           tone="failed"
-          enters={false}
-          draw={false}
           name={gt({ context: "a workflow run is paused" })`Paused`}
           aside={null}
           selected={focus === "pause"}
@@ -1196,14 +1148,11 @@ function WorkflowTimeline({
   }
   // A finished run needs no closing row: the header says so, and the last step is the end.
   if (end !== null && !completed) {
-    const endedMs = Date.parse(node.run.endedAt ?? node.run.updatedAt);
     items.push({
       key: "end",
       body: (
         <TimelineRow
           tone="ended"
-          enters={endedMs > openedAtMs}
-          draw={false}
           name={end}
           aside={node.run.detail}
           selected={focus === "end"}
@@ -1248,7 +1197,6 @@ function WorkflowBeatRow({
   selected,
   onPick,
   sub,
-  openedAtMs,
   current,
 }: {
   readonly environmentId: EnvironmentId;
@@ -1260,7 +1208,6 @@ function WorkflowBeatRow({
   readonly selected: boolean;
   readonly onPick: () => void;
   readonly sub: boolean;
-  readonly openedAtMs: number;
   readonly current: boolean;
 }) {
   const gt = useGT();
@@ -1369,8 +1316,6 @@ function WorkflowBeatRow({
                 : "working"
               : "done"
       }
-      enters={beat.startMs > openedAtMs}
-      draw={!under && beat.endMs > openedAtMs}
       lead={
         beat.kind === "agent" && provider !== undefined ? (
           <ProviderInstanceIcon

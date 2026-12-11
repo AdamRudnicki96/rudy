@@ -1,10 +1,12 @@
-import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts";
+import type { ContextMenuItem, ContextMenuSource, KeybindingCommand } from "@t3tools/contracts";
 import { msg } from "gt-react";
 
 import { m } from "./i18n/messages";
+import { takeContextMenuOpener } from "./contextMenuSource";
 import { trackSafePolygon, type SafePolygonSide } from "./lib/safePolygon";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+const SUBMENU_ITEM_INSET_PX = 5;
 
 const ICON_PATHS: Record<string, ReadonlyArray<{ tag: string; attrs: Record<string, string> }>> = {
   archive: [
@@ -12,7 +14,42 @@ const ICON_PATHS: Record<string, ReadonlyArray<{ tag: string; attrs: Record<stri
     { tag: "path", attrs: { d: "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" } },
     { tag: "path", attrs: { d: "M10 12h4" } },
   ],
+  "arrow-left-to-line": [
+    { tag: "path", attrs: { d: "M3 19V5" } },
+    { tag: "path", attrs: { d: "m13 6-6 6 6 6" } },
+    { tag: "path", attrs: { d: "M7 12h14" } },
+  ],
+  "arrow-right-to-line": [
+    { tag: "path", attrs: { d: "M17 12H3" } },
+    { tag: "path", attrs: { d: "m11 18 6-6-6-6" } },
+    { tag: "path", attrs: { d: "M21 5v14" } },
+  ],
+  "arrow-up-to-line": [
+    { tag: "path", attrs: { d: "M5 3h14" } },
+    { tag: "path", attrs: { d: "m18 13-6-6-6 6" } },
+    { tag: "path", attrs: { d: "M12 7v14" } },
+  ],
+  "arrow-down-to-line": [
+    { tag: "path", attrs: { d: "M12 17V3" } },
+    { tag: "path", attrs: { d: "m6 11 6 6 6-6" } },
+    { tag: "path", attrs: { d: "M19 21H5" } },
+  ],
   check: [{ tag: "path", attrs: { d: "M20 6 9 17l-5-5" } }],
+  "square-split-horizontal": [
+    { tag: "path", attrs: { d: "M8 19H5c-1 0-2-1-2-2V7c0-1 1-2 2-2h3" } },
+    { tag: "path", attrs: { d: "M16 5h3c1 0 2 1 2 2v10c0 1-1 2-2 2h-3" } },
+    { tag: "line", attrs: { x1: "12", x2: "12", y1: "4", y2: "20" } },
+  ],
+  "square-split-vertical": [
+    { tag: "path", attrs: { d: "M5 8V5c0-1 1-2 2-2h10c1 0 2 1 2 2v3" } },
+    { tag: "path", attrs: { d: "M19 16v3c0 1-1 2-2 2H7c-1 0-2-1-2-2v-3" } },
+    { tag: "line", attrs: { x1: "4", x2: "20", y1: "12", y2: "12" } },
+  ],
+  "square-terminal": [
+    { tag: "path", attrs: { d: "m7 11 2-2-2-2" } },
+    { tag: "path", attrs: { d: "M11 13h4" } },
+    { tag: "rect", attrs: { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2" } },
+  ],
   timer: [
     { tag: "line", attrs: { x1: "10", x2: "14", y1: "2", y2: "2" } },
     { tag: "line", attrs: { x1: "12", x2: "15", y1: "14", y2: "11" } },
@@ -205,8 +242,8 @@ function createIconElement(name: string, tone: "neutral" | "destructive"): SVGSV
   svg.setAttribute(
     "class",
     tone === "destructive"
-      ? "size-4.5 shrink-0 sm:size-4"
-      : "size-4.5 shrink-0 text-muted-foreground sm:size-4",
+      ? "size-4 shrink-0 sm:size-3.5"
+      : "size-4 shrink-0 text-muted-foreground sm:size-3.5",
   );
   for (const node of paths) {
     const child = document.createElementNS(SVG_NS, node.tag);
@@ -265,6 +302,21 @@ interface SubmenuSafePolygon {
 }
 
 let activeContextMenuDismiss: ((restoreFocus?: boolean) => void) | null = null;
+let shortcutLabeler: ((command: KeybindingCommand) => string | null) | null = null;
+
+/** Keybinding state lives in app atoms this module must not import; appInit supplies the lookup. */
+export function setContextMenuShortcutLabeler(
+  labeler: (command: KeybindingCommand) => string | null,
+): void {
+  shortcutLabeler = labeler;
+}
+
+function shortcutLabelOf(item: ContextMenuItem): string | null {
+  if (item.shortcut) {
+    return item.shortcut;
+  }
+  return item.shortcutCommand ? (shortcutLabeler?.(item.shortcutCommand) ?? null) : null;
+}
 
 export function isContextMenuOpen(): boolean {
   return activeContextMenuDismiss !== null;
@@ -281,6 +333,7 @@ export function showContextMenuFallback<T extends string>(
   source?: ContextMenuSource,
 ): Promise<T | null> {
   dismissContextMenu();
+  const opener = takeContextMenuOpener();
   return new Promise<T | null>((resolve) => {
     let focusedElement = document.activeElement;
     while (focusedElement?.shadowRoot?.activeElement) {
@@ -292,6 +345,33 @@ export function showContextMenuFallback<T extends string>(
     const safePolygonByLevel: Array<SubmenuSafePolygon | undefined> = [];
     let isDisposed = false;
     let canDismissFromPointer = false;
+    let isBackdropPressed = false;
+    const highlightUpdaters = new WeakMap<HTMLButtonElement, () => void>();
+
+    // Like a native menu, the page beneath takes no hover, clicks or scrolling while it is open.
+    const backdrop = document.createElement("div");
+    backdrop.dataset.contextMenuBackdrop = "true";
+    backdrop.style.cssText = "position:fixed;inset:0;z-index:9999;-webkit-app-region:no-drag;";
+    backdrop.addEventListener("mousedown", (event) => event.preventDefault());
+    backdrop.addEventListener("contextmenu", (event) => event.preventDefault());
+    document.body.appendChild(backdrop);
+    // Styled through the `hover` variant in index.css, so the opener keeps its hover look.
+    opener?.setAttribute("data-context-menu-target", "");
+
+    const releaseBackdrop = () => {
+      if (!isBackdropPressed) {
+        backdrop.remove();
+        return;
+      }
+      // Keep swallowing the dismissing press until its mouseup and click have been dispatched.
+      const remove = () => {
+        window.removeEventListener("pointerup", remove, true);
+        window.removeEventListener("pointercancel", remove, true);
+        setTimeout(() => backdrop.remove(), 0);
+      };
+      window.addEventListener("pointerup", remove, true);
+      window.addEventListener("pointercancel", remove, true);
+    };
 
     const stopSafePolygonFromLevel = (minLevel: number) => {
       for (let index = minLevel; index < safePolygonByLevel.length; index += 1) {
@@ -324,6 +404,8 @@ export function showContextMenuFallback<T extends string>(
       for (const menu of menuStack) {
         menu.remove();
       }
+      opener?.removeAttribute("data-context-menu-target");
+      releaseBackdrop();
       if (shouldRestoreFocus && previouslyFocusedElement?.isConnected) {
         previouslyFocusedElement.focus({ preventScroll: true });
       }
@@ -408,6 +490,7 @@ export function showContextMenuFallback<T extends string>(
       if (!canDismissFromPointer || isNodeWithinMenuStack(event.target, menuStack)) {
         return;
       }
+      isBackdropPressed = event.target === backdrop;
       cleanup(null);
     };
 
@@ -429,7 +512,11 @@ export function showContextMenuFallback<T extends string>(
         menuStack[level - 1]?.focus({ preventScroll: true });
       }
       while (menuStack.length > level) {
-        submenuTriggerStack.pop()?.setAttribute("aria-expanded", "false");
+        const trigger = submenuTriggerStack.pop();
+        trigger?.setAttribute("aria-expanded", "false");
+        if (trigger) {
+          highlightUpdaters.get(trigger)?.();
+        }
         menuStack.pop()?.remove();
       }
     };
@@ -445,9 +532,10 @@ export function showContextMenuFallback<T extends string>(
 
       const menu = document.createElement("div");
       menu.className =
-        "dropdown-glass fixed z-[10000] min-w-32 max-w-sm overflow-hidden rounded-lg bg-clip-padding text-popover-foreground outline-none";
+        "dropdown-glass fixed z-[10000] min-w-32 max-w-sm overflow-hidden rounded-lg bg-clip-padding text-popover-foreground shadow-[0_16px_40px_-18px_rgb(0_0_0/55%)] outline-none dark:shadow-[0_18px_44px_-18px_rgb(0_0_0/80%)]";
+      // Electron drag regions ignore z-index; no-drag keeps items over the title bar clickable.
       menu.style.cssText =
-        "position:fixed;z-index:10000;min-width:8rem;max-width:24rem;overflow:hidden;border-radius:var(--radius-lg);background-clip:padding-box;color:var(--contrast-popover-foreground);outline:none;pointer-events:auto;";
+        "position:fixed;z-index:10000;min-width:8rem;max-width:24rem;overflow:hidden;border-radius:var(--radius-lg);background-clip:padding-box;color:var(--contrast-popover-foreground);outline:none;pointer-events:auto;-webkit-app-region:no-drag;";
       menu.style.left = `${preferredLeft}px`;
       menu.style.top = `${preferredTop}px`;
       menu.dataset.level = String(level);
@@ -493,7 +581,7 @@ export function showContextMenuFallback<T extends string>(
         button.setAttribute("role", "menuitem");
         button.setAttribute("aria-disabled", String(isDisabled));
         const rowBase =
-          "flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-left outline-none transition-colors sm:min-h-7 sm:text-sm min-h-8 text-base";
+          "flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-left outline-none sm:min-h-7 sm:text-sm min-h-8 text-base";
         button.className = isDisabled
           ? `${rowBase} pointer-events-none cursor-not-allowed text-muted-foreground opacity-64`
           : isLeafDestructive
@@ -518,8 +606,9 @@ export function showContextMenuFallback<T extends string>(
             button.appendChild(check);
           } else {
             const spacer = document.createElement("span");
-            spacer.className = "size-4.5 shrink-0 sm:size-4";
-            spacer.style.cssText = "display:inline-block;width:1rem;height:1rem;flex-shrink:0;";
+            spacer.className = "size-4 shrink-0 sm:size-3.5";
+            spacer.style.cssText =
+              "display:inline-block;width:0.875rem;height:0.875rem;flex-shrink:0;";
             spacer.setAttribute("aria-hidden", "true");
             button.appendChild(spacer);
           }
@@ -527,7 +616,7 @@ export function showContextMenuFallback<T extends string>(
           const image = document.createElement("img");
           image.src = item.iconImage;
           image.alt = "";
-          image.className = "size-4.5 shrink-0 sm:size-4";
+          image.className = "size-4 shrink-0 sm:size-3.5";
           button.appendChild(image);
         } else if (typeof item.icon === "string") {
           const icon = createIconElement(item.icon, isLeafDestructive ? "destructive" : "neutral");
@@ -552,6 +641,17 @@ export function showContextMenuFallback<T extends string>(
           button.appendChild(detail);
         }
 
+        const shortcut = hasChildren ? null : shortcutLabelOf(item);
+        if (shortcut) {
+          const hint = document.createElement("span");
+          hint.className = item.detail
+            ? "shrink-0 ps-3 text-muted-foreground text-xs tabular-nums"
+            : "ms-auto shrink-0 ps-6 text-muted-foreground text-xs tabular-nums";
+          hint.style.cssText = `${item.detail ? "" : "margin-inline-start:auto;"}flex-shrink:0;padding-inline-start:${item.detail ? "0.75rem" : "1.5rem"};color:var(--contrast-muted-foreground);font-size:0.75rem;font-variant-numeric:tabular-nums;`;
+          hint.textContent = shortcut;
+          button.appendChild(hint);
+        }
+
         if (hasChildren) {
           button.setAttribute("aria-haspopup", "menu");
           button.setAttribute("aria-expanded", "false");
@@ -559,7 +659,7 @@ export function showContextMenuFallback<T extends string>(
           if (chevron) {
             chevron.setAttribute(
               "class",
-              "-me-0.5 ms-auto size-4.5 shrink-0 text-muted-foreground opacity-80 sm:size-4",
+              "-me-0.5 ms-auto size-4 shrink-0 text-muted-foreground opacity-80 sm:size-3.5",
             );
             chevron.setAttribute("aria-hidden", "true");
             chevron.dataset.contextMenuChevron = "true";
@@ -571,7 +671,9 @@ export function showContextMenuFallback<T extends string>(
           let isHovered = false;
           let isFocused = false;
           const updateHighlight = () => {
-            const isHighlighted = isHovered || isFocused;
+            // A trigger stays lit while its submenu is open, as in native menus.
+            const isHighlighted =
+              isHovered || isFocused || button.getAttribute("aria-expanded") === "true";
             button.style.background = isHighlighted
               ? isLeafDestructive
                 ? "color-mix(in srgb, var(--destructive) 10%, transparent)"
@@ -588,10 +690,13 @@ export function showContextMenuFallback<T extends string>(
           const openSubmenu = (focusFirstItem = false) => {
             if (submenuTriggerStack[level + 1] !== button || !menuStack[level + 1]) {
               const rect = button.getBoundingClientRect();
-              const nextLeft = rect.right + 4;
-              const nextTop = rect.top;
+              // Like the app's dropdown submenus: overlap the parent's padding and line the
+              // first item up with its trigger (menu padding plus border).
+              const nextLeft = rect.right;
+              const nextTop = rect.top - SUBMENU_ITEM_INSET_PX;
               openMenu(item.children!, nextLeft, nextTop, level + 1, button);
               button.setAttribute("aria-expanded", "true");
+              updateHighlight();
             }
 
             const childMenu = menuStack[level + 1];
@@ -690,6 +795,7 @@ export function showContextMenuFallback<T extends string>(
               }
             }
           });
+          highlightUpdaters.set(button, updateHighlight);
           button.addEventListener("focus", () => {
             isFocused = true;
             updateHighlight();
@@ -750,7 +856,7 @@ export function showContextMenuFallback<T extends string>(
         menu.style.width = "max-content";
         menu.style.maxWidth = "min(24rem, calc(100vw - 0.5rem))";
         const { width } = menu.getBoundingClientRect();
-        const roomLeft = parentTrigger.getBoundingClientRect().left - 4;
+        const roomLeft = parentTrigger.getBoundingClientRect().left;
         const roomRight = window.innerWidth - preferredLeft;
         const flipLeft = width > roomRight && roomLeft > roomRight;
         clampMenuPosition(menu, flipLeft ? roomLeft - width : preferredLeft, preferredTop);

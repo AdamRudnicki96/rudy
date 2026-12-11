@@ -137,7 +137,7 @@ function MonogramTile(props: { readonly text: string; readonly color: ProjectIco
   const classNames = projectIconColorClassNames(props.color);
   const background = useResolveClassNames(classNames.background);
   const foreground = useResolveClassNames(`font-mono ${classNames.text}`);
-  const fontSize = TILE_SIZE * (countGlyphs(props.text) === 1 ? 0.6 : 0.515625);
+  const fontSize = TILE_SIZE * (countGlyphs(props.text) === 1 ? 0.4875 : 0.45);
   return (
     <>
       <Rect

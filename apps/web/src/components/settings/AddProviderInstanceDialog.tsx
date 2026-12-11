@@ -533,12 +533,11 @@ export function AddProviderInstanceDialog({
                       {showMoreProviders ? gt`Show less` : gt`Show more`}
                       <ChevronDownIcon
                         aria-hidden
-                        className={cn("transition-transform", showMoreProviders && "rotate-180")}
+                        className={cn(showMoreProviders && "rotate-180")}
                       />
                     </CollapsibleTrigger>
                   </div>
-                  {/* WizardPanel already animates its height, so the fold opens without its own. */}
-                  <CollapsiblePanel animate={false}>
+                  <CollapsiblePanel>
                     <div className="space-y-4 pt-4">
                       <ProviderOptionGrid
                         options={moreDriverOptions}

@@ -32,24 +32,42 @@ describe("confirm dialog coordinator", () => {
 
     respondToConfirmDialog(false);
     await expect(first).resolves.toBe(false);
-    expect(readConfirmDialogState()).toEqual({
+    expect(readConfirmDialogState()).toMatchObject({
       status: "closing",
-      message: "Delete the project?",
-      variant: "default",
-      initialFocus: "confirm",
+      request: { message: "Delete the project?", variant: "default", initialFocus: "confirm" },
     });
 
     completeConfirmDialogClose();
-    expect(readConfirmDialogState()).toEqual({
+    expect(readConfirmDialogState()).toMatchObject({
       status: "confirming",
-      message: "Delete the worktree too?",
-      variant: "default",
+      request: { message: "Delete the worktree too?", variant: "default" },
     });
 
     respondToConfirmDialog(true);
     await expect(second).resolves.toBe(true);
     completeConfirmDialogClose();
     expect(readConfirmDialogState()).toEqual({ status: "idle" });
+    unregister();
+  });
+
+  it("applies don't ask again only when the user confirms", async () => {
+    const unregister = mountHost();
+    let skipped = 0;
+    const onDontAskAgain = () => {
+      skipped += 1;
+    };
+
+    const cancelled = requireConfirmation(requestConfirmDialog("Close?", { onDontAskAgain }));
+    respondToConfirmDialog(false, true);
+    await expect(cancelled).resolves.toBe(false);
+    completeConfirmDialogClose();
+    expect(skipped).toBe(0);
+
+    const confirmed = requireConfirmation(requestConfirmDialog("Close?", { onDontAskAgain }));
+    respondToConfirmDialog(true, true);
+    await expect(confirmed).resolves.toBe(true);
+    completeConfirmDialogClose();
+    expect(skipped).toBe(1);
     unregister();
   });
 });
