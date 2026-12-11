@@ -77,6 +77,9 @@
   /* Islands: rounded surfaces float on the window frame, split by one gutter. */
   --island-gap: 6px;
   --island-radius: 14px;
+  /* The window edge already gets #root's resize inset (Windows), so the end island
+     adds only the rest and the right edge matches every other gutter. */
+  --island-edge-end: max(0px, var(--island-gap) - var(--desktop-window-right-resize-inset));
   /* Clear of the fixed panel toggles (and native window controls) at the title bar's end. */
   --app-titlebar-end-inset: calc(var(--workspace-native-controls-inset) + 8.5rem);
   --workspace-controls-top: 0px;
