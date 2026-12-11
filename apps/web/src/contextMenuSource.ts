@@ -24,7 +24,7 @@ export function contextMenuSourceOf(
   },
 ): ContextMenuSource {
   // Every menu handler passes its event here, while currentTarget is still the handler's element.
-  if (event.currentTarget instanceof Element) {
+  if (typeof Element !== "undefined" && event.currentTarget instanceof Element) {
     pendingOpener = { element: event.currentTarget, at: performance.now() };
   }
   if (event.nativeEvent !== undefined && keyboardContextMenus.has(event.nativeEvent)) {
