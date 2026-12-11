@@ -74,8 +74,10 @@
   --glass-saturation: 1.14;
   --desktop-window-right-resize-inset: 0px;
   --workspace-topbar-height: 52px;
-  /* Islands: rounded surfaces float on the window frame, split by one gutter. */
-  --island-gap: 6px;
+  /* Islands: rounded surfaces float on the window frame, split by one gutter. Each island
+     draws a 1px ring outside itself, so 10px leaves an 8px seam, matching the inset of
+     the sidebar search inside its island. */
+  --island-gap: 10px;
   --island-radius: 14px;
   /* The window edge already gets #root's resize inset (Windows), so the end island
      adds only the rest and the right edge matches every other gutter. */
