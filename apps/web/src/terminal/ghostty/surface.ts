@@ -561,8 +561,11 @@ export interface GhosttyTerminalSurfaceOptions {
    * `fallbackText` is the candidate's shorter reading, used when `text` is no file.
    */
   readonly onLinkHover?: (text: string | null, fallbackText?: string) => void;
-  /** The host must prevent the default menu; native Paste cannot reach a canvas terminal. */
-  readonly onContextMenu?: (event: MouseEvent) => void;
+  /**
+   * The host must prevent the default menu; native Paste cannot reach a canvas terminal.
+   * `linkText` is the activatable link under the pointer, if any.
+   */
+  readonly onContextMenu?: (event: MouseEvent, linkText: string | null) => void;
 }
 
 export class GhosttyTerminalSurface {
@@ -1857,7 +1860,9 @@ export class GhosttyTerminalSurface {
       event.preventDefault();
       return;
     }
-    this.options.onContextMenu?.(event);
+    const found = this.findLinkAt(event.clientX, event.clientY);
+    const link = found ? this.activatableLink(found) : null;
+    this.options.onContextMenu?.(event, link?.text ?? null);
   };
 
   private readonly onScrollbarPointerDown = (event: PointerEvent) => {
