@@ -50,7 +50,6 @@ function header(title: string, activeProject: EnvironmentProject | null = null) 
         activeProject={activeProject}
         parentThreadLink={null}
         onOpenThread={() => {}}
-        rightPanelOpen={false}
         onNewThreadInProject={() => {}}
       />
       <div tabIndex={0}>Outside rename</div>
