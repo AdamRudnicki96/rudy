@@ -489,4 +489,24 @@ export const DIFF_SURFACE_THEME_UNSAFE_CSS = `
     light-dark(var(--info-foreground), var(--diffs-modified-base))
   ) !important;
 }
+
+/* Match the app scrollbar (index.css): the global rules cannot reach this shadow root. */
+[data-code]::-webkit-scrollbar-thumb {
+  border: 0;
+}
+:is([data-diff], [data-file]):hover [data-code]::-webkit-scrollbar-thumb {
+  background-color: var(--app-scrollbar-thumb);
+}
+:is([data-diff], [data-file]) [data-code]::-webkit-scrollbar-thumb:hover,
+:is([data-diff], [data-file]) [data-code]::-webkit-scrollbar-thumb:active {
+  background-color: var(--app-scrollbar-thumb-hover);
+}
+@supports not selector(::-webkit-scrollbar) {
+  [data-code] {
+    scrollbar-color: transparent transparent;
+  }
+  :is([data-diff], [data-file]):hover [data-code] {
+    scrollbar-color: var(--app-scrollbar-thumb) transparent;
+  }
+}
 `;

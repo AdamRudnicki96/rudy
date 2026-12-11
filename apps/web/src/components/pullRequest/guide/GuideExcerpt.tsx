@@ -39,12 +39,6 @@ import { excerptLoader } from "./GuideExcerpt.logic";
 import { GuideNoteMarker } from "./GuideNotes";
 import { GuideProse } from "./GuideProse";
 
-const EXCERPT_UNSAFE_CSS = `${DIFF_VIEW_UNSAFE_CSS}
-[data-code]::-webkit-scrollbar-thumb {
-  background-color: var(--diffs-bg-context);
-}
-`;
-
 export interface ExcerptNoteMarker {
   readonly line: number;
   readonly markers: ReadonlyArray<{ readonly marker: string; readonly title: string }>;
@@ -249,7 +243,7 @@ function ExcerptDiff({
     theme: diffThemeName,
     themeType: resolvedTheme,
     preferredHighlighter: PREFERRED_HIGHLIGHTER,
-    unsafeCSS: EXCERPT_UNSAFE_CSS,
+    unsafeCSS: DIFF_VIEW_UNSAFE_CSS,
     enableGutterUtility: interactive,
     enableLineSelection: interactive,
     onGutterUtilityClick: beginComment,

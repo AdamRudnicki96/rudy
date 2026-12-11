@@ -8,6 +8,12 @@ export const PIERRE_TREE_UNSAFE_CSS = `
     --trees-border-color-override: color-mix(in srgb, currentColor 14%, transparent);
     --trees-font-family-override: var(--font-sans);
     --trees-font-size-override: 0.75rem;
+    --trees-scrollbar-thumb-override: var(--app-scrollbar-thumb);
+  }
+  [data-file-tree-virtualized-scroll='true']::-webkit-scrollbar-thumb { border: 0; border-radius: 3px; }
+  [data-file-tree-virtualized-scroll='true']::-webkit-scrollbar-thumb:hover,
+  [data-file-tree-virtualized-scroll='true']::-webkit-scrollbar-thumb:active {
+    background-color: var(--app-scrollbar-thumb-hover);
   }
   [data-truncate-content='visible'] { overflow: hidden; text-overflow: ellipsis; }
   [data-truncate-marker] { display: none; }
