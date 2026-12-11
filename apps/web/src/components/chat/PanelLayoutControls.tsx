@@ -1,7 +1,7 @@
 import {
-  PanelBottomIcon,
   PanelRightIcon,
   SquareMenuIcon,
+  SquareTerminalIcon,
   Maximize2Icon,
   Minimize2Icon,
 } from "lucide-react";
@@ -118,7 +118,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             size="sm"
             disabled={!terminalAvailable}
           >
-            <PanelBottomIcon className="size-4" />
+            <SquareTerminalIcon className="size-4" />
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
