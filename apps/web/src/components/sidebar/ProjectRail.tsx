@@ -26,6 +26,7 @@ import {
 
 import { cn } from "~/lib/utils";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
+import { beginDragCursor, endDragCursor } from "~/lib/dragCursor";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { PreviewCard, PreviewCardPopup, PreviewCardTrigger } from "../ui/preview-card";
 import {
@@ -128,7 +129,12 @@ export const ProjectRail = memo(function ProjectRail(props: ProjectRailProps): R
           sensors={sensors}
           collisionDetection={closestCenter}
           modifiers={RAIL_DRAG_MODIFIERS}
-          onDragEnd={handleDragEnd}
+          onDragStart={() => beginDragCursor()}
+          onDragEnd={(event) => {
+            endDragCursor();
+            handleDragEnd(event);
+          }}
+          onDragCancel={() => endDragCursor()}
         >
           <SortableContext items={pinnedKeys} strategy={verticalListSortingStrategy}>
             {props.pinnedProjects.map((project, index) => (
