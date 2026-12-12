@@ -45,8 +45,9 @@
   --appearance-contrast-boost: 0%;
   --appearance-contrast-border-boost: 0%;
   --appearance-contrast-target: black;
-  --app-scrollbar-thumb: rgb(217 217 217);
-  --app-scrollbar-thumb-hover: rgb(191 191 191);
+  /* Idle thumbs stay above 3:1 (WCAG 1.4.11) on the island in both appearances. */
+  --app-scrollbar-thumb: oklch(0.64 0.006 265);
+  --app-scrollbar-thumb-hover: oklch(0.55 0.008 265);
   /*
    * Compact UI geometry. Keep these values semantic so sidebar, palette,
    * tooltip, and toolbar controls cannot quietly drift apart.
@@ -113,9 +114,8 @@
 
   @variant dark {
     --appearance-contrast-target: white;
-    /* Keeps the idle thumb above 3:1 (WCAG 1.4.11) on #000; 35% renders as gray 89, just under. */
-    --app-scrollbar-thumb: rgb(255 255 255 / 36%);
-    --app-scrollbar-thumb-hover: rgb(255 255 255 / 45%);
+    --app-scrollbar-thumb: oklch(1 0 0 / 36%);
+    --app-scrollbar-thumb-hover: oklch(1 0 0 / 45%);
     --glass-blur: 16px;
     --glass-saturation: 1.08;
   }
@@ -226,12 +226,18 @@
   --color-muted-foreground: var(--contrast-muted-foreground);
   --color-muted: var(--muted);
   --color-placeholder: var(--contrast-placeholder);
+  /* Tertiary text (hints, timestamps, inactive items). Replaces faded muted text, which
+     drops under 4.5:1; the placeholder role is the theme's lightest legible text. */
+  --color-subtle-foreground: var(--contrast-placeholder);
   --color-secondary-label: var(--contrast-secondary-label);
   --color-icon-muted: var(--contrast-icon-muted);
   --color-secondary-foreground: var(--contrast-secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  /* Primary as text or an icon. The fill is dark enough for white labels, which leaves it
+     under 4.5:1 as text on dark islands; update-foreground is the theme's legible brand blue. */
+  --color-primary-text: var(--update-foreground);
   --color-popover-foreground: var(--contrast-popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--contrast-card-foreground);
@@ -382,7 +388,7 @@
 
   @variant dark {
     color: var(--app-theme-search-match-foreground, oklch(0.970151 0 0));
-    background-color: var(--app-theme-search-match-background, oklch(0.55 0.1 85));
+    background-color: var(--app-theme-search-match-background, oklch(0.45 0.09 85));
   }
 }
 
@@ -1094,125 +1100,132 @@
      reappears inside its child: frame (--app-chrome-background) → island
      (--background: sidebar, chat, right panel, terminal drawer) → inner card
      (--surface-raised: composer) → raised (--accent: tab chips). Terminal panes are
-     recessed instead, using the frame color inside the island. */
-  --background: #fff;
-  --app-chrome-background: #e3e6eb;
+     recessed instead, using the frame color inside the island.
+     Contrast floors, checked on every surface each role sits on in both appearances:
+     --foreground 7:1, --muted-foreground and --placeholder 4.5:1 (also on the frame and
+     selected rows), --input 3:1 (it is the only boundary of a field, switch or Cancel
+     button), --primary and --error 4.5:1 under white text. Mirrored in hex by
+     T3_CODE_{LIGHT,DARK}_THEME_COLORS (packages/shared/src/themePalettes.ts). */
+  --background: oklch(1 0 0);
+  --app-chrome-background: oklch(0.918 0.008 265);
   --toolbar-background: var(--background);
   --toolbar-foreground: var(--foreground);
   --toolbar-border: var(--border);
   --toolbar-control: var(--popover);
   --toolbar-control-foreground: var(--foreground);
   --toolbar-control-hover: var(--accent);
-  --surface-raised: #f6f7f9;
-  --foreground: #1d1f23;
-  --card: #fff;
+  --surface-raised: oklch(0.972 0.004 265);
+  --foreground: oklch(0.22 0.009 265);
+  --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
-  --popover: #fff;
+  --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
-  --primary: #3d63f0;
-  --primary-foreground: #fff;
-  --secondary: #f6f7f9;
+  --primary: oklch(0.53 0.2 266);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.972 0.004 265);
   --secondary-foreground: var(--foreground);
-  --muted: #f6f7f9;
-  --muted-foreground: #5b616b;
-  --placeholder: #6b717b;
+  --muted: oklch(0.972 0.004 265);
+  --muted-foreground: oklch(0.45 0.016 265);
+  --placeholder: oklch(0.52 0.015 265);
   --secondary-label: var(--muted-foreground);
   --icon-muted: var(--muted-foreground);
-  --message-surface: #f1f2f5;
+  --message-surface: oklch(0.958 0.005 265);
   --message-foreground: var(--foreground);
   --message-action: var(--primary);
   --message-action-foreground: var(--primary-foreground);
-  --message-action-hover: #3356d6;
-  --accent: #eef0f3;
+  --message-action-hover: oklch(0.48 0.19 266);
+  --accent: oklch(0.948 0.006 265);
   --accent-foreground: var(--foreground);
-  --error: #fb2c36;
-  --error-foreground: #c10007;
+  --error: oklch(0.565 0.215 27);
+  --error-foreground: oklch(0.5 0.19 27);
   --tool-error-icon: var(--error);
-  --error-surface: color-mix(in srgb, var(--error) 8%, transparent);
+  --error-surface: color-mix(in oklab, var(--error) 8%, transparent);
   --destructive: var(--error);
-  --border: #e4e6ea;
-  --input: #d4d7dd;
+  --border: oklch(0.905 0.007 265);
+  --input: oklch(0.645 0.014 265);
   --ring: var(--primary);
   --destructive-foreground: var(--error-foreground);
   --info: var(--color-blue-500);
   --info-foreground: var(--color-blue-700);
   /* Read aloud: a soft wash on the block being read and a strong one on the spoken word. */
-  --read-aloud-block: color-mix(in srgb, var(--info) 9%, transparent);
-  --read-aloud-word: color-mix(in srgb, var(--info) 32%, transparent);
+  --read-aloud-block: color-mix(in oklab, var(--info) 9%, transparent);
+  --read-aloud-word: color-mix(in oklab, var(--info) 32%, transparent);
   /* Messages from a guest link, and the sidebar Request status. */
   --guest: var(--color-fuchsia-500);
-  --guest-foreground: var(--color-fuchsia-600);
-  --guest-surface: color-mix(in srgb, var(--guest) 14%, var(--message-surface));
-  --success: var(--color-emerald-500);
+  --guest-foreground: var(--color-fuchsia-700);
+  --guest-surface: color-mix(in oklab, var(--guest) 14%, var(--message-surface));
+  --success: var(--color-emerald-600);
   --thread-group: var(--color-teal-700);
   --success-foreground: var(--color-emerald-700);
-  --warning: #f0a020;
-  --warning-foreground: #a35a00;
-  --warning-surface: color-mix(in srgb, var(--warning) 8%, transparent);
+  --warning: oklch(0.68 0.16 62);
+  --warning-foreground: oklch(0.5 0.12 58);
+  --warning-surface: color-mix(in oklab, var(--warning) 8%, transparent);
   --update: var(--primary);
   --update-foreground: var(--primary);
-  --sidebar: #fff;
+  --sidebar: oklch(1 0 0);
   --sidebar-foreground: var(--foreground);
   --sidebar-muted-foreground: var(--muted-foreground);
-  --sidebar-control-surface: #f6f7f9;
-  --sidebar-row-hover: #f3f4f6;
-  --sidebar-row-active: #e1e8fc;
-  --sidebar-row-selected: #e8edfd;
+  --sidebar-control-surface: oklch(0.972 0.004 265);
+  --sidebar-row-hover: oklch(0.962 0.004 265);
+  --sidebar-row-active: oklch(0.925 0.035 268);
+  --sidebar-row-selected: oklch(0.94 0.028 268);
   --sidebar-border: var(--border);
   --sidebar-stage-fade: var(--sidebar);
-  --code-background: #f6f7f9;
+  --code-background: oklch(0.972 0.004 265);
   --code-foreground: var(--foreground);
   --terminal-background: var(--app-chrome-background);
   --terminal-foreground: var(--foreground);
-  --terminal-cursor: #3d63f0;
-  --terminal-selection-background: rgb(61 99 240 / 18%);
+  --terminal-cursor: var(--primary);
+  --terminal-selection-background: oklch(0.53 0.2 266 / 18%);
 
   @variant dark {
     color-scheme: dark;
-    --background: #1f2125;
-    --app-chrome-background: #121316;
-    --surface-raised: #26282d;
-    --foreground: #e6e7ea;
-    --card: #26282d;
+    --background: oklch(0.24 0.008 265);
+    --app-chrome-background: oklch(0.175 0.006 265);
+    --surface-raised: oklch(0.27 0.01 265);
+    --foreground: oklch(0.94 0.004 265);
+    --card: oklch(0.27 0.01 265);
     --card-foreground: var(--foreground);
-    --popover: #2a2c31;
+    --popover: oklch(0.285 0.01 265);
     --popover-foreground: var(--foreground);
-    --primary: #4a67e8;
-    --secondary: #26282d;
+    --primary: oklch(0.55 0.2 268);
+    --secondary: oklch(0.27 0.01 265);
     --secondary-foreground: var(--foreground);
-    --muted: #26282d;
-    --muted-foreground: #a4a8b0;
-    --placeholder: #8a8f98;
-    --accent: #2c2f35;
+    --muted: oklch(0.27 0.01 265);
+    --muted-foreground: oklch(0.79 0.012 265);
+    --placeholder: oklch(0.69 0.013 265);
+    --accent: oklch(0.31 0.012 265);
     --accent-foreground: var(--foreground);
-    --message-surface: #2a2c31;
-    --message-action-hover: #5b78f6;
-    --error: #cf2f38;
-    --error-foreground: #ff6467;
-    --tool-error-icon: #fca5a5;
-    --error-surface: color-mix(in srgb, var(--error) 16%, transparent);
-    --border: #2f3238;
-    --input: #3a3e45;
-    --ring: #6e8bff;
+    --message-surface: oklch(0.29 0.01 265);
+    /* Hover darkens: a lighter blue drops white text under 4.5:1. */
+    --message-action-hover: oklch(0.51 0.2 268);
+    --error: oklch(0.56 0.195 24);
+    --error-foreground: oklch(0.74 0.16 22);
+    --tool-error-icon: var(--color-red-300);
+    --error-surface: color-mix(in oklab, var(--error) 16%, transparent);
+    --border: oklch(0.33 0.011 265);
+    --input: oklch(0.57 0.014 265);
+    --ring: oklch(0.7 0.15 268);
     --info-foreground: var(--color-blue-400);
-    --read-aloud-block: color-mix(in srgb, var(--info) 22%, transparent);
-    --read-aloud-word: color-mix(in srgb, var(--info) 55%, transparent);
+    --read-aloud-block: color-mix(in oklab, var(--info) 22%, transparent);
+    --read-aloud-word: color-mix(in oklab, var(--info) 55%, transparent);
     --guest-foreground: var(--color-fuchsia-300);
+    --success: var(--color-emerald-500);
     --success-foreground: var(--color-emerald-400);
     --thread-group: var(--color-teal-300);
-    --warning: #e5b45a;
-    --warning-foreground: #f0c674;
-    --warning-surface: color-mix(in srgb, var(--warning) 16%, transparent);
-    --update-foreground: #8fa6ff;
-    --sidebar: #1f2125;
-    --sidebar-control-surface: #26282d;
-    --sidebar-row-hover: #282a2f;
-    --sidebar-row-active: #2c3450;
-    --sidebar-row-selected: #262d45;
+    --warning: oklch(0.797 0.122 80.7);
+    --warning-foreground: oklch(0.846 0.111 82.9);
+    --warning-surface: color-mix(in oklab, var(--warning) 16%, transparent);
+    --update-foreground: oklch(0.77 0.12 270);
+    --sidebar: oklch(0.24 0.008 265);
+    --sidebar-control-surface: oklch(0.27 0.01 265);
+    --sidebar-row-hover: oklch(0.28 0.01 265);
+    --sidebar-row-active: oklch(0.335 0.055 270);
+    --sidebar-row-selected: oklch(0.305 0.045 270);
     --sidebar-stage-fade: var(--sidebar);
-    --code-background: #26282d;
-    --terminal-cursor: #8fa6ff;
-    --terminal-selection-background: rgb(110 139 255 / 25%);
+    --code-background: oklch(0.27 0.01 265);
+    --terminal-cursor: oklch(0.77 0.12 270);
+    --terminal-selection-background: oklch(0.7 0.15 268 / 25%);
   }
 }
 
@@ -2521,8 +2534,7 @@ body[data-drag-cursor] * {
 
 /* Markdown delimiters shown, as editable text, around styled text with the caret in it. */
 .composer-rich-marker {
-  color: var(--muted-foreground);
-  opacity: 0.75;
+  color: var(--contrast-placeholder);
   font-weight: 400;
   font-style: normal;
   text-decoration: none;
