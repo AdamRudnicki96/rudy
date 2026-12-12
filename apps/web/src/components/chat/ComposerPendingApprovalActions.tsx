@@ -117,7 +117,9 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
                       void onRespondToApproval(requestId, option.decision);
                   }}
                 >
-                  {option.warning ? <TriangleAlertIcon className="size-3 text-warning" /> : null}
+                  {option.warning ? (
+                    <TriangleAlertIcon className="size-3 text-warning-foreground" />
+                  ) : null}
                   <span className="min-w-0 whitespace-normal wrap-break-word">{option.label}</span>
                 </MenuItem>
               );

@@ -139,7 +139,7 @@ function MicrophoneRow(props: {
         ref={setActivatorNodeRef}
         {...listeners}
         aria-hidden
-        className="hidden size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground/70 hover:text-foreground active:cursor-grabbing @min-[32rem]/settings-row:flex"
+        className="hidden size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-subtle-foreground hover:text-foreground active:cursor-grabbing @min-[32rem]/settings-row:flex"
       >
         <GripVerticalIcon className="size-3.5" />
       </span>

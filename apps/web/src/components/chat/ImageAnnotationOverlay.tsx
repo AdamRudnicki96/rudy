@@ -690,7 +690,7 @@ export function ImageAnnotationOverlay({
           </Button>
         </div>
         {failed ? (
-          <p role="alert" className="px-2 pb-1 text-xs text-destructive">
+          <p role="alert" className="px-2 pb-1 text-xs text-destructive-foreground">
             {gt`The drawing could not be saved. Try again or cancel.`}
           </p>
         ) : null}

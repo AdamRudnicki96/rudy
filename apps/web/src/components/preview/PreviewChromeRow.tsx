@@ -246,7 +246,7 @@ export function PreviewChromeRow({
                   : gt`Annotate elements, regions, and drawings`
             }
           >
-            <MousePointerClick className={cn(pickActive && "text-primary")} />
+            <MousePointerClick className={cn(pickActive && "text-primary-text")} />
           </SharedTooltipTrigger>
         ) : null}
         {onCapture ? (
@@ -264,7 +264,7 @@ export function PreviewChromeRow({
             }
             label={recording ? gt`Stop recording` : gt`Screenshot · Shift-click to record`}
           >
-            <Camera className={cn(recording && "text-destructive")} />
+            <Camera className={cn(recording && "text-destructive-foreground")} />
             {recording ? (
               <span className="absolute right-0.5 top-0.5 size-1.5 motion-safe:animate-status-pulse rounded-full bg-destructive" />
             ) : null}
@@ -291,7 +291,7 @@ export function PreviewChromeRow({
             }
             label={pictureInPicture ? gt`Close floating preview` : gt`Float preview over chat`}
           >
-            <PictureInPicture2 className={cn(pictureInPicture && "text-primary")} />
+            <PictureInPicture2 className={cn(pictureInPicture && "text-primary-text")} />
           </SharedTooltipTrigger>
         ) : null}
         {trailingActions}

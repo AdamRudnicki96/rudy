@@ -244,7 +244,7 @@ export function SourceControlAccountSettings({
             ) : null}
             {stalePin ? (
               <div className="flex items-center justify-between gap-3">
-                <p className="text-xs text-warning">
+                <p className="text-xs text-warning-foreground">
                   <T>
                     The chosen login is no longer signed in, so the active <Var>{cliName}</Var>{" "}
                     login is used.
@@ -263,7 +263,7 @@ export function SourceControlAccountSettings({
             {group.broken.map((entry) => (
               <p
                 key={entry.account}
-                className="flex min-w-0 flex-wrap items-center gap-1 text-xs text-muted-foreground/70"
+                className="flex min-w-0 flex-wrap items-center gap-1 text-xs text-subtle-foreground"
               >
                 {entry.error ? (
                   <T>
@@ -291,7 +291,7 @@ export function SourceControlAccountSettings({
               </p>
             ))}
             {group.environmentVariable ? (
-              <p className="text-xs text-warning">
+              <p className="text-xs text-warning-foreground">
                 <T>
                   <Var>{group.environmentVariable}</Var> is set on the server, so it overrides the
                   account chosen here until it is unset.

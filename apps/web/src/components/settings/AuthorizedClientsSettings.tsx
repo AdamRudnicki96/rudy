@@ -298,11 +298,11 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
             <AccessScopeSummary scopes={pairingLink.scopes} label={gt`Pairing link scopes`} />
           </p>
           {!credential ? (
-            <p className="text-2xs text-muted-foreground/70">
+            <p className="text-2xs text-subtle-foreground">
               <T>Create a new link to share from this client.</T>
             </p>
           ) : shareablePairingUrl === null ? (
-            <p className="text-2xs text-muted-foreground/70">
+            <p className="text-2xs text-subtle-foreground">
               <T>
                 Copy the token and pair from another client using this backend&apos;s reachable
                 host.
@@ -412,7 +412,7 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
                 role="radiogroup"
                 aria-label={gt`Endpoint the pairing QR code and URL use`}
               >
-                <p className="text-2xs text-muted-foreground/70">
+                <p className="text-2xs text-subtle-foreground">
                   <T>Reach this machine via</T>
                 </p>
                 {endpointCopyOptions.map((option) => {
@@ -439,7 +439,7 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
                       >
                         {option.label}
                       </span>
-                      <span className="min-w-0 truncate text-2xs text-muted-foreground/70">
+                      <span className="min-w-0 truncate text-2xs text-subtle-foreground">
                         {option.detail}
                       </span>
                     </button>
@@ -481,7 +481,7 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
             </div>
           ) : (
             <div className="flex size-[192px] shrink-0 items-center justify-center self-center rounded-xl border border-border/50 p-4 sm:self-start">
-              <p className="text-center text-2xs text-muted-foreground/70">
+              <p className="text-center text-2xs text-subtle-foreground">
                 <T>
                   No QR for this endpoint. Another device scanning a loopback link would dial
                   itself; copy the URL for use on this machine instead.
@@ -546,7 +546,7 @@ const ConnectedClientListRow = memo(function ConnectedClientListRow({
             />
             <h3 className="text-sm font-medium text-foreground">{primaryLabel}</h3>
             {clientSession.current ? (
-              <span className="text-3xs text-muted-foreground/80 rounded-md border border-border/50 bg-muted/50 px-1 py-0.5">
+              <span className="text-3xs text-muted-foreground rounded-md border border-border/50 bg-muted/50 px-1 py-0.5">
                 <T>This device</T>
               </span>
             ) : null}
@@ -799,12 +799,12 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
                           {m(description)}
                         </span>
                         {terminalSelected && scope === AuthTerminalOperateScope ? (
-                          <span className="block text-xs text-warning">
+                          <span className="block text-xs text-warning-foreground">
                             {gt`Terminal commands can read or change files within the server account’s permissions.`}
                           </span>
                         ) : null}
                         {relayAdminSelected && scope === AuthRelayConfigureScope ? (
-                          <span className="block text-xs text-warning">
+                          <span className="block text-xs text-warning-foreground">
                             {gt`This client can change who can issue pairing credentials.`}
                           </span>
                         ) : null}
@@ -814,11 +814,11 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
                 )}
               </div>
               {selectedScopes.length === 0 ? (
-                <p className="text-xs text-destructive">
+                <p className="text-xs text-destructive-foreground">
                   <T>Select at least one permission.</T>
                 </p>
               ) : selectedScopes.includes(AuthAccessWriteScope) ? (
-                <p className="text-xs text-warning">
+                <p className="text-xs text-warning-foreground">
                   <T>This client can create or revoke access for other devices.</T>
                 </p>
               ) : null}
@@ -908,7 +908,7 @@ export const PairingClientsList = memo(function PairingClientsList({
 
       {pairingLinks.length === 0 && clientSessions.length === 0 && !isLoading ? (
         <div className={ITEM_ROW_CLASSNAME}>
-          <p className="text-xs text-muted-foreground/60">
+          <p className="text-xs text-subtle-foreground">
             <T>No pairing links or client sessions.</T>
           </p>
         </div>
@@ -970,7 +970,7 @@ export const AdvertisedEndpointListRow = memo(function AdvertisedEndpointListRow
         </div>
         <div className="ml-auto flex min-h-7 shrink-0 items-center justify-end gap-2">
           {isDefault ? (
-            <span className="inline-flex h-6 items-center rounded-md border border-primary/30 bg-primary/10 px-1.5 text-3xs text-primary">
+            <span className="inline-flex h-6 items-center rounded-md border border-primary/30 bg-primary/10 px-1.5 text-3xs text-primary-text">
               {gt({ context: "default endpoint badge" })`Default`}
             </span>
           ) : null}

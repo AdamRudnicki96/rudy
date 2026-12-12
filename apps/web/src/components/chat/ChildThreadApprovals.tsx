@@ -46,7 +46,7 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
       )}
       {approval.appName ? <p className="mt-2 text-muted-foreground">{approval.appName}</p> : null}
       {approval.responseCapability !== "live" ? (
-        <p className="mt-2 text-warning">
+        <p className="mt-2 text-warning-foreground">
           <T>Provider process is gone. Interrupt or restart the child thread to respond.</T>
         </p>
       ) : null}
@@ -85,7 +85,7 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
         />
       </div>
       {error !== null ? (
-        <p role="alert" className="mt-2 text-destructive">
+        <p role="alert" className="mt-2 text-destructive-foreground">
           {error}
         </p>
       ) : null}

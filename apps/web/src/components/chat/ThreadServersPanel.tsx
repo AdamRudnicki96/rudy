@@ -284,7 +284,7 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                       ) : (
                         <CableIcon
                           aria-hidden
-                          className={cn("size-3.5", forward && "text-primary")}
+                          className={cn("size-3.5", forward && "text-primary-text")}
                         />
                       )}
                     </SharedTooltipTrigger>

@@ -811,7 +811,7 @@ function ManagedCodexSetup({
       ) : null}
       {callbackFallback ? <div className="px-3 py-3 sm:px-4">{callbackFallback}</div> : null}
       {error || authQuery.error || installQuery.error || installation?.phase === "failed" ? (
-        <p role="alert" className="px-3 py-2 text-xs text-destructive sm:px-4">
+        <p role="alert" className="px-3 py-2 text-xs text-destructive-foreground sm:px-4">
           {error ??
             (installation?.phase === "failed"
               ? installation.message

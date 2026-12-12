@@ -128,10 +128,8 @@ const V2SubagentGroup = memo(function V2SubagentGroup({
           aria-label={label}
           aria-description={statusSummary}
           className={cn(
-            "flex w-full min-w-0 items-center gap-2.5 py-2 pr-3.25 text-left hover:opacity-100",
-            expanded || summary.active
-              ? "text-foreground opacity-100"
-              : "text-muted-foreground opacity-55",
+            "flex w-full min-w-0 items-center gap-2.5 py-2 pr-3.25 text-left hover:text-foreground",
+            expanded || summary.active ? "text-foreground" : "text-subtle-foreground",
           )}
         >
           <span className="flex shrink-0 items-center -space-x-1.5" aria-hidden>
@@ -156,7 +154,9 @@ const V2SubagentGroup = memo(function V2SubagentGroup({
             <span
               className={cn(
                 "block truncate text-3xs text-muted-foreground",
-                summary.active ? "text-info" : summary.failed && "text-destructive",
+                summary.active
+                  ? "text-info-foreground"
+                  : summary.failed && "text-destructive-foreground",
               )}
             >
               {statusSummary}

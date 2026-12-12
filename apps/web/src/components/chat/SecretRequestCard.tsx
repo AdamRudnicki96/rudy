@@ -275,7 +275,7 @@ function PendingSecretRequestForm(props: {
         </div>
       )}
       {error !== null ? (
-        <p id={errorId} role="alert" className="text-xs text-destructive">
+        <p id={errorId} role="alert" className="text-xs text-destructive-foreground">
           {error}
         </p>
       ) : null}

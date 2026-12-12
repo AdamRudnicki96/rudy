@@ -243,7 +243,7 @@ function ThreadWorkspaceDialog({ request }: { readonly request: ThreadWorkspaceD
               </p>
             ) : null}
             {error ? (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-destructive-foreground">
                 {error}
               </p>
             ) : null}

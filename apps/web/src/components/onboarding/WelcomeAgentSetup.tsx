@@ -907,7 +907,7 @@ function StepBody({
   // A method switch whose old sign-in did not stop reports here.
   const shownError = error ?? setup.signInErrors.get(instanceId) ?? null;
   const errorLine = shownError ? (
-    <p role="alert" className="mt-1 text-xs text-destructive">
+    <p role="alert" className="mt-1 text-xs text-destructive-foreground">
       {shownError}
     </p>
   ) : null;
@@ -968,7 +968,7 @@ function StepBody({
             </div>
           ) : null}
           {failed ? (
-            <p role="alert" className="mt-0.5 text-destructive">
+            <p role="alert" className="mt-0.5 text-destructive-foreground">
               {startError ?? install?.message ?? gt`Could not install.`}
             </p>
           ) : (
@@ -1031,7 +1031,7 @@ function StepBody({
         return (
           <>
             {title}
-            <p role="alert" className="mt-0.5 text-destructive">
+            <p role="alert" className="mt-0.5 text-destructive-foreground">
               {authError}
             </p>
             <StepActions>
@@ -1047,7 +1047,7 @@ function StepBody({
         <>
           {title}
           {failed ? (
-            <p role="alert" className="mt-0.5 text-destructive">
+            <p role="alert" className="mt-0.5 text-destructive-foreground">
               {startError ?? step.message ?? gt`Could not sign in.`}
             </p>
           ) : (

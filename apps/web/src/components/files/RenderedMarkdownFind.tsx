@@ -513,7 +513,9 @@ export function RenderedMarkdownFind(props: {
                     role="status"
                     className={cn(
                       "min-w-10 text-center text-xs tabular-nums",
-                      cannotStep && !counting ? "text-destructive" : "text-muted-foreground",
+                      cannotStep && !counting
+                        ? "text-destructive-foreground"
+                        : "text-muted-foreground",
                     )}
                   >
                     {counting ? gt`Searching…` : formatThreadFindCount(activeIndex, total)}

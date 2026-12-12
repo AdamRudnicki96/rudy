@@ -194,7 +194,7 @@ function LocalSpeechModel({
             </div>
           )}
           {error && (
-            <p role="alert" className="mt-1 text-xs text-destructive">
+            <p role="alert" className="mt-1 text-xs text-destructive-foreground">
               {error}
             </p>
           )}
@@ -306,7 +306,7 @@ function WordTimingRow({
       title={gt`Word timing`}
       description={
         error ? (
-          <span role="alert" className="text-destructive">
+          <span role="alert" className="text-destructive-foreground">
             {error}
           </span>
         ) : downloading ? (
@@ -403,7 +403,7 @@ function LocalSpeechModelLink({
           onChange={(event) => setPath(event.target.value)}
         />
         {error && (
-          <p role="alert" className="mt-1 text-xs text-destructive">
+          <p role="alert" className="mt-1 text-xs text-destructive-foreground">
             {error}
           </p>
         )}
@@ -646,13 +646,13 @@ export function ReadAloudSettingsSection() {
           title={gt`Speech provider`}
           description={
             keyMissing && cloudProvider ? (
-              <span className="text-destructive">
+              <span className="text-destructive-foreground">
                 {selectedEnvironment
                   ? gt`${{ environment: selectedEnvironment.label }} has no ${{ company: CLOUD_SPEECH_PROVIDER_NAMES[cloudProvider] }} API key. Add one with the key button.`
                   : gt`This environment has no ${{ company: CLOUD_SPEECH_PROVIDER_NAMES[cloudProvider] }} API key. Add one with the key button.`}
               </span>
             ) : remote && error ? (
-              <span className="text-destructive">{error}</span>
+              <span className="text-destructive-foreground">{error}</span>
             ) : (
               gt`Read completed replies with the play button beside Copy. Hosted providers receive the response text through the selected environment; a local model runs on it.`
             )

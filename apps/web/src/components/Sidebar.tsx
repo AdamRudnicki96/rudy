@@ -3822,7 +3822,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               ) : null}
               {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
               {showEmptyState ? (
-                <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
+                <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-subtle-foreground">
                   {projects.length === 0 ? (
                     <>
                       <span>
@@ -4081,7 +4081,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             <li
                               key={`active-lane-${lane}`}
                               data-testid={`sidebar-lane-${lane}`}
-                              className="flex h-7 list-none items-end gap-2 px-2 pb-1 text-2xs font-semibold tracking-wide text-muted-foreground/70 uppercase"
+                              className="flex h-7 list-none items-end gap-2 px-2 pb-1 text-2xs font-semibold tracking-wide text-subtle-foreground uppercase"
                             >
                               {laneLabel[lane]}
                               <span className="ms-auto font-medium tabular-nums">

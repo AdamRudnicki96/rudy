@@ -443,10 +443,7 @@ export function PullRequestDetailGhost({
               <span>
                 <T>Description</T>
               </span>
-              <ChevronRightIcon
-                aria-hidden
-                className="size-3.5 rotate-90 text-muted-foreground/60"
-              />
+              <ChevronRightIcon aria-hidden className="size-3.5 rotate-90 text-subtle-foreground" />
             </div>
           </div>
           <div className="space-y-3 px-4 pb-4">

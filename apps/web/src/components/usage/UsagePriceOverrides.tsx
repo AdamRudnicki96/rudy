@@ -479,7 +479,10 @@ export function UsagePriceOverrides({
                                 </span>
                               )}
                               {error !== undefined ? (
-                                <p role="alert" className="mt-1 text-xs text-destructive">
+                                <p
+                                  role="alert"
+                                  className="mt-1 text-xs text-destructive-foreground"
+                                >
                                   {error}
                                 </p>
                               ) : null}
@@ -629,7 +632,7 @@ export function UsagePriceOverrides({
                     <span
                       className={
                         result?.status === "failed"
-                          ? "text-right text-destructive"
+                          ? "text-right text-destructive-foreground"
                           : "text-muted-foreground"
                       }
                     >

@@ -388,7 +388,7 @@ const GITHUB_ALERT_PRESENTATIONS: Record<
     label: msg("Insight"),
     Icon: StarIcon,
     borderClassName: "border-info",
-    titleClassName: "text-info",
+    titleClassName: "text-info-foreground",
   },
   note: {
     label: msg("Note"),

@@ -110,7 +110,7 @@ function ModelPicker({
         empty={<T>No transcription model matches.</T>}
       />
       {delisted ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-sm text-destructive-foreground" role="alert">
           <T>
             OpenRouter no longer lists <Var>{current}</Var>. Dictation stays off until you choose
             another model.
@@ -438,7 +438,7 @@ export function CloudVoiceConfiguration({
           </DialogPanel>
         )}
         {error && (
-          <p className="px-6 text-sm text-destructive" role="alert">
+          <p className="px-6 text-sm text-destructive-foreground" role="alert">
             {error}
           </p>
         )}

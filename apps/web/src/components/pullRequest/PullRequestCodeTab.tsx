@@ -1597,7 +1597,7 @@ function PullRequestCodeTab({
             </span>
             {hiddenTestFilesLabel !== null && (files.length > 0 || nextCursor !== null) ? (
               <span className="hidden items-center gap-1.5 @2xl:flex">
-                <span aria-hidden className="text-muted-foreground/50">
+                <span aria-hidden className="text-subtle-foreground">
                   ·
                 </span>
                 <Button
@@ -2207,7 +2207,7 @@ function WithheldFileNotice({
   const gt = useGT();
   return (
     <div className="flex items-center gap-2 bg-warning/8 px-3 py-2 text-xs text-warning-foreground">
-      <TriangleAlertIcon aria-hidden className="size-3.5 shrink-0 text-warning" />
+      <TriangleAlertIcon aria-hidden className="size-3.5 shrink-0 text-warning-foreground" />
       <span>
         {status === "error"
           ? gt`Couldn't load this diff.`

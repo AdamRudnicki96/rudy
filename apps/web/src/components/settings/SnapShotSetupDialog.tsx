@@ -340,12 +340,12 @@ export function SnapShotSetupDialog({
               </div>
             )}
             {step === "shortcut" && !accessReady ? (
-              <p role="alert" className="text-destructive">
+              <p role="alert" className="text-destructive-foreground">
                 <T>Capture needs attention. Go back to check access.</T>
               </p>
             ) : null}
             {error ? (
-              <p role="alert" className="text-destructive">
+              <p role="alert" className="text-destructive-foreground">
                 <T>Couldn't finish this step. Try again or check Advanced for help.</T>
               </p>
             ) : null}

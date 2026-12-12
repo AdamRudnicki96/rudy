@@ -716,7 +716,7 @@ function PlatformIcon(props: {
             }
             className={cn(
               "relative grid size-6 shrink-0 place-items-center rounded-md outline-hidden hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              available ? "text-foreground" : "text-muted-foreground/45",
+              available ? "text-foreground" : "text-subtle-foreground",
             )}
           />
         }
@@ -831,7 +831,9 @@ function DeviceSourceRow(props: { row: SourceRow }) {
             role="status"
             className={cn(
               "mt-1 flex flex-wrap items-center gap-1.5 text-xs",
-              environment.status.tone === "error" ? "text-destructive" : "text-warning",
+              environment.status.tone === "error"
+                ? "text-destructive-foreground"
+                : "text-warning-foreground",
             )}
           >
             <span className="min-w-0 break-words">

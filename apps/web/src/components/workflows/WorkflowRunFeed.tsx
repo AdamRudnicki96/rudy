@@ -164,7 +164,7 @@ export function WorkflowChip({ name }: { readonly name: string }) {
 // The thread list's own colours for the same states, so a run reads like a thread does.
 const WORKFLOW_TONE_CLASS: Record<WorkflowRunTone, string> = {
   input: "text-warning-foreground",
-  failed: "text-destructive",
+  failed: "text-destructive-foreground",
   working: "text-info-foreground",
   quiet: "text-muted-foreground",
   done: "text-success-foreground",
@@ -594,7 +594,7 @@ export function WorkflowRunFeed({
         {withoutSteps ? (
           <>
             {detail.error ? (
-              <p className="mt-4 text-xs text-destructive">{detail.error}</p>
+              <p className="mt-4 text-xs text-destructive-foreground">{detail.error}</p>
             ) : feed === null ? (
               <p className="mt-4 text-xs text-muted-foreground" role="status">
                 <T>Loading steps…</T>
@@ -710,7 +710,7 @@ const VERB_TONE = {
   working: "text-info-foreground",
   input: "text-warning-foreground",
   quiet: "text-muted-foreground",
-  failed: "text-destructive",
+  failed: "text-destructive-foreground",
 } as const;
 
 /** A step's place on the rail: a ring, filled while it works, ticked when it is done. */
@@ -862,7 +862,7 @@ function TimelineRow({
           <span
             className={cn(
               "min-w-0 truncate text-xs",
-              asideTone === "failed" ? "text-destructive" : "text-muted-foreground",
+              asideTone === "failed" ? "text-destructive-foreground" : "text-muted-foreground",
             )}
           >
             {aside ?? note}
@@ -1768,7 +1768,7 @@ function WorkflowAgentCard({
         }
       />
       {beat.status === "failed" && beat.detail ? (
-        <p className="mt-3 flex gap-1.5 text-sm text-destructive">
+        <p className="mt-3 flex gap-1.5 text-sm text-destructive-foreground">
           <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
           <span className="break-words whitespace-pre-wrap">{beat.detail}</span>
         </p>
@@ -1832,7 +1832,7 @@ function WorkflowPauseCard({
   return (
     <FeedCard tone="failed" label={gt`Why it paused`} reveal>
       <CardHead
-        mark={<CircleAlertIcon className="size-3.5 text-destructive" />}
+        mark={<CircleAlertIcon className="size-3.5 text-destructive-foreground" />}
         name={
           name === null
             ? gt({ context: "a workflow run is paused" })`Paused`

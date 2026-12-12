@@ -127,7 +127,7 @@ export function OpenRouterSignIn({
           </Button>
         </div>
         {error && (
-          <p className="text-sm text-destructive" role="alert">
+          <p className="text-sm text-destructive-foreground" role="alert">
             {error}
           </p>
         )}
@@ -154,7 +154,7 @@ export function OpenRouterSignIn({
         )}
       </div>
       {error && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-sm text-destructive-foreground" role="alert">
           {error}
         </p>
       )}

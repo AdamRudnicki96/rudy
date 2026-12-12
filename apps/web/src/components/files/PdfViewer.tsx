@@ -707,7 +707,10 @@ export default function PdfViewer(props: {
               }
             />
             {findError ? (
-              <p role="status" className="mt-1 rounded-md bg-popover p-2 text-xs text-destructive">
+              <p
+                role="status"
+                className="mt-1 rounded-md bg-popover p-2 text-xs text-destructive-foreground"
+              >
                 {findError}
               </p>
             ) : null}

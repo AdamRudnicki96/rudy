@@ -50,7 +50,7 @@ export function CommandOutputPanel(props: {
   if (text.length === 0) {
     if (error) {
       return (
-        <div className="text-destructive">
+        <div className="text-destructive-foreground">
           <T>
             Couldn&apos;t load output: <Var>{error}</Var>
           </T>

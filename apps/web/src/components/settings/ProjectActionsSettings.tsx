@@ -198,7 +198,7 @@ export function ProjectActionsSettings() {
         <SettingsRow
           title={gt`t3.json is invalid`}
           description={gt`A t3.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.`}
-          className="text-warning"
+          className="text-warning-foreground"
         />
       ) : null}
       {target && (

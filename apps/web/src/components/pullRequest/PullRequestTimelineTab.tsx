@@ -445,8 +445,8 @@ function ConversationGroup({
         <div>
           <CollapsibleTrigger
             className={cn(
-              "flex w-full min-w-0 items-center gap-3 py-2 text-left hover:opacity-100",
-              open ? "text-foreground opacity-100" : "text-muted-foreground opacity-55",
+              "flex w-full min-w-0 items-center gap-3 py-2 text-left hover:text-foreground",
+              open ? "text-foreground" : "text-subtle-foreground",
             )}
           >
             <span className="min-w-0 flex-1">
@@ -667,7 +667,7 @@ function CommitEvent({
       />
       <div className="flex min-w-0 items-center gap-2.5 py-1.5">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-xs font-semibold text-foreground group-hover:text-primary">
+          <div className="truncate text-xs font-semibold text-foreground group-hover:text-primary-text">
             {event.body ?? gt`Untitled commit`}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-3xs text-muted-foreground">

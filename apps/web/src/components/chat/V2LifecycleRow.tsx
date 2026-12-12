@@ -521,7 +521,7 @@ function SubagentTimelineLink(props: {
         <span
           className={cn(
             "block text-2xs leading-relaxed",
-            failed ? "text-destructive" : "text-muted-foreground",
+            failed ? "text-destructive-foreground" : "text-muted-foreground",
           )}
         >
           {detail === null ? (
@@ -535,7 +535,10 @@ function SubagentTimelineLink(props: {
       </span>
       {detail !== null && (props.event !== undefined || status !== "completed") ? (
         <span
-          className={cn("shrink-0 text-xs", failed ? "text-destructive" : "text-muted-foreground")}
+          className={cn(
+            "shrink-0 text-xs",
+            failed ? "text-destructive-foreground" : "text-muted-foreground",
+          )}
         >
           {statusLabel}
         </span>
@@ -546,7 +549,7 @@ function SubagentTimelineLink(props: {
       {open !== null ? (
         <ChevronRightIcon
           aria-hidden
-          className="size-3.5 shrink-0 text-muted-foreground/60 group-hover/subagent:text-foreground"
+          className="size-3.5 shrink-0 text-subtle-foreground group-hover/subagent:text-foreground"
         />
       ) : null}
     </>

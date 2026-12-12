@@ -120,7 +120,7 @@ function ThreadHandoffDialog({
               <T>Asking linked machines…</T>
             </p>
           ) : targets.data === null ? (
-            <p role="alert" className="text-destructive text-sm">
+            <p role="alert" className="text-destructive-foreground text-sm">
               {targets.error}
             </p>
           ) : options.length === 0 ? (

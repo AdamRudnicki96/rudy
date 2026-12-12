@@ -336,7 +336,7 @@ export function WelcomePage({
               {projectsOpen ? (
                 <span />
               ) : (
-                <span className="text-sm text-muted-foreground/60">
+                <span className="text-sm text-subtle-foreground">
                   {gt`Projects · after your first agent is ready`}
                 </span>
               )}
@@ -1136,7 +1136,7 @@ function ProjectsSection({
         </div>
       ) : null}
       {visibleImportError ? (
-        <p className="pt-1 pl-8 text-sm text-destructive">{m(visibleImportError)}</p>
+        <p className="pt-1 pl-8 text-sm text-destructive-foreground">{m(visibleImportError)}</p>
       ) : null}
     </WelcomeSection>
   );
