@@ -1,3 +1,5 @@
+import type { FileTreeLabelsOption } from "@pierre/trees";
+import type { useGT } from "gt-react";
 import type { CSSProperties, PointerEvent } from "react";
 
 export const PIERRE_TREE_UNSAFE_CSS = `
@@ -15,8 +17,6 @@ export const PIERRE_TREE_UNSAFE_CSS = `
   [data-file-tree-virtualized-scroll='true']::-webkit-scrollbar-thumb:active {
     background-color: var(--app-scrollbar-thumb-hover);
   }
-  [data-truncate-content='visible'] { overflow: hidden; text-overflow: ellipsis; }
-  [data-truncate-marker] { display: none; }
   *, *::before, *::after { transition: none !important; }
   button[data-type='item'], button[data-type='item']::before { border-radius: var(--radius-md); }
   svg[data-icon-name='t3-tree-icon-loading'] { opacity: 0.6; }
@@ -35,19 +35,41 @@ export function pierreTreeStyle(colorScheme: "light" | "dark"): CSSProperties {
   };
 }
 
+export function pierreTreeLabels(gt: ReturnType<typeof useGT>): FileTreeLabelsOption {
+  return {
+    folderLoading: gt`Loading…`,
+    folderLoadError: gt`Load failed`,
+    contextMenuTrigger: gt`Options`,
+    containsGitStatusTitle: gt`Contains git status items`,
+    gitStatusTitles: {
+      added: gt`Git status: added`,
+      deleted: gt`Git status: deleted`,
+      ignored: gt`Git status: ignored`,
+      modified: gt`Git status: modified`,
+      renamed: gt`Git status: renamed`,
+      untracked: gt`Git status: untracked`,
+    },
+  };
+}
+
 // Clipped labels are unreadable and the tree cannot scroll sideways, so a clipped row gets its full name as a native tooltip.
-export function titleClippedPierreTreeRow(event: PointerEvent<HTMLElement>) {
+export function titleClippedPierreTreeRow(event: PointerEvent<HTMLElement>): void {
   const row = event.nativeEvent
     .composedPath()
     .find(
       (node): node is HTMLElement =>
         node instanceof HTMLElement && node.matches("button[data-type='item']"),
     );
-  if (!row) return;
+  if (!row) {
+    return;
+  }
   const label = row.getAttribute("aria-label");
-  const clipped = Array.from(
-    row.querySelectorAll<HTMLElement>("[data-truncate-content='visible']"),
-  ).some((element) => element.scrollWidth > element.clientWidth);
-  if (label && clipped) row.title = label;
-  else row.removeAttribute("title");
+  const clipped = Array.from(row.querySelectorAll<HTMLElement>("[data-truncate-container]")).some(
+    (element) => element.scrollWidth > element.clientWidth,
+  );
+  if (label && clipped) {
+    row.title = label;
+  } else {
+    row.removeAttribute("title");
+  }
 }

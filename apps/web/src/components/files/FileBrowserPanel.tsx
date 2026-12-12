@@ -29,6 +29,7 @@ import { readLocalApi } from "~/localApi";
 import { T3_PIERRE_ICONS } from "~/pierre-icons";
 import {
   PIERRE_TREE_UNSAFE_CSS,
+  pierreTreeLabels,
   pierreTreeStyle,
   titleClippedPierreTreeRow,
 } from "~/pierre-tree-theme";
@@ -344,6 +345,7 @@ export default function FileBrowserPanel({
     flattenEmptyDirectories: true,
     initialExpansion: "closed",
     icons: T3_PIERRE_ICONS,
+    labels: pierreTreeLabels(gt),
     onSelectionChange: (selectedPaths) => {
       // Update drag selection even for reveals so subsequent drags cannot use stale paths.
       dragMention.handleSelectionChange(selectedPaths);
