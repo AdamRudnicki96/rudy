@@ -74,12 +74,21 @@ export function diffFileTreeModel(paths: ReadonlyArray<string>) {
 
 export function collectDirectoryPaths(paths: ReadonlyArray<string>): ReadonlyArray<string> {
   const directories = new Set<string>();
+  const unseenAncestors: string[] = [];
   for (const path of paths) {
-    const segments = path.split("/");
-    let directory = "";
-    for (const segment of segments.slice(0, -1)) {
-      directory += `${segment}/`;
-      directories.add(directory);
+    // Once one ancestor is known, all of its ancestors are too, so the walk stops there.
+    for (let end = path.lastIndexOf("/"); end > 0; end = path.lastIndexOf("/", end - 1)) {
+      const directory = path.slice(0, end + 1);
+      if (directories.has(directory)) {
+        break;
+      }
+      unseenAncestors.push(directory);
+    }
+    while (unseenAncestors.length > 0) {
+      const directory = unseenAncestors.pop();
+      if (directory !== undefined) {
+        directories.add(directory);
+      }
     }
   }
   return [...directories];
