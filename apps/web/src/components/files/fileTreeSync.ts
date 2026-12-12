@@ -105,6 +105,9 @@ function applySearchAdditions(
 
 /** Opens the folders among `paths` that the tree holds, in one step, and returns them. */
 export function openFolders(tree: FileTree, paths: readonly string[]): readonly string[] {
+  if (paths.length === 0) {
+    return paths;
+  }
   const expanded = new Set(tree.getExpandedPaths());
   const opening = paths.filter((path) => !expanded.has(path) && isDirectoryInTree(tree, path));
   if (opening.length > 0) {

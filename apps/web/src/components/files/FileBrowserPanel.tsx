@@ -8,7 +8,7 @@ import {
   FILE_TREE_TAG_NAME,
 } from "@pierre/trees";
 import type { ContextMenuSource, EnvironmentId, ProjectEntry } from "@t3tools/contracts";
-import { FileTree, useFileTree, useFileTreeSearch, useFileTreeSelector } from "@pierre/trees/react";
+import { FileTree, useFileTree, useFileTreeSearch } from "@pierre/trees/react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -48,7 +48,6 @@ import { joinHostPath } from "./filePath";
 import { isMarkdownPreviewFile } from "./filePreviewMode";
 import { createFileTreeDragMentionController } from "./fileTreeDragMention";
 import {
-  areAllDirectoriesExpanded,
   readExpandedDirectories,
   subscribeOncePerTask,
   writeExpandedDirectories,
@@ -162,11 +161,13 @@ interface TreeEntries {
   readonly listedPaths: ReadonlySet<string>;
   readonly hasDirectories: boolean;
   readonly expandableDirectoryPaths: readonly string[];
+  readonly isEveryFolderOpen: boolean;
 }
 
 function buildTreeEntries(
   directoryEntries: readonly ProjectEntry[],
   searchMatches: readonly ProjectEntry[],
+  expandedFolders: ReadonlySet<string>,
 ): TreeEntries {
   const entriesByPath = new Map(directoryEntries.map((entry) => [entry.path, entry]));
   const listedPaths = new Set(entriesByPath.keys());
@@ -183,15 +184,31 @@ function buildTreeEntries(
     }
   }
   const directories = directoryEntries.filter((entry) => entry.kind === "directory");
+  // Expanding a folder lists it, and an ignored one such as `node_modules` can hold tens of
+  // thousands, so expand all skips ignored folders. They still open by hand.
+  const expandableDirectoryPaths = directories.filter((entry) => !entry.ignored).map(treePath);
   return {
     entries: [...entriesByPath.values()],
     entriesByPath,
     listedPaths,
     hasDirectories: directories.length > 0,
-    // Expanding a folder lists it, and an ignored one such as `node_modules` can hold tens of
-    // thousands, so expand all skips ignored folders. They still open by hand.
-    expandableDirectoryPaths: directories.filter((entry) => !entry.ignored).map(treePath),
+    expandableDirectoryPaths,
+    isEveryFolderOpen:
+      expandableDirectoryPaths.length > 0 &&
+      expandableDirectoryPaths.every((path) => expandedFolders.has(path)),
   };
+}
+
+function isSameSet(left: ReadonlySet<string>, right: ReadonlySet<string>): boolean {
+  if (left.size !== right.size) {
+    return false;
+  }
+  for (const value of left) {
+    if (!right.has(value)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 const noEntries: readonly ProjectEntry[] = [];
@@ -279,8 +296,6 @@ export default function FileBrowserPanel({
   const isSearching = query.trim().length > 0;
   // A pending search keeps its last matches, so the tree does not drop and re-add them per key.
   const searchMatches = isSearching ? pathSearch.entries : noEntries;
-  const { entries, entriesByPath, listedPaths, hasDirectories, expandableDirectoryPaths } =
-    buildTreeEntries(directoryEntries, searchMatches);
   const expansionRoot = `${environmentId}:${cwd}`;
   // The tree starts from the listings the panel already holds, with the saved folders among them
   // open. The rest of the saved folders open together once listed.
@@ -294,6 +309,18 @@ export default function FileBrowserPanel({
       pendingExpandedPaths: new Set(saved.filter((path) => !opened.has(path))),
     };
   });
+  // Asking the tree per folder costs a path lookup each, on every tree change: quadratic in expand all.
+  const [expandedFolders, setExpandedFolders] = useState<ReadonlySet<string>>(
+    () => new Set(restored.initial.expandedPaths),
+  );
+  const {
+    entries,
+    entriesByPath,
+    listedPaths,
+    hasDirectories,
+    expandableDirectoryPaths,
+    isEveryFolderOpen: allDirectoriesExpanded,
+  } = buildTreeEntries(directoryEntries, searchMatches, expandedFolders);
   const entriesByPathRef = useRef(entriesByPath);
   const listingsRef = useRef(directories);
   const expandedPathsRef = useRef<ReadonlySet<string>>(new Set(restored.initial.expandedPaths));
@@ -459,9 +486,6 @@ export default function FileBrowserPanel({
   // Pierre restores the unfiltered tree when a search has no matches.
   const hasNoSearchMatches = search.value.trim().length > 0 && search.matchingPaths.length === 0;
   const isTreeShown = ready && !hasNoSearchMatches;
-  const allDirectoriesExpanded = useFileTreeSelector(model, (currentModel) =>
-    areAllDirectoriesExpanded(currentModel, expandableDirectoryPaths),
-  );
   const toggleAllDirectories = (): void => {
     const expanded = !(expandAll || allDirectoriesExpanded);
     setExpandAll(expanded);
@@ -492,6 +516,7 @@ export default function FileBrowserPanel({
 
   const trackExpansion = useStableCallback((): void => {
     const expanded = new Set(model.getExpandedPaths());
+    setExpandedFolders((current) => (isSameSet(current, expanded) ? current : expanded));
     const previous = expandedPathsRef.current;
     expandedPathsRef.current = expanded;
     let changed = false;
@@ -567,7 +592,12 @@ export default function FileBrowserPanel({
       }
       openFolders(model, onlyChildFolders(openingPathsRef.current, directories, entriesByPath));
       if (expandAll && !isSearching) {
-        openFolders(model, expandableDirectoryPaths);
+        // Most folders are open already; checking each against the tree is a path lookup apiece.
+        const known = expandedPathsRef.current;
+        openFolders(
+          model,
+          expandableDirectoryPaths.filter((path) => !known.has(path)),
+        );
       }
     });
   }, [
