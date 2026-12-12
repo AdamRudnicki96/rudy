@@ -27,6 +27,12 @@ Style with Tailwind classes in the component that renders the element.
   hooks, `transition-*`, and smooth scrolling are off the table; state changes land in one frame.
   The exception is an activity indicator, which goes behind `motion-safe:` (or a
   `prefers-reduced-motion: no-preference` query in CSS) and must not repaint every frame.
+- Text has three tiers, each at least 4.5:1 on every surface in both appearances: `foreground`,
+  `muted-foreground`, and `subtle-foreground`. Don't fade text with an opacity modifier
+  (`text-muted-foreground/70`) or `opacity-*`; that drops it under 4.5:1. Status and brand fills
+  (`destructive`, `warning`, `success`, `info`, `primary`) are tuned for icons and white labels,
+  so text uses `text-destructive-foreground` and the other `-foreground` tokens, or
+  `text-primary-text`.
 
 ## Composition
 
