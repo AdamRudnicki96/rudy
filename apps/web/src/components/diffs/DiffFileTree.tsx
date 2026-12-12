@@ -2,7 +2,14 @@ import type { GitStatusEntry } from "@pierre/trees";
 import { FileTree, useFileTree } from "@pierre/trees/react";
 import { T, useGT } from "gt-react";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useTheme } from "~/hooks/useTheme";
@@ -14,11 +21,9 @@ import {
   titleClippedPierreTreeRow,
 } from "~/pierre-tree-theme";
 
-import {
-  areAllDirectoriesExpanded,
-  setAllDirectoriesExpanded,
-  subscribeOncePerTask,
-} from "../files/fileTreeExpansion";
+import { areAllDirectoriesExpanded, subscribeOncePerTask } from "../files/fileTreeExpansion";
+import { openFolders } from "../files/fileTreeSync";
+import { keepRowInPlace } from "../files/fileTreeViewport";
 import { Button } from "../ui/button";
 import {
   buildDiffFileTreeUpdates,
@@ -26,6 +31,7 @@ import {
   collectDirectoryPaths,
   diffFileTreeModel,
   type DiffFileTreeEntry,
+  keepsSiblingOrder,
 } from "./diffFileTree.logic";
 import { diffFileTreePositions } from "@t3tools/client-runtime/diff-file-order";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -68,9 +74,10 @@ export function DiffFileTree({
   const directoryPaths = collectDirectoryPaths(modelPaths);
   const positions = diffFileTreePositions(modelPaths);
   const [ordering] = useState(() => {
-    let currentPositions: ReadonlyMap<string, number> = new Map();
+    let currentPositions = positions;
     return {
       sort: compareDiffFileTreeEntries(() => currentPositions),
+      current: () => currentPositions,
       update: (nextPositions: ReadonlyMap<string, number>) => {
         currentPositions = nextPositions;
       },
@@ -86,6 +93,7 @@ export function DiffFileTree({
     revealRequestId: number;
   } | null>(null);
   const mountedPresentationRef = useRef<ReturnType<typeof diffFileTreeModel> | null>(null);
+  const cancelRowAnchorRef = useRef<() => void>(() => {});
 
   // The tree model keeps the first selection handler it was given.
   const handleSelectionChange = useStableCallback((selectedPaths: ReadonlyArray<string>) => {
@@ -103,7 +111,7 @@ export function DiffFileTree({
     icons,
     labels: pierreTreeLabels(gt),
     onSelectionChange: handleSelectionChange,
-    paths: [],
+    paths: modelPaths,
     search: false,
     sort: ordering.sort,
     unsafeCSS: PIERRE_TREE_UNSAFE_CSS,
@@ -132,48 +140,42 @@ export function DiffFileTree({
     (listener) => subscribeOncePerTask(model, listener),
     () => areAllDirectoriesExpanded(model, directoryPaths),
   );
+  const toggleAllDirectories = (): void => {
+    model.setExpandedPaths(allDirectoriesExpanded ? [] : directoryPaths);
+  };
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes the icon set into the imperative Pierre file tree model
   useEffect(() => {
     model.setIcons(icons);
   }, [icons, model]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- applies path updates, ordering and git status to the imperative Pierre file tree model
-  useEffect(() => {
-    ordering.update(positions);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- applies path updates, ordering, open folders and git status to the imperative Pierre file tree model before paint
+  useLayoutEffect(() => {
     const mounted = mountedPresentationRef.current;
     if (mounted?.paths === modelPaths) return;
     mountedPresentationRef.current = presented;
-    if (mounted === null) {
-      model.resetPaths(modelPaths);
-    } else if (mounted.paths.every((path, index) => modelPaths[index] === path)) {
-      const updates = buildDiffFileTreeUpdates(mounted.paths, modelPaths);
-      if (updates.length > 0) model.batch(updates);
-    } else {
-      // A reset can turn a file path into a directory. Carry selection and focus
-      // through real paths so paging keeps the same file without revealing it again.
+    // A reset can turn a file path into a directory. Carry selection, focus and closed folders
+    // through real paths so paging keeps the same file without revealing it again.
+    function resetTree(previous: ReturnType<typeof diffFileTreeModel>): void {
       const focusedPath = model.getFocusedPath();
       const nextFocusedPath =
-        focusedPath === null ? null : presented.modelPath(mounted.selectionPath(focusedPath));
+        focusedPath === null ? null : presented.modelPath(previous.selectionPath(focusedPath));
       const selectedPaths = model
         .getSelectedPaths()
-        .map((path) => presented.modelPath(mounted.selectionPath(path)))
+        .map((path) => presented.modelPath(previous.selectionPath(path)))
         .filter((path) => path.endsWith("/") || modelPaths.includes(path));
-      const collapsedDirectories = directoryPaths.filter((path) => {
-        const directory = model.getItem(path);
-        return directory !== null && "isExpanded" in directory && !directory.isExpanded();
-      });
+      const expanded = new Set(model.getExpandedPaths());
+      const collapsed = new Set(
+        collectDirectoryPaths(previous.paths).filter((path) => !expanded.has(path)),
+      );
       syncingSelectionRef.current = true;
       model.resetPaths(modelPaths);
+      model.setExpandedPaths(directoryPaths.filter((path) => !collapsed.has(path)));
       for (const path of model.getSelectedPaths()) model.getItem(path)?.deselect();
       for (const path of selectedPaths) model.getItem(path)?.select();
       queueMicrotask(() => {
         syncingSelectionRef.current = false;
       });
-      for (const path of collapsedDirectories) {
-        const directory = model.getItem(path);
-        if (directory !== null && "collapse" in directory) directory.collapse();
-      }
       if (
         nextFocusedPath !== null &&
         (modelPaths.includes(nextFocusedPath) || directoryPaths.includes(nextFocusedPath))
@@ -181,20 +183,41 @@ export function DiffFileTree({
         model.focusPath(nextFocusedPath);
       }
     }
-    if (expansionKey !== undefined) {
-      const applied = appliedDirectories.current;
-      const shown = applied?.key === expansionKey ? applied.paths : new Set<string>();
-      const collapsed = collapsedDirectoriesByExpansionKey.get(expansionKey) ?? [];
-      for (const path of directoryPaths) {
-        if (shown.has(path)) continue;
-        const directory = model.getItem(path);
-        if (directory === null || !("expand" in directory)) continue;
-        if (collapsed.includes(path)) directory.collapse();
-        else directory.expand();
+    const anchorPath = model.getSelectedPaths().at(-1) ?? null;
+    cancelRowAnchorRef.current = keepRowInPlace(model, anchorPath, () => {
+      // The tree was built from the first paths, so only later ones change it.
+      if (mounted !== null) {
+        const previousPositions = ordering.current();
+        ordering.update(positions);
+        const nextPaths = new Set(modelPaths);
+        // A file that gains a folder of the same name moves to an alias path, which the tree can
+        // only take through a reset; so does a page that reorders the files already shown.
+        const realiased = mounted.paths.some((path) => {
+          const next = presented.modelPath(mounted.selectionPath(path));
+          return next !== path && nextPaths.has(next);
+        });
+        if (realiased || !keepsSiblingOrder(previousPositions, positions)) {
+          resetTree(mounted);
+        } else {
+          const updates = buildDiffFileTreeUpdates(mounted.paths, modelPaths);
+          if (updates.length > 0) model.batch(updates);
+        }
       }
-      appliedDirectories.current = { key: expansionKey, paths: new Set(directoryPaths) };
-    }
-    model.setGitStatus(gitStatus);
+      if (expansionKey !== undefined) {
+        const applied = appliedDirectories.current;
+        const shown = applied?.key === expansionKey ? applied.paths : new Set<string>();
+        const collapsed = new Set(collapsedDirectoriesByExpansionKey.get(expansionKey));
+        const expanded = new Set(model.getExpandedPaths());
+        for (const path of directoryPaths) {
+          if (shown.has(path)) continue;
+          if (collapsed.has(path)) expanded.delete(path);
+          else expanded.add(path);
+        }
+        model.setExpandedPaths([...expanded]);
+        appliedDirectories.current = { key: expansionKey, paths: new Set(directoryPaths) };
+      }
+      model.setGitStatus(gitStatus);
+    });
   }, [directoryPaths, expansionKey, gitStatus, model, modelPaths, ordering, positions, presented]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- expands ancestors, selects and scrolls to the requested file in the Pierre tree model
@@ -218,13 +241,14 @@ export function DiffFileTree({
     for (const path of model.getSelectedPaths()) {
       if (path !== modelPath) model.getItem(path)?.deselect();
     }
-    let ancestor = "";
-    for (const segment of modelPath.split("/").slice(0, -1)) {
-      ancestor += `${segment}/`;
-      const directory = model.getItem(ancestor);
-      if (directory !== null && "expand" in directory) directory.expand();
-    }
+    const segments = modelPath.split("/");
+    openFolders(
+      model,
+      segments.slice(0, -1).map((_, index) => `${segments.slice(0, index + 1).join("/")}/`),
+    );
     item.select();
+    // A row anchor queued in this task for rows inserted above would undo the reveal's scroll.
+    cancelRowAnchorRef.current();
     model.scrollToPath(modelPath, { offset: "nearest" });
     queueMicrotask(() => {
       syncingSelectionRef.current = false;
@@ -252,9 +276,7 @@ export function DiffFileTree({
                 aria-label={
                   allDirectoriesExpanded ? gt`Collapse all folders` : gt`Expand all folders`
                 }
-                onClick={() =>
-                  setAllDirectoriesExpanded(model, directoryPaths, !allDirectoriesExpanded)
-                }
+                onClick={toggleAllDirectories}
               />
             }
             label={allDirectoriesExpanded ? gt`Collapse all folders` : gt`Expand all folders`}

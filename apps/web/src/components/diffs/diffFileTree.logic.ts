@@ -133,3 +133,31 @@ export function buildDiffFileTreeUpdates(
 
   return updates;
 }
+
+function parentPath(path: string): string {
+  const trimmed = path.endsWith("/") ? path.slice(0, -1) : path;
+  return trimmed.slice(0, trimmed.lastIndexOf("/") + 1);
+}
+
+/**
+ * Whether every pair of sibling paths both trees hold keeps its order. The tree sorts siblings by
+ * position only as they are added, so a batch can extend a tree only while this holds.
+ */
+export function keepsSiblingOrder(
+  previousPositions: ReadonlyMap<string, number>,
+  nextPositions: ReadonlyMap<string, number>,
+): boolean {
+  const lastBySiblings = new Map<string, number>();
+  const shared = [...previousPositions]
+    .filter(([path]) => nextPositions.has(path))
+    .toSorted(([, left], [, right]) => left - right);
+  for (const [path] of shared) {
+    const parent = parentPath(path);
+    const position = nextPositions.get(path) ?? 0;
+    if (position < (lastBySiblings.get(parent) ?? -1)) {
+      return false;
+    }
+    lastBySiblings.set(parent, position);
+  }
+  return true;
+}

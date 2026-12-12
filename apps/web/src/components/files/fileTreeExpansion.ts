@@ -9,8 +9,6 @@ export interface FileTreeExpansionModel {
 type DirectoryHandle = {
   isDirectory(): boolean;
   isExpanded(): boolean;
-  expand(): void;
-  collapse(): void;
 };
 
 function asDirectoryHandle(item: unknown): DirectoryHandle | null {
@@ -21,11 +19,7 @@ function asDirectoryHandle(item: unknown): DirectoryHandle | null {
     typeof item.isDirectory !== "function" ||
     !item.isDirectory() ||
     !("isExpanded" in item) ||
-    typeof item.isExpanded !== "function" ||
-    !("expand" in item) ||
-    typeof item.expand !== "function" ||
-    !("collapse" in item) ||
-    typeof item.collapse !== "function"
+    typeof item.isExpanded !== "function"
   ) {
     return null;
   }
@@ -67,19 +61,6 @@ export function areAllDirectoriesExpanded(
       return item !== null && item.isExpanded();
     })
   );
-}
-
-export function setAllDirectoriesExpanded(
-  model: FileTreeExpansionModel,
-  directoryPaths: readonly string[],
-  expanded: boolean,
-): void {
-  for (const path of directoryPaths) {
-    const item = asDirectoryHandle(model.getItem(path));
-    if (item === null || item.isExpanded() === expanded) continue;
-    if (expanded) item.expand();
-    else item.collapse();
-  }
 }
 
 const EXPANDED_DIRECTORIES_STORAGE_KEY = "t3code.fileTreeExpandedDirectories";
