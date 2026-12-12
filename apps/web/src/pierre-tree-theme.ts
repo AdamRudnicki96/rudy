@@ -19,11 +19,6 @@ export const PIERRE_TREE_UNSAFE_CSS = `
   }
   *, *::before, *::after { transition: none !important; }
   button[data-type='item'], button[data-type='item']::before { border-radius: var(--radius-md); }
-  svg[data-icon-name='t3-tree-icon-loading'] { opacity: 0.6; }
-  @media (prefers-reduced-motion: no-preference) {
-    svg[data-icon-name='t3-tree-icon-loading'] { animation: t3-tree-spin 1s linear infinite; }
-  }
-  @keyframes t3-tree-spin { to { transform: rotate(360deg); } }
 `;
 
 export function pierreTreeStyle(colorScheme: "light" | "dark"): CSSProperties {

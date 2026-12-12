@@ -11,7 +11,7 @@ import { m } from "~/i18n/messages";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { projectEnvironment } from "~/state/projects";
 
-type Listings = ReadonlyMap<string, readonly ProjectEntry[]>;
+import type { Listings } from "./fileTreeListings";
 
 // A closed panel's listings, so reopening it within an idle listing query's TTL paints its last
 // tree at once and reads again only what is on screen.
@@ -258,7 +258,9 @@ export function useDirectoryEntries(environmentId: EnvironmentId, cwd: string) {
   });
 
   return {
+    directories,
     entries,
+    folderErrors: errors,
     load,
     refresh,
     revalidate,
