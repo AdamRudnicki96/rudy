@@ -482,7 +482,7 @@ export function AccessOption({
         aria-hidden
         className={cn(
           "mt-0.5 size-4 shrink-0",
-          selected ? "text-primary" : "text-muted-foreground",
+          selected ? "text-primary-text" : "text-muted-foreground",
         )}
       />
       <span className="min-w-0">

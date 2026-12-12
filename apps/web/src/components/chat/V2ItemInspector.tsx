@@ -217,7 +217,7 @@ export function TurnItemDetailStatus(props: {
   }
   if (props.error) {
     return (
-      <div className="text-destructive text-xs">
+      <div className="text-destructive-foreground text-xs">
         <T>
           Couldn&apos;t load output: <Var>{props.error}</Var>
         </T>
@@ -235,7 +235,7 @@ function ToolOutput(props: ToolOutputState) {
       <T>Loading output…</T>
     </div>
   ) : props.error ? (
-    <div className="text-destructive">
+    <div className="text-destructive-foreground">
       <T>
         Couldn&apos;t load output: <Var>{props.error}</Var>
       </T>
@@ -271,7 +271,11 @@ export function FetchedToolOutput(props: {
 
   const missingFile = props.fileRead ? fileReadNotFoundText(item, output.output, props.cwd) : null;
   if (missingFile && output.images.length === 0) {
-    return <p className={cn(monoClassName, "wrap-anywhere text-destructive")}>{missingFile}</p>;
+    return (
+      <p className={cn(monoClassName, "wrap-anywhere text-destructive-foreground")}>
+        {missingFile}
+      </p>
+    );
   }
 
   const showFallback = !(props.fileRead && item.status === "failed" && output.pending);
@@ -363,7 +367,7 @@ function ToolCallBody(
       {call.argsText ? <StructuredValue value={call.argsText} highlightJson /> : null}
       {props.outputSlot ?? <ToolOutput {...props} />}
       {props.exitCode !== undefined && props.exitCode !== 0 ? (
-        <div className="text-destructive">
+        <div className="text-destructive-foreground">
           <T>
             exit <Var>{props.exitCode}</Var>
           </T>
@@ -495,7 +499,7 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
       ) : null}
 
       {fileSearchFailure ? (
-        <pre className={cn("max-h-80 overflow-auto text-destructive", monoClassName)}>
+        <pre className={cn("max-h-80 overflow-auto text-destructive-foreground", monoClassName)}>
           {fileSearchFailure}
         </pre>
       ) : item.type === "file_search" && item.results?.length ? (

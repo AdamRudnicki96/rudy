@@ -247,9 +247,9 @@ function OpenContentSearchDialog(props: {
               <Spinner size="sm" /> <T>Searching…</T>
             </span>
           ) : search.error ? (
-            <span className="text-destructive">{search.error}</span>
+            <span className="text-destructive-foreground">{search.error}</span>
           ) : search.invalidRegex ? (
-            <span className="text-destructive">
+            <span className="text-destructive-foreground">
               <T>Invalid regular expression</T>
             </span>
           ) : search.truncated ? (
@@ -314,7 +314,7 @@ function OpenContentSearchDialog(props: {
                       }}
                       onClick={() => openMatch(match)}
                     >
-                      <span className="w-10 shrink-0 text-right tabular-nums text-muted-foreground/70">
+                      <span className="w-10 shrink-0 text-right tabular-nums text-subtle-foreground">
                         {match.lineNumber}
                       </span>
                       <span className="min-w-0 flex-1 truncate whitespace-pre">

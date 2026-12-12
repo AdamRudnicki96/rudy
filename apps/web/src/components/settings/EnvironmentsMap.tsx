@@ -180,21 +180,21 @@ const ROUTE_STYLES: Record<
   { readonly wire: string; readonly width: number; readonly dash?: string; readonly pill: string }
 > = {
   "in-use": {
-    wire: "text-success",
+    wire: "text-success-foreground",
     width: 1.75,
     pill: "border-success/70 font-medium text-foreground",
   },
-  standby: { wire: "text-muted-foreground/60", width: 1, pill: "border-border" },
-  trying: { wire: "text-warning", width: 1, dash: "1 4", pill: "border-warning/60" },
-  down: { wire: "text-muted-foreground/60", width: 1, dash: "4 4", pill: "border-dashed" },
-  idle: { wire: "text-muted-foreground/40", width: 1, dash: "4 4", pill: "border-dashed" },
+  standby: { wire: "text-subtle-foreground", width: 1, pill: "border-border" },
+  trying: { wire: "text-warning-foreground", width: 1, dash: "1 4", pill: "border-warning/60" },
+  down: { wire: "text-subtle-foreground", width: 1, dash: "4 4", pill: "border-dashed" },
+  idle: { wire: "text-subtle-foreground", width: 1, dash: "4 4", pill: "border-dashed" },
   refused: {
-    wire: "text-destructive/80",
+    wire: "text-destructive-foreground",
     width: 1,
     dash: "4 4",
-    pill: "border-dashed border-destructive/60 text-destructive",
+    pill: "border-dashed border-destructive/60 text-destructive-foreground",
   },
-  offered: { wire: "text-muted-foreground/50", width: 1, dash: "1 4", pill: "border-dotted" },
+  offered: { wire: "text-subtle-foreground", width: 1, dash: "1 4", pill: "border-dotted" },
 };
 
 function routeKindLabel(kind: ConnectionRouteKind, gt: GT): string {
@@ -1394,7 +1394,7 @@ const FleetScene = memo(function FleetScene({
   // A name on a line stays solid when out of focus, so the lines under it never show through:
   // its text and outline step back instead.
   const fadeName = (dimmed: boolean) =>
-    cn(dimmed && "border-border/50 font-normal text-muted-foreground/45");
+    cn(dimmed && "border-border/50 font-normal text-subtle-foreground");
   const routeLit = (edge: FleetRouteEdge) => lit === null || lit.edges.has(edge.id);
   // Painted last, so the routes in focus lie over the ones that are not.
   const routePaintOrder =
@@ -1658,7 +1658,7 @@ const FleetScene = memo(function FleetScene({
                   key={d}
                   className={
                     selected
-                      ? "text-primary"
+                      ? "text-primary-text"
                       : linkNeedsAttention(health)
                         ? healthTone(health)
                         : "text-foreground"
@@ -1708,7 +1708,7 @@ const FleetScene = memo(function FleetScene({
             stroke="currentColor"
             strokeWidth="1.75"
             strokeDasharray="5 4"
-            className="pointer-events-none text-primary"
+            className="pointer-events-none text-primary-text"
           />
         ) : null}
       </svg>
@@ -1767,7 +1767,7 @@ const FleetScene = memo(function FleetScene({
                 : { right: layout.width - badge.x - badge.width }),
             }}
             className={cn(
-              "absolute flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-1.5 text-2xs leading-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:border-primary aria-pressed:text-primary",
+              "absolute flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-1.5 text-2xs leading-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:border-primary aria-pressed:text-primary-text",
               lit === null || lit.edges.has(edge.id) ? healthTone(health) : null,
               badge.onDemand && "z-10 shadow-sm/5",
               fadeName(lit !== null && !lit.edges.has(edge.id)),
@@ -1893,7 +1893,10 @@ const FleetScene = memo(function FleetScene({
                   style={{ height: partialBand }}
                   className="flex shrink-0 items-center gap-1.5 border-t border-warning/30 bg-warning/16 px-2.5 text-2xs leading-none font-semibold text-warning-foreground forced-colors:border-t-2"
                 >
-                  <TriangleAlertIcon aria-hidden className="size-3 shrink-0 text-warning" />
+                  <TriangleAlertIcon
+                    aria-hidden
+                    className="size-3 shrink-0 text-warning-foreground"
+                  />
                   <span className="shrink-0 whitespace-nowrap tabular-nums">
                     {gt({
                       context:
@@ -2174,7 +2177,7 @@ const FleetScene = memo(function FleetScene({
                   className={cn(
                     "block truncate text-2xs leading-4",
                     node.outgoing === "error" && node.phase === "connected"
-                      ? "text-destructive"
+                      ? "text-destructive-foreground"
                       : "text-muted-foreground",
                   )}
                 >

@@ -494,7 +494,7 @@ function DeviceNotice(props: { readonly onDismiss: () => void; readonly children
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 border-b bg-destructive/5 px-3 py-2 text-xs text-destructive"
+      className="flex items-start gap-2 border-b bg-destructive/5 px-3 py-2 text-xs text-destructive-foreground"
     >
       <CircleAlert className="mt-1 size-3.5 shrink-0" />
       <div

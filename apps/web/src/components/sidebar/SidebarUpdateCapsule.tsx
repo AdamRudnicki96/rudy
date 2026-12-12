@@ -151,9 +151,11 @@ export function SidebarUpdateCapsule({
             expandedControlClassName,
           )}
         >
-          <span className={cn(view.tone === "failed" && "text-destructive")}>{view.label}</span>
+          <span className={cn(view.tone === "failed" && "text-destructive-foreground")}>
+            {view.label}
+          </span>
           {view.slow ? (
-            <span className="text-warning tabular-nums"> {view.slow.elapsed}</span>
+            <span className="text-warning-foreground tabular-nums"> {view.slow.elapsed}</span>
           ) : null}
         </span>
         {view.action !== null ? (
@@ -210,7 +212,7 @@ export function SidebarUpdateCapsule({
                 <span
                   className={cn(
                     "shrink-0 tabular-nums",
-                    status === "failed" ? "text-destructive" : "text-muted-foreground",
+                    status === "failed" ? "text-destructive-foreground" : "text-muted-foreground",
                   )}
                 >
                   {m(RUN_STATUS_LABELS[status])}

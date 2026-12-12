@@ -1026,7 +1026,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
           <SettingsRow
             {...searchableSetting("wsl-backend")}
             description={gt`Couldn't load the WSL backend state.`}
-            status={<span className="block text-destructive">{desktopWslError}</span>}
+            status={<span className="block text-destructive-foreground">{desktopWslError}</span>}
             control={
               <Button
                 size="sm"
@@ -1052,7 +1052,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
           description={gt`WSL is unavailable, so Windows is running instead. Turn WSL off to clear this preference.`}
           status={
             desktopWslError ? (
-              <span className="block text-destructive">{desktopWslError}</span>
+              <span className="block text-destructive-foreground">{desktopWslError}</span>
             ) : null
           }
           control={
@@ -1086,9 +1086,9 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
           description={gt`Run the selected WSL distro alongside Windows. Projects remain on their current filesystem.`}
           status={
             desktopWslError ? (
-              <span className="block text-destructive">{desktopWslError}</span>
+              <span className="block text-destructive-foreground">{desktopWslError}</span>
             ) : desktopWslState.preflightError ? (
-              <span className="block text-destructive">
+              <span className="block text-destructive-foreground">
                 <T>
                   WSL backend couldn't start: <Var>{desktopWslState.preflightError}</Var>
                 </T>
@@ -1207,7 +1207,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
     <>
       {desktopAccessManagementError ? (
         <div className={ITEM_ROW_CLASSNAME}>
-          <p className="text-xs text-destructive">{desktopAccessManagementError}</p>
+          <p className="text-xs text-destructive-foreground">{desktopAccessManagementError}</p>
         </div>
       ) : null}
       {renderPairingClientsList(visibleDesktopPairingLinks, desktopClientSessions)}
@@ -1239,7 +1239,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
       }
       status={
         desktopServerExposureError ? (
-          <span className="block text-destructive">{desktopServerExposureError}</span>
+          <span className="block text-destructive-foreground">{desktopServerExposureError}</span>
         ) : null
       }
       control={renderNetworkAccessToggle()}
@@ -1787,7 +1787,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                   />
                 </label>
                 {!isTailscaleServePortValid ? (
-                  <p className="mt-2 text-xs text-destructive">
+                  <p className="mt-2 text-xs text-destructive-foreground">
                     <T>Enter a port from 1 to 65535.</T>
                   </p>
                 ) : null}

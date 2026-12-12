@@ -272,7 +272,7 @@ function ProviderVersionUpdateAction(props: {
           aria-live="polite"
           className={cn(
             "text-xs leading-snug [overflow-wrap:anywhere]",
-            problem ? "text-warning" : "text-muted-foreground",
+            problem ? "text-warning-foreground" : "text-muted-foreground",
           )}
         >
           {progress ?? problem}
@@ -696,7 +696,7 @@ function ProjectOverrideInheritance({
           </>
         }
       >
-        <LayersIcon className="size-3 text-primary" />
+        <LayersIcon className="size-3 text-primary-text" />
       </SharedTooltipTrigger>
       <PopoverPopup align="end" width="md" padding="none">
         <ol role="list" className="px-3 py-2.5 text-sm">
@@ -726,7 +726,7 @@ function ProjectOverrideInheritance({
                   ? gt({ context: "setting state" })`On`
                   : gt({ context: "setting state" })`Off`}
                 {layer.effective ? (
-                  <CheckIcon aria-hidden className="size-3.5 shrink-0 text-primary" />
+                  <CheckIcon aria-hidden className="size-3.5 shrink-0 text-primary-text" />
                 ) : (
                   <span aria-hidden className="size-3.5 shrink-0" />
                 )}
@@ -1135,7 +1135,7 @@ export function ProviderInstanceCard({
                   <VersionAdvisoryIcon
                     className={cn(
                       mode === "list" && "size-3.5",
-                      (hasCompatibilityWarning || isReinstall) && "text-warning",
+                      (hasCompatibilityWarning || isReinstall) && "text-warning-foreground",
                     )}
                   />
                 )}
@@ -1154,7 +1154,9 @@ export function ProviderInstanceCard({
             <p
               className={cn(
                 "text-xs leading-snug [overflow-wrap:anywhere]",
-                versionAdvisory.emphasis === "strong" ? "text-warning" : "text-muted-foreground",
+                versionAdvisory.emphasis === "strong"
+                  ? "text-warning-foreground"
+                  : "text-muted-foreground",
               )}
             >
               {versionAdvisory.detail}
@@ -1242,7 +1244,7 @@ export function ProviderInstanceCard({
               ) : null}
               {versionAdvisoryNode}
             </span>
-            <span className="mt-0.5 flex items-start gap-1.5 text-xs leading-normal text-muted-foreground/80">
+            <span className="mt-0.5 flex items-start gap-1.5 text-xs leading-normal text-muted-foreground">
               {statusDotNode && !updateProgress ? (
                 <span className="flex h-[1.45em] shrink-0 items-center">{statusDotNode}</span>
               ) : null}

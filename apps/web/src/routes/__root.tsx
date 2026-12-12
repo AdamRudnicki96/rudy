@@ -310,7 +310,7 @@ function CopyErrorButton({ report }: { report: string }) {
 
   return (
     <Button size="sm" variant="outline" onClick={() => copyToClipboard(report)}>
-      {isCopied ? <CheckIcon className="text-success" /> : <CopyIcon />}
+      {isCopied ? <CheckIcon className="text-success-foreground" /> : <CopyIcon />}
       {isCopied ? gt`Copied` : gt`Copy error`}
     </Button>
   );

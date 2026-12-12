@@ -404,7 +404,7 @@ export function AddEnvironmentDialog({
             className={cn(
               "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border",
               selected
-                ? "border-primary/30 bg-primary/10 text-primary"
+                ? "border-primary/30 bg-primary/10 text-primary-text"
                 : "border-border/70 bg-background text-muted-foreground group-hover:text-foreground",
             )}
           >
@@ -510,7 +510,7 @@ export function AddEnvironmentDialog({
         </div>
       ) : null}
       {renderRemoteFields()}
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      {error ? <p className="text-xs text-destructive-foreground">{error}</p> : null}
       <Button
         variant="outline"
         className="w-full"

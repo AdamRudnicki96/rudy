@@ -135,7 +135,7 @@ function AlertDialogHeader({
           "flex size-9 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4.5",
           iconTone === "destructive"
             ? "bg-destructive/16 text-destructive-foreground"
-            : "bg-primary/14 text-primary",
+            : "bg-primary/14 text-primary-text",
         )}
         aria-hidden
       >

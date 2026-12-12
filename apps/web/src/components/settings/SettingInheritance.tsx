@@ -339,8 +339,8 @@ export function SettingInheritance({
         <LayersIcon
           className={cn(
             "size-3",
-            state === "overridden" && "text-primary",
-            state === "mixed" && "text-warning",
+            state === "overridden" && "text-primary-text",
+            state === "mixed" && "text-warning-foreground",
           )}
         />
       </SharedTooltipTrigger>
@@ -375,12 +375,12 @@ export function SettingInheritance({
                           ? "text-foreground"
                           : layer.set
                             ? "text-muted-foreground"
-                            : "text-muted-foreground/60",
+                            : "text-subtle-foreground",
                       )}
                     >
                       <span className="max-w-32 truncate">{layer.value}</span>
                       {layer.effective ? (
-                        <CheckIcon aria-hidden className="size-3.5 shrink-0 text-primary" />
+                        <CheckIcon aria-hidden className="size-3.5 shrink-0 text-primary-text" />
                       ) : (
                         <span aria-hidden className="size-3.5 shrink-0" />
                       )}

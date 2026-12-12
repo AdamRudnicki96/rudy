@@ -181,7 +181,7 @@ export function FileSurfaceFailure(props: {
       className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-xs leading-relaxed"
     >
       <div className="space-y-1">
-        <p className="text-destructive">{props.message}</p>
+        <p className="text-destructive-foreground">{props.message}</p>
         {props.onLoadAnyway && props.downloadSize ? (
           <FilePreviewDownloadSize key={props.downloadSize.src} {...props.downloadSize} />
         ) : null}

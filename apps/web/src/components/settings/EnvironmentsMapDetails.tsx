@@ -49,9 +49,9 @@ export const accessLevel = (access: AuthMcpClientAccess) => ACCESS_LEVELS.indexO
 
 /** Colour says how a link is doing; a healthy one stays neutral so trouble stands out. */
 export function healthTone(health: PeerLinkHealth): string {
-  if (health.kind === "expired" || health.kind === "failing") return "text-destructive";
+  if (health.kind === "expired" || health.kind === "failing") return "text-destructive-foreground";
   if (health.kind === "unreachable") return "text-muted-foreground";
-  return health.expiresInDays === null ? "text-foreground/70" : "text-warning";
+  return health.expiresInDays === null ? "text-foreground/70" : "text-warning-foreground";
 }
 
 export function healthLabel(health: PeerLinkHealth, gt: GT): string {
@@ -179,7 +179,7 @@ export function FleetDetails(props: FleetDetailsProps) {
       {connectProblem ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border/60 px-3 py-2 sm:px-4">
           <p className="min-w-0 flex-1 text-muted-foreground">
-            <span className="font-medium text-destructive">
+            <span className="font-medium text-destructive-foreground">
               <T>Could not load Rudy Connect environments</T>
             </span>{" "}
             {connectProblem.message}

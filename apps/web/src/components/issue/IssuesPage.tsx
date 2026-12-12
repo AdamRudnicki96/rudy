@@ -641,7 +641,7 @@ export function IssuesPage() {
             {group.errors.map((error) => (
               <p
                 key={`${error.environmentId}:${error.projectTitle}`}
-                className="px-3 text-xs text-destructive"
+                className="px-3 text-xs text-destructive-foreground"
               >
                 {error.projectTitle}: {error.message}
               </p>
@@ -677,7 +677,7 @@ export function IssuesPage() {
               return (
                 <Fragment key={environmentId}>
                   {moreFailure === null ? null : (
-                    <p className="px-3 text-xs text-destructive">{moreFailure}</p>
+                    <p className="px-3 text-xs text-destructive-foreground">{moreFailure}</p>
                   )}
                   <Button
                     size="sm"

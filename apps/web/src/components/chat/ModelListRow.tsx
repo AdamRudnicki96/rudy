@@ -83,7 +83,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
         </div>
         {props.isSelected ? <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
         {props.subProvider ? (
-          <span className="min-w-0 shrink truncate text-xs text-muted-foreground/70">
+          <span className="min-w-0 shrink truncate text-xs text-subtle-foreground">
             {props.subProvider}
           </span>
         ) : null}
@@ -121,7 +121,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
               <StarIcon
                 className={cn(
                   "size-3.5 sm:size-3",
-                  props.isFavorite && "fill-current text-warning",
+                  props.isFavorite && "fill-current text-warning-foreground",
                   (!props.isFavorite || props.favoriteStarOnHover) &&
                     "opacity-0 group-hover:opacity-100 group-data-highlighted:opacity-100 in-focus-visible:opacity-100 pointer-coarse:opacity-100",
                 )}

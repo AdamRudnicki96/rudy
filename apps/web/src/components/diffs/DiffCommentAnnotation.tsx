@@ -89,7 +89,7 @@ export function DiffCommentAnnotation({
         contentEditable={false}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <MessageCircle className="size-3.5 h-5 shrink-0 text-primary/70" aria-hidden="true" />
+        <MessageCircle className="size-3.5 h-5 shrink-0 text-primary-text" aria-hidden="true" />
         <p
           className="min-w-0 flex-1 whitespace-pre-wrap text-sm leading-5"
           dir={textDirection(displayedText)}
@@ -176,7 +176,7 @@ export function DiffCommentAnnotation({
         }}
       />
       <div className="mt-1.5 flex flex-wrap items-center gap-1">
-        <span className="mr-auto text-3xs text-muted-foreground/70">
+        <span className="mr-auto text-3xs text-subtle-foreground">
           {gt`${{ shortcut }} to send`}
         </span>
         {speech ? <TextFieldSpeechControls speech={speech} disabled={pending} /> : null}

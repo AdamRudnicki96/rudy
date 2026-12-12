@@ -294,7 +294,7 @@ export function SavedBackendListRow({
                       status.tone === "error" &&
                       !resumingServerUpdate &&
                       !diagnosis &&
-                      "text-destructive",
+                      "text-destructive-foreground",
                   )}
                 />
               }
@@ -451,7 +451,7 @@ export function SavedBackendListRow({
               <PinOffIcon className="hidden size-3.5 group-hover/pin:block" />
             </>
           ) : (
-            <PinIcon className="size-3.5 text-muted-foreground/55 group-hover/env-row:text-muted-foreground group-hover/pin:text-foreground" />
+            <PinIcon className="size-3.5 text-subtle-foreground group-hover/env-row:text-muted-foreground group-hover/pin:text-foreground" />
           )}
         </SharedTooltipTrigger>
       </span>
@@ -748,7 +748,7 @@ function ConfiguredCloudLinkRow({
     reachability?.status === "reachable" ? (
       formatConnectReachable(reachability)
     ) : reachability?.status === "unreachable" ? (
-      <span className="block text-destructive">
+      <span className="block text-destructive-foreground">
         {[reachability.reason, reachability.hint, gt`Fix: ${{ fix: reachability.fix }}`]
           .filter(Boolean)
           .join(" ")}{" "}

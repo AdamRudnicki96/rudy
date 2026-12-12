@@ -43,15 +43,15 @@ const STANDARD_THEME_PREVIEW_COLORS: Record<
   light: {
     sidebar: "#ffffff",
     surface: "#ffffff",
-    accentSurface: "#eef0f3",
-    messageSurface: "#f1f2f5",
+    accentSurface: "#eceef2",
+    messageSurface: "#eff1f5",
     ...SHARED_STANDARD_THEME_PREVIEW_COLORS.light,
   },
   dark: {
-    sidebar: "#1f2125",
-    surface: "#1f2125",
-    accentSurface: "#2c2f35",
-    messageSurface: "#2a2c31",
+    sidebar: "#1d1f23",
+    surface: "#1d1f23",
+    accentSurface: "#2d3037",
+    messageSurface: "#292b30",
     ...SHARED_STANDARD_THEME_PREVIEW_COLORS.dark,
   },
 };

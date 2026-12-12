@@ -487,7 +487,7 @@ export function PullRequestSection({
           <span>{title}</span>
           <ChevronRightIcon
             aria-hidden
-            className={cn("size-3.5 text-muted-foreground/60", open && "rotate-90")}
+            className={cn("size-3.5 text-subtle-foreground", open && "rotate-90")}
           />
         </CollapsibleTrigger>
         {actions}

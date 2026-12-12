@@ -88,7 +88,7 @@ export function AgentCursorMark(props: {
           className="absolute left-0.5 top-0.5 size-4 motion-safe:animate-status-ping rounded-full bg-primary/25"
         />
       ) : null}
-      <MousePointer2 className="relative size-5 -translate-x-0.5 -translate-y-0.5 fill-background stroke-2 text-primary drop-shadow-sm" />
+      <MousePointer2 className="relative size-5 -translate-x-0.5 -translate-y-0.5 fill-background stroke-2 text-primary-text drop-shadow-sm" />
     </div>
   );
 }

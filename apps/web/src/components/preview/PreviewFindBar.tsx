@@ -104,7 +104,7 @@ export function PreviewFindBar({ tabId, focusRequestId, onClose }: PreviewFindBa
               aria-live="polite"
               className={cn(
                 "min-w-10 text-center text-xs tabular-nums",
-                noResults ? "text-destructive" : "text-muted-foreground",
+                noResults ? "text-destructive-foreground" : "text-muted-foreground",
               )}
             >
               {label}

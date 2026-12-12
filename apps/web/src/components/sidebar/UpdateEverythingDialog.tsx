@@ -337,7 +337,7 @@ function RunningThreads({ environmentId }: { readonly environmentId: Environment
   const count = useAtomValue(runningThreadCountAtom(environmentId));
   const gt = useGT();
   return count > 0 ? (
-    <span className="whitespace-nowrap text-warning">
+    <span className="whitespace-nowrap text-warning-foreground">
       {gt`${plural(
         { count: count },
         {

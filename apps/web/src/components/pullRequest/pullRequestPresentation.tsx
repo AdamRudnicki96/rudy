@@ -90,7 +90,7 @@ function reviewDecisionPresentation(decision: PullRequestReviewDecision) {
       return {
         Icon: UserRoundIcon,
         label: msg("Awaiting review"),
-        toneClassName: "text-muted-foreground/60",
+        toneClassName: "text-subtle-foreground",
       };
   }
 }
@@ -147,7 +147,7 @@ function resolvePullRequestConflict(
     label: input.baseBranch
       ? resolve(msg`Conflicts with ${{ baseBranch: input.baseBranch }}`)
       : resolve(msg("Has conflicts")),
-    toneClassName: "text-destructive",
+    toneClassName: "text-destructive-foreground",
     Icon: PullRequestGlyph.conflicting,
   };
 }
@@ -234,22 +234,22 @@ const CHECK_STATUS_PRESENTATION = {
   failure: {
     label: msg({ context: "check status" })`Failed`,
     Icon: CircleXIcon,
-    toneClassName: "text-destructive",
+    toneClassName: "text-destructive-foreground",
   },
   cancelled: {
     label: msg({ context: "check status" })`Cancelled`,
     Icon: OctagonXIcon,
-    toneClassName: "text-muted-foreground/70",
+    toneClassName: "text-subtle-foreground",
   },
   skipped: {
     label: msg({ context: "check status" })`Skipped`,
     Icon: CircleSlashIcon,
-    toneClassName: "text-muted-foreground/70",
+    toneClassName: "text-subtle-foreground",
   },
   neutral: {
     label: msg({ context: "check status" })`Neutral`,
     Icon: CircleDashedIcon,
-    toneClassName: "text-muted-foreground/70",
+    toneClassName: "text-subtle-foreground",
   },
 } as const satisfies Record<
   PullRequestCheckStatus,
@@ -292,7 +292,7 @@ const CHECKS_STATE_PRESENTATION = {
   failing: {
     label: msg("Some checks were not successful"),
     Icon: CircleXIcon,
-    toneClassName: "text-destructive",
+    toneClassName: "text-destructive-foreground",
   },
   pending: {
     label: msg("Some checks haven't completed yet"),
@@ -343,7 +343,7 @@ const REVIEW_OUTCOME_PRESENTATION = {
         "tooltip: the reviewer requested changes on an older version, before the latest commits",
     })`Changes requested earlier changes`,
     Icon: CircleXIcon,
-    toneClassName: "text-destructive",
+    toneClassName: "text-destructive-foreground",
     ringClassName: "ring-2 ring-destructive",
     staleRingClassName: "ring-2 ring-[color-mix(in_srgb,var(--destructive)_35%,var(--background))]",
     fillClassName: "fill-destructive",
@@ -355,7 +355,7 @@ const REVIEW_OUTCOME_PRESENTATION = {
       context: "tooltip: a review of an older version, before the latest commits, was dismissed",
     })`Review dismissed earlier changes`,
     Icon: CircleDashedIcon,
-    toneClassName: "text-muted-foreground/70",
+    toneClassName: "text-subtle-foreground",
     ringClassName: "ring-2 ring-muted-foreground/60",
     staleRingClassName:
       "ring-2 ring-[color-mix(in_srgb,var(--contrast-muted-foreground)_30%,var(--background))]",
@@ -595,7 +595,7 @@ export function PullRequestMetaLine({
           : [
               <span
                 aria-hidden
-                className="shrink-0 text-muted-foreground/50"
+                className="shrink-0 text-subtle-foreground"
                 key={separatorKey(segment)}
               >
                 ·

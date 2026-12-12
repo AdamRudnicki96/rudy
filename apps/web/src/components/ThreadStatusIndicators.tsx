@@ -1266,10 +1266,7 @@ export function ThreadRowTrailingStatus({ thread }: { thread: SidebarThreadSumma
           }
           label={threadEnvironmentLabel}
         >
-          <EnvironmentMachineIcon
-            kind={remoteMachine}
-            className="size-3 text-muted-foreground/60"
-          />
+          <EnvironmentMachineIcon kind={remoteMachine} className="size-3 text-subtle-foreground" />
         </SharedTooltipTrigger>
       ) : null}
     </span>

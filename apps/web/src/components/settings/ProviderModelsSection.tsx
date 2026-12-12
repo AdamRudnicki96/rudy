@@ -518,7 +518,7 @@ export function ProviderModelsSection({
       ) : null}
 
       {driverKind !== "antigravity" && error ? (
-        <p className="mt-2 text-xs text-destructive">{error}</p>
+        <p className="mt-2 text-xs text-destructive-foreground">{error}</p>
       ) : null}
     </div>
   );
@@ -589,7 +589,7 @@ const ProviderModelRow = memo(function ProviderModelRow({
         }
         label={isFavorite ? gt`Remove from favorites` : gt`Add to favorites`}
       >
-        <StarIcon className={cn("size-3", isFavorite && "fill-current text-warning")} />
+        <StarIcon className={cn("size-3", isFavorite && "fill-current text-warning-foreground")} />
       </SharedTooltipTrigger>
       <span className="flex min-w-0 items-baseline gap-2">
         <SharedTooltipTrigger
@@ -608,18 +608,16 @@ const ProviderModelRow = memo(function ProviderModelRow({
         >
           <span className={cn(nameClassName, "max-w-full shrink-0 truncate")}>{model.name}</span>
           {model.name !== model.slug ? (
-            <code className="truncate font-mono text-2xs text-muted-foreground/70">
-              {model.slug}
-            </code>
+            <code className="truncate font-mono text-2xs text-subtle-foreground">{model.slug}</code>
           ) : null}
         </SharedTooltipTrigger>
         {model.isCustom ? (
-          <span className="shrink-0 text-2xs text-muted-foreground/70">
+          <span className="shrink-0 text-2xs text-subtle-foreground">
             {gt({ context: "badge, user-added model" })`custom`}
           </span>
         ) : null}
       </span>
-      <span className="text-2xs text-muted-foreground/70">
+      <span className="text-2xs text-subtle-foreground">
         {capLabels.length > 0 ? (
           <span className="hidden sm:inline">{capLabels.join(" · ")}</span>
         ) : null}

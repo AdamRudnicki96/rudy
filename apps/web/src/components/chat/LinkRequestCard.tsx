@@ -137,7 +137,7 @@ function PendingLinkRequest(props: {
         {item.reason.trim() ? <p className="text-sm text-muted-foreground">{item.reason}</p> : null}
       </div>
       {error !== null ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-destructive-foreground">
           {error}
         </p>
       ) : null}
@@ -447,7 +447,7 @@ function LinkRequestDialog(props: {
               </p>
             ) : null}
             {error !== null ? (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className="text-xs text-destructive-foreground">
                 {error}
               </p>
             ) : null}

@@ -167,7 +167,7 @@ function WorkflowMemberRow(props: {
               <span
                 className={cn(
                   "block truncate text-2xs leading-relaxed",
-                  failed ? "text-destructive" : "text-muted-foreground",
+                  failed ? "text-destructive-foreground" : "text-muted-foreground",
                 )}
               >
                 {detail}
@@ -182,7 +182,7 @@ function WorkflowMemberRow(props: {
           {threadId !== null ? (
             <ChevronRightIcon
               aria-hidden
-              className="size-3.5 shrink-0 text-muted-foreground/60 group-hover/subagent:text-foreground"
+              className="size-3.5 shrink-0 text-subtle-foreground group-hover/subagent:text-foreground"
             />
           ) : null}
         </TooltipTrigger>

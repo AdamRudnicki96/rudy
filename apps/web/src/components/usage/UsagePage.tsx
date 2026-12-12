@@ -1339,7 +1339,7 @@ function UsageEnvironmentFilter({
                     <span
                       className={cn(
                         "shrink-0 text-xs text-muted-foreground",
-                        environment.error !== null && "text-destructive",
+                        environment.error !== null && "text-destructive-foreground",
                       )}
                     >
                       {status}
@@ -1414,7 +1414,7 @@ function UsageProviderFilter({
       <MenuTrigger render={<InlineButton />} className="group/usage-provider min-w-0 max-w-full">
         <span className="min-w-0 truncate">{label}</span>
         <ChevronDownIcon
-          className="size-3.5 shrink-0 text-muted-foreground opacity-60 group-hover/usage-provider:opacity-100 group-focus-visible/usage-provider:opacity-100 group-data-popup-open/usage-provider:opacity-100"
+          className="size-3.5 shrink-0 text-subtle-foreground group-hover/usage-provider:text-foreground group-focus-visible/usage-provider:text-foreground group-data-popup-open/usage-provider:text-foreground"
           aria-hidden
         />
       </MenuTrigger>

@@ -220,7 +220,7 @@ export function MicrophoneTest({
       </Button>
     );
   const panel = error ? (
-    <p role="alert" className="min-w-0 flex-1 text-xs text-destructive">
+    <p role="alert" className="min-w-0 flex-1 text-xs text-destructive-foreground">
       {error}
     </p>
   ) : phase === "starting" ? (
@@ -325,7 +325,7 @@ function MicrophonePlayback({ src, duration }: { src: string; duration: number }
         {playing ? <PauseIcon /> : <PlayIcon />}
       </Button>
       {failed ? (
-        <p role="alert" className="min-w-0 flex-1 text-xs text-destructive">
+        <p role="alert" className="min-w-0 flex-1 text-xs text-destructive-foreground">
           <T>Could not play this recording. Try recording again.</T>
         </p>
       ) : (

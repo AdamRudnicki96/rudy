@@ -273,7 +273,7 @@ export function LinkSeveralEnvironmentsDialog({
                       <T>Checking which machines are already linked…</T>
                     ) : (
                       <>
-                        <span className="text-destructive">
+                        <span className="text-destructive-foreground">
                           {gt`Could not check which machines are already linked, so none can be picked: ${{ error: links.error ?? "" }}`}
                         </span>
                         <Button
@@ -329,12 +329,12 @@ export function LinkSeveralEnvironmentsDialog({
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-medium">{machine.label}</span>
                             {outcome?.kind === "failed" && outcome.detail !== null ? (
-                              <span className="block text-xs text-destructive">
+                              <span className="block text-xs text-destructive-foreground">
                                 {outcome.detail}
                               </span>
                             ) : null}
                             {back?.kind === "failed" ? (
-                              <span className="block text-xs text-destructive">
+                              <span className="block text-xs text-destructive-foreground">
                                 {gt`Could not link back: ${{ reason: back.detail ?? linkBatchFailureLabel(back.failure, m) }}`}
                               </span>
                             ) : null}
@@ -343,7 +343,7 @@ export function LinkSeveralEnvironmentsDialog({
                             <span
                               className={
                                 outcome?.kind === "failed" || back?.kind === "failed"
-                                  ? "shrink-0 text-xs text-destructive"
+                                  ? "shrink-0 text-xs text-destructive-foreground"
                                   : "shrink-0 text-xs text-muted-foreground"
                               }
                             >

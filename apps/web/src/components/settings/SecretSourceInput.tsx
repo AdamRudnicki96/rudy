@@ -196,7 +196,7 @@ function SecretCheckButton(props: {
             ) : state?.status === "resolved" ? (
               <CheckIcon className="text-success-foreground" />
             ) : state?.status === "failed" ? (
-              <AlertTriangleIcon className="text-destructive" />
+              <AlertTriangleIcon className="text-destructive-foreground" />
             ) : (
               <RefreshCwIcon />
             )}
@@ -317,7 +317,7 @@ export function SecretSourceInput({
           ) : null}
         </div>
         {rejectedReference !== null ? (
-          <p className="text-2xs text-destructive">
+          <p className="text-2xs text-destructive-foreground">
             {definition
               ? invalidSecretReferenceText(definition.invalidReferenceMessage, messages)
               : gt`Enter a valid secret reference.`}

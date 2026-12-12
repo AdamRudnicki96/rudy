@@ -259,7 +259,7 @@ export function ReadAloudKeyDialog({
           </DialogPanel>
         )}
         {error && (
-          <p className="px-6 text-sm text-destructive" role="alert">
+          <p className="px-6 text-sm text-destructive-foreground" role="alert">
             {error}
           </p>
         )}

@@ -210,7 +210,7 @@ function TrackerRow({
               </Badge>
             ) : null}
           </div>
-          <p className="text-xs leading-normal text-muted-foreground/80">{summary}</p>
+          <p className="text-xs leading-normal text-muted-foreground">{summary}</p>
         </div>
         <Button
           size="icon-xs"
@@ -257,7 +257,7 @@ function TrackerRow({
                       </>
                     ) : null}
                     {failure && !failure.adding ? (
-                      <span className="block text-destructive">{failure.text}</span>
+                      <span className="block text-destructive-foreground">{failure.text}</span>
                     ) : null}
                   </>
                 }
@@ -491,7 +491,7 @@ function AddAccountRow({
         description={
           <>
             {gt`For the new ${{ tracker: tracker.displayName }} account.`}
-            {failure ? <span className="block text-destructive">{failure}</span> : null}
+            {failure ? <span className="block text-destructive-foreground">{failure}</span> : null}
           </>
         }
         control={

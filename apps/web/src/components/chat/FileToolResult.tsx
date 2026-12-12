@@ -25,7 +25,7 @@ export function FileToolResultPath(props: {
       {slash >= 0 ? (
         <span
           className={cn(
-            "text-muted-foreground/70",
+            "text-subtle-foreground",
             props.keepFileName && "min-w-0 truncate [direction:rtl]",
           )}
         >

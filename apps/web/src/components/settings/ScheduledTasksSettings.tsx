@@ -337,9 +337,7 @@ function Field({
     <div className="space-y-1.5">
       <Label className="flex items-baseline justify-between" htmlFor={htmlFor}>
         <span>{label}</span>
-        {hint ? (
-          <span className="font-normal text-2xs text-muted-foreground/80">{hint}</span>
-        ) : null}
+        {hint ? <span className="font-normal text-2xs text-muted-foreground">{hint}</span> : null}
       </Label>
       {children}
     </div>
@@ -872,7 +870,9 @@ function ScheduledTaskRow({
           {task.threadId !== null && scheduledTaskThreadMode(task) !== "new_thread" ? (
             <ScheduledTaskThreadLink environmentId={environmentId} threadId={task.threadId} />
           ) : null}
-          {task.lastRunError ? <span className="text-destructive">{task.lastRunError}</span> : null}
+          {task.lastRunError ? (
+            <span className="text-destructive-foreground">{task.lastRunError}</span>
+          ) : null}
         </div>
       }
       control={
@@ -1006,7 +1006,7 @@ function WebhookDeliveriesDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? <p className="text-sm text-destructive-foreground">{error}</p> : null}
           {selectedId !== null && selected === null && selectedQuery.error === null ? (
             <p className="text-sm text-muted-foreground" role="status">
               <T>Loading delivery…</T>
@@ -1035,7 +1035,7 @@ function WebhookDeliveriesDialog({
                   className={
                     selected.outcome === "filtered"
                       ? "text-sm text-muted-foreground"
-                      : "text-sm text-destructive"
+                      : "text-sm text-destructive-foreground"
                   }
                 >
                   {selected.error}
@@ -1714,7 +1714,7 @@ function ScheduledTaskEditorForm({
         {/* Fieldsets default to min-width: min-content, which lets one wide control widen the form past the dialog. */}
         <fieldset disabled={saving} className="min-w-0 space-y-5">
           {!connected ? (
-            <p className="text-sm text-destructive">
+            <p className="text-sm text-destructive-foreground">
               <T>Reconnect this environment before saving.</T>
             </p>
           ) : null}
@@ -1780,12 +1780,12 @@ function ScheduledTaskEditorForm({
             </Select>
           </Field>
           {tasksQuery.error ? (
-            <p className="text-sm text-destructive" role="status">
+            <p className="text-sm text-destructive-foreground" role="status">
               {tasksQuery.error}
             </p>
           ) : null}
           {editingTaskMissing ? (
-            <p className="text-xs text-destructive" role="status">
+            <p className="text-xs text-destructive-foreground" role="status">
               <T>This scheduled task no longer exists.</T>
             </p>
           ) : null}

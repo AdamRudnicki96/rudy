@@ -256,7 +256,7 @@ function PendingHandoffRequest(props: {
         </p>
       ) : null}
       {(error ?? targets.error) !== null ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-destructive-foreground">
           {error ?? targets.error}
         </p>
       ) : !canMove ? (

@@ -472,7 +472,7 @@ function TextGeneratorWizard({
                   />
                 </div>
                 {checkError ? (
-                  <p role="alert" className="text-sm text-destructive">
+                  <p role="alert" className="text-sm text-destructive-foreground">
                     {checkError}
                   </p>
                 ) : null}
@@ -583,7 +583,7 @@ function TextGenerationTaskPicker({
       <div className="grid min-w-0 gap-0.5 pe-2">
         <span className="text-sm">{label}</span>
         {shown?.error ? (
-          <span role="alert" className="text-xs text-destructive">
+          <span role="alert" className="text-xs text-destructive-foreground">
             {shown.error}
           </span>
         ) : shown ? (
@@ -705,7 +705,7 @@ function TextGeneratorModelList({
                       </span>
                     ) : null}
                   </span>
-                  {isSelected ? <CheckIcon className="size-4 shrink-0 text-primary" /> : null}
+                  {isSelected ? <CheckIcon className="size-4 shrink-0 text-primary-text" /> : null}
                 </>
               );
               return (
@@ -790,7 +790,7 @@ function TextGeneratorModelsDialog({
         </DialogHeader>
         <DialogPanel>
           {error ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive-foreground">
               {error}
             </p>
           ) : models === null ? (
