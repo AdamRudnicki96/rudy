@@ -2,6 +2,9 @@ import type { FileTreeLabelsOption } from "@pierre/trees";
 import type { useGT } from "gt-react";
 import type { CSSProperties, PointerEvent } from "react";
 
+/** The CSS highlight that marks typed text in row names while a tree search is open. */
+export const FILE_TREE_SPEED_SEARCH_HIGHLIGHT = "t3-file-tree-speed-search";
+
 export const PIERRE_TREE_UNSAFE_CSS = `
   :host {
     --trees-bg-override: transparent;
@@ -37,6 +40,17 @@ export const PIERRE_TREE_UNSAFE_CSS = `
     background-color: var(--app-scrollbar-thumb-hover);
   }
   *, *::before, *::after { transition: none !important; }
+  /* Under the marker only, so rows do not compute a highlight style while nobody searches. */
+  :host([data-speed-search]) [data-item-section='content'] ::highlight(${FILE_TREE_SPEED_SEARCH_HIGHLIGHT}) {
+    color: var(
+      --app-theme-search-match-foreground,
+      light-dark(oklch(0.216164 0.028283 77.423), oklch(0.970151 0 0))
+    );
+    background-color: var(
+      --app-theme-search-match-background,
+      light-dark(oklch(0.915 0.11 85), oklch(0.45 0.09 85))
+    );
+  }
 `;
 
 export function pierreTreeStyle(colorScheme: "light" | "dark"): CSSProperties {

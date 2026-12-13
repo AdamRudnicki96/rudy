@@ -71,6 +71,8 @@ import { keepRowInPlace, renderedTreeRows } from "./fileTreeViewport";
 import { loadFileAncestors } from "./loadFileAncestors";
 import { useDirectoryEntries } from "./useDirectoryEntries";
 import { useFileDownload } from "./useFileDownload";
+import { FileTreeSpeedSearchChip } from "./FileTreeSpeedSearchChip";
+import { useFileTreeSpeedSearch } from "./useFileTreeSpeedSearch";
 import { useProjectPathSearch } from "~/state/queries";
 import { useEnvironmentQuerySelector } from "~/state/query";
 import { vcsEnvironment } from "~/state/vcs";
@@ -498,6 +500,7 @@ export default function FileBrowserPanel({
     unsafeCSS: PIERRE_TREE_UNSAFE_CSS,
   });
   const search = useFileTreeSearch(model);
+  const speedSearch = useFileTreeSpeedSearch({ model });
   // Pierre restores the unfiltered tree when a search has no matches.
   const hasNoSearchMatches = search.value.trim().length > 0 && search.matchingPaths.length === 0;
   const isTreeShown = ready && !hasNoSearchMatches;
@@ -679,6 +682,10 @@ export default function FileBrowserPanel({
   const stopFollowingReveal = () => {
     followedRevealRef.current = null;
   };
+  const handlePanelPointerDown = (): void => {
+    stopFollowingReveal();
+    speedSearch.close();
+  };
   const handleSearchValueChange = (value: string) => {
     setQuery(value);
     if (value.trim().length === 0) {
@@ -793,8 +800,10 @@ export default function FileBrowserPanel({
       onDragStartCapture={(event) => dragMention.handleDragStart(event.nativeEvent)}
       onDragEnd={() => dragMention.handleDragEnd((path) => model.getItem(path)?.deselect())}
       onWheel={stopFollowingReveal}
-      onPointerDown={stopFollowingReveal}
+      onPointerDown={handlePanelPointerDown}
       onTouchStart={stopFollowingReveal}
+      onKeyDownCapture={speedSearch.handleKeyDownCapture}
+      onBlur={speedSearch.handleBlur}
       onKeyDown={(event) => {
         stopFollowingReveal();
         const isModPressed = isMacPlatform(navigator.platform) ? event.metaKey : event.ctrlKey;
@@ -880,39 +889,42 @@ export default function FileBrowserPanel({
         ) : null
       ) : null}
       {isTreeShown && (
-        <FileTree
-          model={model}
-          aria-label={gt`${{ projectName }} files`}
-          className="min-h-0 flex-1 overflow-hidden"
-          onClickCapture={(event) => {
-            if (
-              event.defaultPrevented ||
-              event.button !== 0 ||
-              event.ctrlKey ||
-              event.metaKey ||
-              event.shiftKey ||
-              event.altKey ||
-              dragMention.isDragInProgress()
-            ) {
-              return;
-            }
-            // Pierre emits no change for its sole selected row; read before the click to avoid double opens.
-            const selected = model.getSelectedPaths();
-            const path = selected.length === 1 ? selected[0] : undefined;
-            if (!path || entriesByPathRef.current.get(path)?.kind !== "file") return;
-            const clickedSelectedRow = event.nativeEvent
-              .composedPath()
-              .some(
-                (node) =>
-                  node instanceof HTMLElement && node.getAttribute("data-item-path") === path,
-              );
-            if (!clickedSelectedRow) return;
-            treeSelectionPathRef.current = path;
-            onOpenFile(panelPath(path), event.detail >= 2 ? "kept" : "preview");
-          }}
-          style={pierreTreeStyle(resolvedTheme)}
-          onPointerOver={titleClippedPierreTreeRow}
-        />
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <FileTree
+            model={model}
+            aria-label={gt`${{ projectName }} files`}
+            className="min-h-0 flex-1 overflow-hidden"
+            onClickCapture={(event) => {
+              if (
+                event.defaultPrevented ||
+                event.button !== 0 ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey ||
+                event.altKey ||
+                dragMention.isDragInProgress()
+              ) {
+                return;
+              }
+              // Pierre emits no change for its sole selected row; read before the click to avoid double opens.
+              const selected = model.getSelectedPaths();
+              const path = selected.length === 1 ? selected[0] : undefined;
+              if (!path || entriesByPathRef.current.get(path)?.kind !== "file") return;
+              const clickedSelectedRow = event.nativeEvent
+                .composedPath()
+                .some(
+                  (node) =>
+                    node instanceof HTMLElement && node.getAttribute("data-item-path") === path,
+                );
+              if (!clickedSelectedRow) return;
+              treeSelectionPathRef.current = path;
+              onOpenFile(panelPath(path), event.detail >= 2 ? "kept" : "preview");
+            }}
+            style={pierreTreeStyle(resolvedTheme)}
+            onPointerOver={titleClippedPierreTreeRow}
+          />
+          <FileTreeSpeedSearchChip search={speedSearch.search} />
+        </div>
       )}
     </div>
   );

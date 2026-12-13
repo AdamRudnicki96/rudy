@@ -22,8 +22,10 @@ import {
 } from "~/pierre-tree-theme";
 
 import { areAllDirectoriesExpanded, subscribeOncePerTask } from "../files/fileTreeExpansion";
+import { FileTreeSpeedSearchChip } from "../files/FileTreeSpeedSearchChip";
 import { openFolders } from "../files/fileTreeSync";
 import { keepRowInPlace } from "../files/fileTreeViewport";
+import { useFileTreeSpeedSearch } from "../files/useFileTreeSpeedSearch";
 import { Button } from "../ui/button";
 import {
   buildDiffFileTreeUpdates,
@@ -116,6 +118,7 @@ export function DiffFileTree({
     sort: ordering.sort,
     unsafeCSS: PIERRE_TREE_UNSAFE_CSS,
   });
+  const speedSearch = useFileTreeSpeedSearch({ model });
   // The folders shown under expansionKey that already have their saved state applied.
   const appliedDirectories = useRef<{ key: string; paths: ReadonlySet<string> } | null>(null);
   const rememberCollapsedDirectories = useStableCallback(() => {
@@ -256,7 +259,12 @@ export function DiffFileTree({
   }, [model, presented, revealRequestId, selectedPath]);
 
   return (
-    <div className={cn("flex min-h-0 flex-1 flex-col bg-background", className)}>
+    <div
+      className={cn("flex min-h-0 flex-1 flex-col bg-background", className)}
+      onKeyDownCapture={speedSearch.handleKeyDownCapture}
+      onBlur={speedSearch.handleBlur}
+      onPointerDown={speedSearch.close}
+    >
       <div
         className="flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-border/60 bg-background px-2 text-xs text-muted-foreground in-data-[preview-panel-mode=inline]:mb-3 in-data-[preview-panel-mode=inline]:h-7 in-data-[preview-panel-mode=inline]:min-h-7 in-data-[preview-panel-mode=inline]:border-b-transparent"
         data-surface-subheader
@@ -289,35 +297,39 @@ export function DiffFileTree({
           </SharedTooltipTrigger>
         ) : null}
       </div>
-      <FileTree
-        model={model}
-        aria-label={ariaLabel}
-        onClickCapture={(event) => {
-          if (
-            event.defaultPrevented ||
-            event.button !== 0 ||
-            event.ctrlKey ||
-            event.metaKey ||
-            event.shiftKey ||
-            event.altKey
-          ) {
-            return;
-          }
-          // Pierre emits no change for its sole selected row; read before the click to avoid double reveals.
-          const selected = model.getSelectedPaths();
-          const path = selected.length === 1 ? selected[0] : undefined;
-          if (!path || !modelPaths.includes(path)) return;
-          const clickedSelectedRow = event.nativeEvent
-            .composedPath()
-            .some(
-              (node) => node instanceof HTMLElement && node.getAttribute("data-item-path") === path,
-            );
-          if (clickedSelectedRow) onSelectFile(presented.selectionPath(path));
-        }}
-        className="min-h-0 flex-1 overflow-hidden"
-        style={pierreTreeStyle(resolvedTheme)}
-        onPointerOver={titleClippedPierreTreeRow}
-      />
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <FileTree
+          model={model}
+          aria-label={ariaLabel}
+          onClickCapture={(event) => {
+            if (
+              event.defaultPrevented ||
+              event.button !== 0 ||
+              event.ctrlKey ||
+              event.metaKey ||
+              event.shiftKey ||
+              event.altKey
+            ) {
+              return;
+            }
+            // Pierre emits no change for its sole selected row; read before the click to avoid double reveals.
+            const selected = model.getSelectedPaths();
+            const path = selected.length === 1 ? selected[0] : undefined;
+            if (!path || !modelPaths.includes(path)) return;
+            const clickedSelectedRow = event.nativeEvent
+              .composedPath()
+              .some(
+                (node) =>
+                  node instanceof HTMLElement && node.getAttribute("data-item-path") === path,
+              );
+            if (clickedSelectedRow) onSelectFile(presented.selectionPath(path));
+          }}
+          className="min-h-0 flex-1 overflow-hidden"
+          style={pierreTreeStyle(resolvedTheme)}
+          onPointerOver={titleClippedPierreTreeRow}
+        />
+        <FileTreeSpeedSearchChip search={speedSearch.search} />
+      </div>
       {footer}
     </div>
   );
