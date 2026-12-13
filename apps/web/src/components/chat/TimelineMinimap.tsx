@@ -1,6 +1,8 @@
 import { resolveTimelineMinimapPreview, type TimelineMinimapItem } from "./timelineMinimapItems";
 import { useRef, useState, type MouseEvent } from "react";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
+import type { TimestampFormat } from "@t3tools/contracts/settings";
+import { formatChatTimestampTooltip } from "../../timestampFormat";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import {
@@ -42,6 +44,7 @@ export function TimelineMinimap({
   stripMap,
   onWheel,
   onSelect,
+  timestampFormat,
 }: {
   hasPersistentGutter: boolean;
   hitStrip: { left: number; width: number };
@@ -51,8 +54,10 @@ export function TimelineMinimap({
   stripMap: Map<string, HTMLSpanElement>;
   onWheel: (event: WheelEvent) => void;
   onSelect: (item: TimelineMinimapItem) => void;
+  timestampFormat: TimestampFormat;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const wheelTargetRef = (node: HTMLDivElement | null) => {
     if (!node) return;
@@ -266,13 +271,13 @@ export function TimelineMinimap({
                 className="pointer-events-none absolute left-8 w-80 -translate-y-1/2"
                 style={{ top: `${activeTopPercent}%` }}
               >
-                <span className="dropdown-glass block rounded-xl p-3 text-left text-popover-foreground shadow-xl shadow-black/25">
-                  <span className="block max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-sm font-medium leading-5">
+                <span className="dropdown-glass flex flex-col gap-1.5 rounded-md px-3 py-2.5 text-left text-popover-foreground text-xs shadow-xl shadow-black/25">
+                  <span className="block truncate font-medium leading-tight text-foreground">
                     {activeItem.userText ?? <T>User message</T>}
                   </span>
                   {activeItem.assistantText ? (
                     <span
-                      className="mt-1 max-h-[3.75rem] overflow-hidden text-muted-foreground text-sm leading-5"
+                      className="overflow-hidden text-muted-foreground leading-snug"
                       style={{
                         display: "-webkit-box",
                         WebkitBoxOrient: "vertical",
@@ -282,6 +287,9 @@ export function TimelineMinimap({
                       {activeItem.assistantText}
                     </span>
                   ) : null}
+                  <span className="block text-muted-foreground tabular-nums">
+                    {formatChatTimestampTooltip(activeItem.createdAt, timestampFormat, m)}
+                  </span>
                 </span>
               </span>
             ) : null}
