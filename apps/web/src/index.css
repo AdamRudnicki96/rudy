@@ -27,32 +27,11 @@
   }
 }
 
-@custom-variant focus {
-  &:focus {
-    @slot;
-  }
-  &[data-context-menu-focus] {
-    @slot;
-  }
-}
+@custom-variant focus (&:is(:focus, [data-context-menu-focus]));
 
-@custom-variant focus-visible {
-  &:focus-visible {
-    @slot;
-  }
-  &[data-context-menu-focus-visible] {
-    @slot;
-  }
-}
+@custom-variant focus-visible (&:is(:focus-visible, [data-context-menu-focus-visible]));
 
-@custom-variant focus-within {
-  &:focus-within {
-    @slot;
-  }
-  &[data-context-menu-focus-within] {
-    @slot;
-  }
-}
+@custom-variant focus-within (&:is(:focus-within, [data-context-menu-focus-within]));
 
 /* Secondary hovering pointers reveal sidebar actions on touch-primary devices. */
 @custom-variant any-hover {
