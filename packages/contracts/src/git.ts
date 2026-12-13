@@ -226,6 +226,16 @@ const VcsStatusChangeRequest = Schema.Struct({
   updatedAt: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
+/** How a working tree file differs from HEAD. Modified files carry none, and older servers send none. */
+export const VcsWorkingTreeFileChange = Schema.Literals([
+  "added",
+  "deleted",
+  "renamed",
+  "untracked",
+  "conflicted",
+]);
+export type VcsWorkingTreeFileChange = typeof VcsWorkingTreeFileChange.Type;
+
 const VcsStatusLocalShape = {
   isRepo: Schema.Boolean,
   sourceControlProvider: Schema.optional(SourceControlProviderInfo),
@@ -242,6 +252,8 @@ const VcsStatusLocalShape = {
         path: GitFilePath,
         insertions: NonNegativeInt,
         deletions: NonNegativeInt,
+        // An untracked folder is one entry whose path ends in a slash.
+        change: Schema.optional(VcsWorkingTreeFileChange),
       }),
     ),
     filesOmitted: Schema.optional(Schema.Boolean),

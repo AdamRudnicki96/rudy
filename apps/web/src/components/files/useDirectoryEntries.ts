@@ -11,23 +11,57 @@ import { m } from "~/i18n/messages";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { projectEnvironment } from "~/state/projects";
 
+import type { Listings } from "./fileTreeListings";
+
+// A closed panel's listings, so reopening it within an idle listing query's TTL paints its last
+// tree at once and reads again only what is on screen.
+const SNAPSHOT_TTL_MS = 5 * 60_000;
+const MAX_SNAPSHOTS = 8;
+const snapshots = new Map<string, { readonly listings: Listings; readonly savedAt: number }>();
+
+function readSnapshot(key: string): Listings | null {
+  const snapshot = snapshots.get(key);
+  if (snapshot === undefined || performance.now() - snapshot.savedAt > SNAPSHOT_TTL_MS) {
+    snapshots.delete(key);
+    return null;
+  }
+  return snapshot.listings;
+}
+
+function saveSnapshot(key: string, listings: Listings): void {
+  snapshots.delete(key);
+  if (!listings.has("")) {
+    return;
+  }
+  snapshots.set(key, { listings, savedAt: performance.now() });
+  for (const oldest of snapshots.keys()) {
+    if (snapshots.size <= MAX_SNAPSHOTS) {
+      break;
+    }
+    snapshots.delete(oldest);
+  }
+}
+
 export function useDirectoryEntries(environmentId: EnvironmentId, cwd: string) {
-  const [directories, setDirectories] = useState(new Map<string, readonly ProjectEntry[]>());
+  const snapshotKey = `${environmentId}:${cwd}`;
+  const [seed] = useState(() => readSnapshot(snapshotKey));
+  const [directories, setDirectories] = useState<Listings>(() => seed ?? new Map());
   const [errors, setErrors] = useState(new Map<string, string>());
   const [pending, setPending] = useState(1);
   const [loadingDirectories, setLoadingDirectories] = useState<ReadonlySet<string>>(
-    () => new Set([""]),
+    () => new Set(seed === null ? [""] : []),
   );
   // Source of truth for `directories`, so a listing can purge folders it no longer holds.
-  const listings = useRef(new Map<string, readonly ProjectEntry[]>());
+  const listings = useRef<Listings>(seed ?? new Map());
   const requests = useRef(new Map<string, Promise<void>>());
   const detachedRequests = useRef(new Map<string, Promise<void>>());
   const followUpRefreshes = useRef(new Map<string, Promise<void>>());
-  const loaded = useRef(new Set<string>());
-  const requested = useRef(new Set<string>());
+  const loaded = useRef(new Set(seed?.keys()));
+  const requested = useRef(new Set(seed?.keys()));
   // Listed folders a refresh has not read again yet. `revalidate` reads one once it is on screen.
-  const stale = useRef(new Set<string>());
+  const stale = useRef(new Set([...(seed?.keys() ?? [])].filter((path) => path !== "")));
   const active = useRef(true);
+  const rootRead = useRef(false);
   const running = useRef(0);
   const waiting = useRef<Array<() => void>>([]);
 
@@ -163,23 +197,19 @@ export function useDirectoryEntries(environmentId: EnvironmentId, cwd: string) {
     return startRequest(directoryPath, refresh);
   };
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts the root directory read on mount and marks the hook inactive so late reads are ignored
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts the root directory read on mount, keeps the listings for a reopen and marks the hook inactive so late reads are ignored
   useEffect(() => {
     active.current = true;
-    if (!requests.current.has("") && !loaded.current.has("")) void startRequest("", false);
+    if (!rootRead.current) {
+      rootRead.current = true;
+      // A seeded root is shown already, so its read is a refresh that publishes only a change.
+      void startRequest("", seed !== null);
+    }
     return () => {
       active.current = false;
+      saveSnapshot(snapshotKey, listings.current);
     };
-  }, [startRequest]);
-
-  // A folder read fails at once while its environment is unreachable; read it again once a new
-  // session is up rather than leaving the error until someone retries by hand.
-  const sessionGeneration = environmentCatalog.sessionGenerationAtom(environmentId);
-  // A listener alone does not compute the atom, so nothing would follow the connection.
-  useAtomMount(sessionGeneration);
-  useAtomSubscribe(sessionGeneration, () => {
-    for (const path of errors.keys()) void load(path);
-  });
+  }, [seed, snapshotKey, startRequest]);
 
   const entries: ProjectEntry[] = [];
   const visit = (path: string) => {
@@ -217,8 +247,20 @@ export function useDirectoryEntries(environmentId: EnvironmentId, cwd: string) {
     }
   };
 
+  // A folder read fails at once while its environment is unreachable, and the workspace can change
+  // while it is. Once a new session is up, read the root and failed folders again and the rest as
+  // they come on screen, rather than leaving errors or old listings until someone refreshes.
+  const sessionGeneration = environmentCatalog.sessionGenerationAtom(environmentId);
+  // A listener alone does not compute the atom, so nothing would follow the connection.
+  useAtomMount(sessionGeneration);
+  useAtomSubscribe(sessionGeneration, () => {
+    refresh();
+  });
+
   return {
+    directories,
     entries,
+    folderErrors: errors,
     load,
     refresh,
     revalidate,

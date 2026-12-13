@@ -11,8 +11,20 @@ const entries: readonly ProjectEntry[] = [
   { path: "README.md", kind: "file" },
 ];
 const loadingDirectories: ReadonlySet<string> = new Set();
+
+function listingsOf(listed: readonly ProjectEntry[]): ReadonlyMap<string, readonly ProjectEntry[]> {
+  const listings = new Map<string, ProjectEntry[]>([["", []]]);
+  for (const entry of listed) {
+    const parent = entry.path.slice(0, Math.max(0, entry.path.lastIndexOf("/")));
+    listings.set(parent, [...(listings.get(parent) ?? []), entry]);
+  }
+  return listings;
+}
+
 const directory: {
+  directories: ReadonlyMap<string, readonly ProjectEntry[]>;
   entries: readonly ProjectEntry[];
+  folderErrors: ReadonlyMap<string, string>;
   load: () => Promise<void>;
   refresh: () => void;
   revalidate: (directoryPath: string) => void;
@@ -21,7 +33,9 @@ const directory: {
   isPending: boolean;
   loadingDirectories: ReadonlySet<string>;
 } = {
+  directories: listingsOf(entries),
   entries,
+  folderErrors: new Map(),
   load: () => Promise.resolve(),
   refresh: () => {},
   revalidate: () => {},
@@ -55,11 +69,16 @@ function findTreeRow(path: string): HTMLElement | null {
   return null;
 }
 
-function withDirectoryListing(listing: readonly ProjectEntry[]): Disposable {
+function setDirectoryListing(listing: readonly ProjectEntry[]): void {
   directory.entries = listing;
+  directory.directories = listingsOf(listing);
+}
+
+function withDirectoryListing(listing: readonly ProjectEntry[]): Disposable {
+  setDirectoryListing(listing);
   return {
     [Symbol.dispose]: () => {
-      directory.entries = entries;
+      setDirectoryListing(entries);
       directory.ready = true;
     },
   };
@@ -126,13 +145,13 @@ describe("FileBrowserPanel", () => {
     await userEvent.fill(search, "generated-");
     await vi.waitFor(() => expect(findTreeRow("lib/generated-existing.ts")).not.toBeNull());
 
-    directory.entries = [
+    setDirectoryListing([
       ...directory.entries,
       ...Array.from({ length: 2_000 }, (_, index): ProjectEntry => {
         const name = String((index * 7_919) % 2_000).padStart(4, "0");
         return { path: `src/generated-${name}.ts`, kind: "file" };
       }),
-    ];
+    ]);
     await screen.rerender(renderPanel());
 
     await vi.waitFor(() => expect(findTreeRow("src/generated-0000.ts")).not.toBeNull());

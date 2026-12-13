@@ -8,18 +8,27 @@ import { useEffect } from "react";
 import { act, render } from "../../../test/render";
 import { expect, it, vi } from "vite-plus/test";
 
-const { listEntries, mocks } = vi.hoisted(() => ({
-  listEntries: vi.fn(),
-  mocks: {
-    reconnect: false,
-    generation: 0,
-    reachable: null as unknown as Atom.Writable<boolean>,
-    connectedSession: null as unknown as Atom.Writable<number>,
-  },
-}));
+const { listEntries, mocks, sessionGeneration } = vi.hoisted(() => {
+  const sessionGeneration: { current: Atom.Atom<number> | null } = { current: null };
+  return {
+    listEntries: vi.fn(),
+    mocks: {
+      reconnect: false,
+      generation: 0,
+      reachable: null as unknown as Atom.Writable<boolean>,
+      connectedSession: null as unknown as Atom.Writable<number>,
+    },
+    sessionGeneration,
+  };
+});
 vi.mock("~/connection/catalog", () => ({
   environmentCatalog: {
-    sessionGenerationAtom: () => Atom.make((get) => get(mocks.connectedSession)),
+    sessionGenerationAtom: () => {
+      if (sessionGeneration.current === null) {
+        throw new Error("setup() creates the session generation atom");
+      }
+      return sessionGeneration.current;
+    },
   },
 }));
 vi.mock("~/state/projects", () => {
@@ -57,6 +66,10 @@ function setup() {
   mocks.generation++;
   mocks.reachable = Atom.make(false);
   mocks.connectedSession = Atom.make(1);
+  const connectedSession = mocks.connectedSession;
+  sessionGeneration.current = Atom.make((get) => get(connectedSession));
+  // A remount reads the listings an earlier mount of the same folder left behind.
+  const cwd = `/workspace-${mocks.generation}`;
   let view!: ReturnType<typeof useDirectoryEntries>;
   const calls: Array<{
     path: string;
@@ -66,7 +79,7 @@ function setup() {
   let activeQueries = 0;
   let peakQueries = 0;
   function HookProbe() {
-    const result = useDirectoryEntries(EnvironmentId.make("files-test"), "/workspace");
+    const result = useDirectoryEntries(EnvironmentId.make("files-test"), cwd);
     useEffect(() => {
       view = result;
     });
@@ -188,6 +201,29 @@ it("retains the four-query concurrency bound across directories and refreshes", 
     expect(state.calls.filter((call) => call.path === path).length).toBeLessThanOrEqual(3);
   }
   expect(state.view.isPending).toBe(false);
+});
+
+it("shows a remounted folder's last listings at once and reads them again in the background", async () => {
+  const state = setup();
+  const folder = { path: "src", kind: "directory" } as const;
+  const child = { path: "src/a.ts", kind: "file" } as const;
+  {
+    // The hook probe does not navigate.
+    await using _screen = await render(<state.Probe />, { router: false });
+    await state.settle(0, [folder]);
+    await act(async () => {
+      void state.view.load("src");
+    });
+    await state.settle(1, [child]);
+  }
+
+  // The hook probe does not navigate.
+  await using _screen = await render(<state.Probe />, { router: false });
+  expect(state.view.ready).toBe(true);
+  expect(state.view.entries).toEqual([folder, child]);
+  expect(state.calls.map((call) => call.path)).toEqual(["", "src", ""]);
+  await act(async () => state.view.revalidate("src"));
+  expect(state.calls.map((call) => call.path)).toEqual(["", "src", "", "src"]);
 });
 
 function ReconnectProbe() {

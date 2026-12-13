@@ -1,29 +1,56 @@
+import type { FileTreeLabelsOption } from "@pierre/trees";
+import type { useGT } from "gt-react";
 import type { CSSProperties, PointerEvent } from "react";
+
+/** The CSS highlight that marks typed text in row names while a tree search is open. */
+export const FILE_TREE_SPEED_SEARCH_HIGHLIGHT = "t3-file-tree-speed-search";
 
 export const PIERRE_TREE_UNSAFE_CSS = `
   :host {
     --trees-bg-override: transparent;
+    --trees-bg-muted-override: color-mix(in srgb, currentColor 7%, transparent);
     --trees-selected-bg-override: color-mix(in srgb, currentColor 12%, transparent);
-    --trees-hover-bg-override: color-mix(in srgb, currentColor 7%, transparent);
+    --trees-selected-focused-border-color-override: transparent;
+    --trees-focus-ring-color-override: var(--ring);
     --trees-border-color-override: color-mix(in srgb, currentColor 14%, transparent);
+    --trees-indent-guide-bg-override: color-mix(in srgb, currentColor 16%, transparent);
+    /* Names take the app's change colors; the blue-orange diff scheme swaps red for orange. */
+    --trees-git-modified-color-override: var(--info-foreground);
+    --trees-git-added-color-override: var(--diff-addition-foreground);
+    --trees-git-untracked-color-override: var(--diff-deletion-foreground);
+    --trees-padding-inline-override: 0px;
+    --trees-item-margin-x-override: 0px;
+    --trees-item-padding-x-override: 12px;
+    --trees-border-radius-override: 0px;
     --trees-font-family-override: var(--font-sans);
     --trees-font-size-override: 0.75rem;
     --trees-scrollbar-thumb-override: var(--app-scrollbar-thumb);
   }
+  /* The selection turns blue only while the tree has focus, which shows where keys go. */
+  :host(:focus-within) {
+    --trees-selected-bg-override: light-dark(
+      color-mix(in srgb, var(--primary) 18%, transparent),
+      color-mix(in srgb, var(--primary) 36%, transparent)
+    );
+  }
+  [data-item-section='spacing-item'] { opacity: 1; }
   [data-file-tree-virtualized-scroll='true']::-webkit-scrollbar-thumb { border: 0; border-radius: 3px; }
   [data-file-tree-virtualized-scroll='true']::-webkit-scrollbar-thumb:hover,
   [data-file-tree-virtualized-scroll='true']::-webkit-scrollbar-thumb:active {
     background-color: var(--app-scrollbar-thumb-hover);
   }
-  [data-truncate-content='visible'] { overflow: hidden; text-overflow: ellipsis; }
-  [data-truncate-marker] { display: none; }
   *, *::before, *::after { transition: none !important; }
-  button[data-type='item'], button[data-type='item']::before { border-radius: var(--radius-md); }
-  svg[data-icon-name='t3-tree-icon-loading'] { opacity: 0.6; }
-  @media (prefers-reduced-motion: no-preference) {
-    svg[data-icon-name='t3-tree-icon-loading'] { animation: t3-tree-spin 1s linear infinite; }
+  /* Under the marker only, so rows do not compute a highlight style while nobody searches. */
+  :host([data-speed-search]) [data-item-section='content'] ::highlight(${FILE_TREE_SPEED_SEARCH_HIGHLIGHT}) {
+    color: var(
+      --app-theme-search-match-foreground,
+      light-dark(oklch(0.216164 0.028283 77.423), oklch(0.970151 0 0))
+    );
+    background-color: var(
+      --app-theme-search-match-background,
+      light-dark(oklch(0.915 0.11 85), oklch(0.45 0.09 85))
+    );
   }
-  @keyframes t3-tree-spin { to { transform: rotate(360deg); } }
 `;
 
 export function pierreTreeStyle(colorScheme: "light" | "dark"): CSSProperties {
@@ -35,19 +62,41 @@ export function pierreTreeStyle(colorScheme: "light" | "dark"): CSSProperties {
   };
 }
 
+export function pierreTreeLabels(gt: ReturnType<typeof useGT>): FileTreeLabelsOption {
+  return {
+    folderLoading: gt`Loading…`,
+    folderLoadError: gt`Load failed`,
+    contextMenuTrigger: gt`Options`,
+    containsGitStatusTitle: gt`Contains git status items`,
+    gitStatusTitles: {
+      added: gt`Git status: added`,
+      deleted: gt`Git status: deleted`,
+      ignored: gt`Git status: ignored`,
+      modified: gt`Git status: modified`,
+      renamed: gt`Git status: renamed`,
+      untracked: gt`Git status: untracked`,
+    },
+  };
+}
+
 // Clipped labels are unreadable and the tree cannot scroll sideways, so a clipped row gets its full name as a native tooltip.
-export function titleClippedPierreTreeRow(event: PointerEvent<HTMLElement>) {
+export function titleClippedPierreTreeRow(event: PointerEvent<HTMLElement>): void {
   const row = event.nativeEvent
     .composedPath()
     .find(
       (node): node is HTMLElement =>
         node instanceof HTMLElement && node.matches("button[data-type='item']"),
     );
-  if (!row) return;
+  if (!row) {
+    return;
+  }
   const label = row.getAttribute("aria-label");
-  const clipped = Array.from(
-    row.querySelectorAll<HTMLElement>("[data-truncate-content='visible']"),
-  ).some((element) => element.scrollWidth > element.clientWidth);
-  if (label && clipped) row.title = label;
-  else row.removeAttribute("title");
+  const clipped = Array.from(row.querySelectorAll<HTMLElement>("[data-truncate-container]")).some(
+    (element) => element.scrollWidth > element.clientWidth,
+  );
+  if (label && clipped) {
+    row.title = label;
+  } else {
+    row.removeAttribute("title");
+  }
 }
