@@ -8,6 +8,7 @@ describe("Pierre file icons", () => {
       [
         ...Object.values(T3_PIERRE_ICONS.byFileName),
         ...Object.values(T3_PIERRE_ICONS.byFileExtension),
+        ...Object.values(T3_PIERRE_ICONS.remap),
       ].filter((name) => name.startsWith("t3-")),
     );
     for (const iconName of customIconNames) {
