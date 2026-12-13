@@ -643,6 +643,7 @@ export class GhosttyTerminalSurface {
   private selectionMoved = false;
   private composing = false;
   private focused = false;
+  private heldForMenu = false;
   private resizeNotified = false;
   private canvasConfigured = false;
   private canvasDevicePixelRatio = 0;
@@ -1023,6 +1024,27 @@ export class GhosttyTerminalSurface {
     this.input.focus({ preventScroll: true });
   }
 
+  /**
+   * Keeps focus, the cursor and link hover while the app's context menu borrows focus and
+   * covers the canvas, as a native menu leaves its window key; programs that track focus
+   * see no focus-out. Call before showing the menu and release once it closes.
+   */
+  holdForContextMenu(): () => void {
+    this.heldForMenu = true;
+    return () => {
+      if (!this.heldForMenu || this.disposed) {
+        this.heldForMenu = false;
+        return;
+      }
+      this.heldForMenu = false;
+      // The pointer may have left while the menu was open; the next move restores the hover.
+      this.onPointerLeave();
+      if (!this.input.matches(":focus")) {
+        this.onBlur();
+      }
+    };
+  }
+
   /** Claims before reading; later shortcut or native pastes supersede the pending read. */
   async pasteFromClipboard(
     readText: () => Promise<string>,
@@ -1312,6 +1334,9 @@ export class GhosttyTerminalSurface {
   };
 
   private readonly onBlur = () => {
+    if (this.heldForMenu) {
+      return;
+    }
     this.setFocused(false);
     this.pasteShortcutGesture = null;
     this.refreshHoveredLink();
@@ -1654,6 +1679,9 @@ export class GhosttyTerminalSurface {
   }
 
   private readonly onPointerLeave = () => {
+    if (this.heldForMenu) {
+      return;
+    }
     this.lastMouseMotionData = null;
     this.clearHoveredLink();
   };
@@ -1844,7 +1872,12 @@ export class GhosttyTerminalSurface {
   }
 
   private readonly onMouseDown = (event: MouseEvent) => {
-    if (event.button === 0 || (event.button === 1 && isMiddleClickPastePlatform())) {
+    // A right press would otherwise focus the pane's container, so the menu opened over an unfocused terminal.
+    if (
+      event.button === 0 ||
+      event.button === 2 ||
+      (event.button === 1 && isMiddleClickPastePlatform())
+    ) {
       event.preventDefault();
     }
     this.focus();

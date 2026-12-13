@@ -4,29 +4,57 @@ import type { ContextMenuSource } from "@t3tools/contracts";
 const keyboardContextMenus = new WeakSet<Event>();
 
 const OPENER_TTL_MS = 1_000;
-let pendingOpener: { readonly element: Element; readonly at: number } | null = null;
+let pendingOpener: { readonly path: readonly Element[]; readonly at: number } | null = null;
 
-/** The element whose handler just asked for a menu, so the menu can mark it while open. */
-export function takeContextMenuOpener(): Element | null {
+type MenuOpeningEvent = {
+  readonly nativeEvent?: Event;
+  readonly composedPath?: () => EventTarget[];
+  readonly currentTarget?: EventTarget | null;
+};
+
+/**
+ * Remembers every element under the event that asks for a menu, shadow roots included, so
+ * the menu can hold their hover look while it covers the page. Call it during dispatch:
+ * composedPath() is empty afterwards.
+ */
+function rememberContextMenuOpener(event: MenuOpeningEvent): void {
+  if (typeof Element === "undefined") {
+    return;
+  }
+  const dispatched = event.nativeEvent ?? event;
+  const path = typeof dispatched.composedPath === "function" ? dispatched.composedPath() : [];
+  const elements = (path.length > 0 ? path : [event.currentTarget]).filter(
+    (node): node is Element => node instanceof Element,
+  );
+  if (elements.length > 0) {
+    pendingOpener = { path: elements, at: performance.now() };
+  }
+}
+
+/** Remembers every right-click, so menus whose handlers never pass their event still hold the page. */
+export function trackContextMenuOpeners(
+  target: Pick<Window, "addEventListener" | "removeEventListener"> = window,
+): () => void {
+  target.addEventListener("contextmenu", rememberContextMenuOpener, true);
+  return () => target.removeEventListener("contextmenu", rememberContextMenuOpener, true);
+}
+
+/** The elements under the gesture that just asked for a menu, innermost first. */
+export function takeContextMenuOpener(): readonly Element[] {
   const opener = pendingOpener;
   pendingOpener = null;
-  if (opener === null || !opener.element.isConnected) {
-    return null;
+  if (opener === null || performance.now() - opener.at > OPENER_TTL_MS) {
+    return [];
   }
-  return performance.now() - opener.at <= OPENER_TTL_MS ? opener.element : null;
+  return opener.path.filter((element) => element.isConnected);
 }
 
 // Chromium uses no button for keyboard context menus and zero clicks for keyboard activation.
 export function contextMenuSourceOf(
-  event: Pick<MouseEvent, "type" | "button" | "detail"> & {
-    readonly nativeEvent?: Event;
-    readonly currentTarget?: EventTarget | null;
-  },
+  event: Pick<MouseEvent, "type" | "button" | "detail"> & MenuOpeningEvent,
 ): ContextMenuSource {
-  // Every menu handler passes its event here, while currentTarget is still the handler's element.
-  if (typeof Element !== "undefined" && event.currentTarget instanceof Element) {
-    pendingOpener = { element: event.currentTarget, at: performance.now() };
-  }
+  // Every menu handler passes its event here, while it is still being dispatched.
+  rememberContextMenuOpener(event);
   if (event.nativeEvent !== undefined && keyboardContextMenus.has(event.nativeEvent)) {
     return "keyboard";
   }

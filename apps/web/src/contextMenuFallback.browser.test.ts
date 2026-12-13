@@ -88,7 +88,7 @@ it("marks its opener and swallows the click that dismisses it", async () => {
   });
 
   await userEvent.click(fixture.origin, { button: "right" });
-  expect(fixture.origin.hasAttribute("data-context-menu-target")).toBe(true);
+  expect(fixture.origin.hasAttribute("data-context-menu-hover")).toBe(true);
 
   // The opening gesture cannot dismiss its own menu, so retry until a press outside lands.
   await vi.waitFor(async () => {
@@ -96,9 +96,44 @@ it("marks its opener and swallows the click that dismisses it", async () => {
     expect(isContextMenuOpen()).toBe(false);
   });
   await expect(result).resolves.toBeNull();
-  expect(fixture.origin.hasAttribute("data-context-menu-target")).toBe(false);
+  expect(fixture.origin.hasAttribute("data-context-menu-hover")).toBe(false);
   expect(pageClicks).toBe(0);
   await userEvent.click(page);
   expect(pageClicks).toBe(1);
   page.remove();
+});
+
+it("holds the hover and focus of the page beneath it, inside shadow roots too", async () => {
+  using _fixture = setup();
+  const host = document.createElement("div");
+  const row = document.createElement("button");
+  host.attachShadow({ mode: "open" }).append(row);
+  document.body.append(host);
+  row.focus();
+  let result: Promise<string | null> | undefined;
+  // Like the file tree, the handler sits outside the shadow root that holds the row.
+  host.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    result = showContextMenuFallback(items, { x: 0, y: 0 }, contextMenuSourceOf(event));
+  });
+
+  row.dispatchEvent(
+    new MouseEvent("contextmenu", { bubbles: true, cancelable: true, composed: true }),
+  );
+  expect(document.activeElement?.closest('[data-context-menu="true"]')).not.toBeNull();
+  for (const element of [row, host, document.body]) {
+    expect(element.hasAttribute("data-context-menu-hover")).toBe(true);
+    expect(element.hasAttribute("data-context-menu-focus-within")).toBe(true);
+  }
+  expect(row.hasAttribute("data-context-menu-focus")).toBe(true);
+
+  press("Escape");
+  await expect(result).resolves.toBeNull();
+  expect(host.shadowRoot?.activeElement).toBe(row);
+  for (const element of [row, host, document.body]) {
+    expect(element.hasAttribute("data-context-menu-hover")).toBe(false);
+    expect(element.hasAttribute("data-context-menu-focus-within")).toBe(false);
+  }
+  expect(row.hasAttribute("data-context-menu-focus")).toBe(false);
+  host.remove();
 });

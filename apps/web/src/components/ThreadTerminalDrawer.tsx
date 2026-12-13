@@ -1031,6 +1031,7 @@ function TerminalSessionViewport({
         clearSelectionAction();
         const selectionAction = readSelectionAction();
         const requestId = selectionActionRequestIdRef.current;
+        const releaseTerminal = terminalRef.current.holdForContextMenu();
         let clicked: TerminalContextMenuAction | null;
         try {
           clicked = await localApi.contextMenu.show(
@@ -1053,10 +1054,12 @@ function TerminalSessionViewport({
             contextMenuSourceOf(event),
           );
         } catch (error) {
+          releaseTerminal();
           reportIfCurrent(requestId, error, m(msg("Unable to open the terminal context menu")));
           focusIfCurrent(requestId);
           return;
         }
+        releaseTerminal();
         if (requestId !== selectionActionRequestIdRef.current || clicked === null) {
           return;
         }

@@ -14,18 +14,24 @@
 /* Window Controls Overlay: active when Electron exposes native titlebar control geometry. */
 @custom-variant wco (&:is(.wco, .wco *));
 
-/* The element a context menu was opened from keeps its hover look while the menu
-   covers the page (contextMenuFallback.ts sets the attribute). */
+/* While a context menu covers the page it keeps the hover and focus the page had when
+   it opened, like a native menu (contextMenuFallback.ts sets the attributes). */
 @custom-variant hover {
   @media (hover: hover) {
     &:hover {
       @slot;
     }
   }
-  &[data-context-menu-target] {
+  &[data-context-menu-hover] {
     @slot;
   }
 }
+
+@custom-variant focus (&:is(:focus, [data-context-menu-focus]));
+
+@custom-variant focus-visible (&:is(:focus-visible, [data-context-menu-focus-visible]));
+
+@custom-variant focus-within (&:is(:focus-within, [data-context-menu-focus-within]));
 
 /* Secondary hovering pointers reveal sidebar actions on touch-primary devices. */
 @custom-variant any-hover {
@@ -34,7 +40,7 @@
       @slot;
     }
   }
-  &[data-context-menu-target] {
+  &[data-context-menu-hover] {
     @slot;
   }
 }
