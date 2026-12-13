@@ -237,12 +237,12 @@ interface FileTreeSkeletonProps {
 
 function FileTreeSkeleton({ rowHeight }: FileTreeSkeletonProps): ReactElement {
   return (
-    <div aria-hidden className="min-h-0 flex-1 overflow-hidden px-2">
+    <div aria-hidden className="min-h-0 flex-1 overflow-hidden">
       {skeletonRows.map((row) => (
         <div
           key={row.width}
           className="flex items-center gap-1.5"
-          style={{ height: rowHeight, paddingInlineStart: 8 + row.depth * 12 }}
+          style={{ height: rowHeight, paddingInlineStart: 13 + row.depth * 19 }}
         >
           <Skeleton className="size-3.5 shrink-0" />
           <Skeleton className="h-2.5" style={{ width: row.width }} />

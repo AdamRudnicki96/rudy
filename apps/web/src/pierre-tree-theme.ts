@@ -5,20 +5,34 @@ import type { CSSProperties, PointerEvent } from "react";
 export const PIERRE_TREE_UNSAFE_CSS = `
   :host {
     --trees-bg-override: transparent;
+    --trees-bg-muted-override: color-mix(in srgb, currentColor 7%, transparent);
     --trees-selected-bg-override: color-mix(in srgb, currentColor 12%, transparent);
-    --trees-hover-bg-override: color-mix(in srgb, currentColor 7%, transparent);
+    --trees-selected-focused-border-color-override: transparent;
+    --trees-focus-ring-color-override: var(--ring);
     --trees-border-color-override: color-mix(in srgb, currentColor 14%, transparent);
+    --trees-indent-guide-bg-override: color-mix(in srgb, currentColor 16%, transparent);
+    --trees-padding-inline-override: 0px;
+    --trees-item-margin-x-override: 0px;
+    --trees-item-padding-x-override: 12px;
+    --trees-border-radius-override: 0px;
     --trees-font-family-override: var(--font-sans);
     --trees-font-size-override: 0.75rem;
     --trees-scrollbar-thumb-override: var(--app-scrollbar-thumb);
   }
+  /* The selection turns blue only while the tree has focus, which shows where keys go. */
+  :host(:focus-within) {
+    --trees-selected-bg-override: light-dark(
+      color-mix(in srgb, var(--primary) 18%, transparent),
+      color-mix(in srgb, var(--primary) 36%, transparent)
+    );
+  }
+  [data-item-section='spacing-item'] { opacity: 1; }
   [data-file-tree-virtualized-scroll='true']::-webkit-scrollbar-thumb { border: 0; border-radius: 3px; }
   [data-file-tree-virtualized-scroll='true']::-webkit-scrollbar-thumb:hover,
   [data-file-tree-virtualized-scroll='true']::-webkit-scrollbar-thumb:active {
     background-color: var(--app-scrollbar-thumb-hover);
   }
   *, *::before, *::after { transition: none !important; }
-  button[data-type='item'], button[data-type='item']::before { border-radius: var(--radius-md); }
 `;
 
 export function pierreTreeStyle(colorScheme: "light" | "dark"): CSSProperties {
