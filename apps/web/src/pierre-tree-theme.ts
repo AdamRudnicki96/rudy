@@ -11,6 +11,10 @@ export const PIERRE_TREE_UNSAFE_CSS = `
     --trees-focus-ring-color-override: var(--ring);
     --trees-border-color-override: color-mix(in srgb, currentColor 14%, transparent);
     --trees-indent-guide-bg-override: color-mix(in srgb, currentColor 16%, transparent);
+    /* Names take the app's change colors; the blue-orange diff scheme swaps red for orange. */
+    --trees-git-modified-color-override: var(--info-foreground);
+    --trees-git-added-color-override: var(--diff-addition-foreground);
+    --trees-git-untracked-color-override: var(--diff-deletion-foreground);
     --trees-padding-inline-override: 0px;
     --trees-item-margin-x-override: 0px;
     --trees-item-padding-x-override: 12px;

@@ -47,6 +47,7 @@ import {
 import { joinHostPath } from "./filePath";
 import { isMarkdownPreviewFile } from "./filePreviewMode";
 import { createFileTreeDragMentionController } from "./fileTreeDragMention";
+import { fileTreeGitStatus, repositoryPathPrefix, type WorkingTreeFile } from "./fileTreeGitStatus";
 import {
   readExpandedDirectories,
   subscribeOncePerTask,
@@ -71,6 +72,8 @@ import { loadFileAncestors } from "./loadFileAncestors";
 import { useDirectoryEntries } from "./useDirectoryEntries";
 import { useFileDownload } from "./useFileDownload";
 import { useProjectPathSearch } from "~/state/queries";
+import { useEnvironmentQuerySelector } from "~/state/query";
+import { vcsEnvironment } from "~/state/vcs";
 import type { FileTabMode } from "~/rightPanelStore";
 import { cn, isMacPlatform } from "~/lib/utils";
 import { type PreviewAction, subscribePreviewAction } from "../preview/previewActionBus";
@@ -212,6 +215,7 @@ function isSameSet(left: ReadonlySet<string>, right: ReadonlySet<string>): boole
 }
 
 const noEntries: readonly ProjectEntry[] = [];
+const noChangedFiles: readonly WorkingTreeFile[] = [];
 
 // A symlink to its own parent lists itself as an only child without end.
 const MAX_FOLDERS_OPENED_WITH_PARENT = 16;
@@ -293,6 +297,17 @@ export default function FileBrowserPanel({
     undefined,
     messages,
   );
+  const workingTree = useEnvironmentQuerySelector(
+    hostFolder
+      ? null
+      : vcsEnvironment.status({
+          environmentId,
+          input: { cwd, includeRemote: false, omitWorkingTreeFiles: false },
+        }),
+    (result) => (AsyncResult.isSuccess(result) ? result.value.workingTree : null),
+  );
+  const changedFiles = workingTree?.files ?? noChangedFiles;
+  const repositoryPrefix = repositoryPathPrefix(cwd, workingTree?.rootPath);
   const isSearching = query.trim().length > 0;
   // A pending search keeps its last matches, so the tree does not drop and re-add them per key.
   const searchMatches = isSearching ? pathSearch.entries : noEntries;
@@ -613,17 +628,12 @@ export default function FileBrowserPanel({
     restored,
     searchMatches,
   ]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes ignored-file status into the imperative Pierre tree model before paint
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes ignored and changed-file status into the imperative Pierre tree model before paint
   useLayoutEffect(() => {
     model.setGitStatus(
-      entries
-        .filter((entry) => entry.ignored)
-        .map((entry) => ({
-          path: treePath(entry),
-          status: "ignored",
-        })),
+      fileTreeGitStatus({ entries, files: changedFiles, prefix: repositoryPrefix }),
     );
-  }, [entries, model]);
+  }, [changedFiles, entries, model, repositoryPrefix]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads the selected file's ancestor directories and aborts on cleanup
   useEffect(() => {
     if (!selectedPath) return;
