@@ -301,6 +301,44 @@ interface SubmenuSafePolygon {
   stop: () => void;
 }
 
+function parentAcrossShadowRoots(element: Element): Element | null {
+  const parent = element.parentNode;
+  return typeof ShadowRoot !== "undefined" && parent instanceof ShadowRoot
+    ? parent.host
+    : element.parentElement;
+}
+
+/**
+ * Like a native menu, which leaves its window key, the page keeps the hover and focus it
+ * had when the menu opened, though the backdrop takes the pointer and the menu takes focus.
+ * The hover, focus, focus-visible and focus-within variants in index.css (and the Pierre
+ * tree theme) match these markers.
+ */
+function holdPageState(hovered: readonly Element[], focused: Element | null): () => void {
+  const marked: Array<readonly [Element, string]> = [];
+  const mark = (element: Element, attribute: string) => {
+    element.setAttribute(attribute, "");
+    marked.push([element, attribute]);
+  };
+  for (const element of hovered) {
+    mark(element, "data-context-menu-hover");
+  }
+  if (typeof Element !== "undefined" && focused instanceof Element) {
+    mark(focused, "data-context-menu-focus");
+    if (focused.matches(":focus-visible")) {
+      mark(focused, "data-context-menu-focus-visible");
+    }
+    for (let node: Element | null = focused; node !== null; node = parentAcrossShadowRoots(node)) {
+      mark(node, "data-context-menu-focus-within");
+    }
+  }
+  return () => {
+    for (const [element, attribute] of marked) {
+      element.removeAttribute(attribute);
+    }
+  };
+}
+
 let activeContextMenuDismiss: ((restoreFocus?: boolean) => void) | null = null;
 let shortcutLabeler: ((command: KeybindingCommand) => string | null) | null = null;
 
@@ -340,6 +378,7 @@ export function showContextMenuFallback<T extends string>(
       focusedElement = focusedElement.shadowRoot.activeElement;
     }
     const previouslyFocusedElement = focusedElement instanceof HTMLElement ? focusedElement : null;
+    const releasePageState = holdPageState(opener, previouslyFocusedElement);
     const menuStack: HTMLDivElement[] = [];
     const submenuTriggerStack: Array<HTMLButtonElement | undefined> = [];
     const safePolygonByLevel: Array<SubmenuSafePolygon | undefined> = [];
@@ -355,8 +394,6 @@ export function showContextMenuFallback<T extends string>(
     backdrop.addEventListener("mousedown", (event) => event.preventDefault());
     backdrop.addEventListener("contextmenu", (event) => event.preventDefault());
     document.body.appendChild(backdrop);
-    // Styled through the `hover` variant in index.css, so the opener keeps its hover look.
-    opener?.setAttribute("data-context-menu-target", "");
 
     const releaseBackdrop = () => {
       if (!isBackdropPressed) {
@@ -404,7 +441,7 @@ export function showContextMenuFallback<T extends string>(
       for (const menu of menuStack) {
         menu.remove();
       }
-      opener?.removeAttribute("data-context-menu-target");
+      releasePageState();
       releaseBackdrop();
       if (shouldRestoreFocus && previouslyFocusedElement?.isConnected) {
         previouslyFocusedElement.focus({ preventScroll: true });

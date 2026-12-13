@@ -6,6 +6,7 @@ import "./index.css";
 
 import { trackKeyboardLayout } from "./keyboardLayout";
 import { installChromeContextMenuGuard } from "./chromeContextMenu";
+import { trackContextMenuOpeners } from "./contextMenuSource";
 import { hasCloudPublicConfig } from "./cloud/publicConfig";
 import { isElectron } from "./env";
 import { startAppServices } from "./appInit";
@@ -17,6 +18,8 @@ const stopTrackingKeyboardLayout = trackKeyboardLayout();
 import.meta.hot?.dispose(stopTrackingKeyboardLayout);
 const uninstallChromeContextMenuGuard = installChromeContextMenuGuard();
 import.meta.hot?.dispose(uninstallChromeContextMenuGuard);
+const stopTrackingContextMenuOpeners = trackContextMenuOpeners();
+import.meta.hot?.dispose(stopTrackingContextMenuOpeners);
 
 const router = startAppServices();
 

@@ -26,12 +26,17 @@ export const PIERRE_TREE_UNSAFE_CSS = `
     --trees-font-size-override: 0.75rem;
     --trees-scrollbar-thumb-override: var(--app-scrollbar-thumb);
   }
-  /* The selection turns blue only while the tree has focus, which shows where keys go. */
-  :host(:focus-within) {
+  /* The selection turns blue only while the tree has focus, which shows where keys go.
+     The context-menu markers hold hover and focus while an app menu is open over the tree. */
+  :host(:focus-within),
+  :host([data-context-menu-focus-within]) {
     --trees-selected-bg-override: light-dark(
       color-mix(in srgb, var(--primary) 18%, transparent),
       color-mix(in srgb, var(--primary) 36%, transparent)
     );
+  }
+  [data-type='item'][data-context-menu-hover]:not([data-item-selected='true']) {
+    background-color: var(--trees-bg-muted);
   }
   [data-item-section='spacing-item'] { opacity: 1; }
   [data-file-tree-virtualized-scroll='true']::-webkit-scrollbar-thumb { border: 0; border-radius: 3px; }
