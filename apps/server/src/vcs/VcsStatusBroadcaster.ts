@@ -313,7 +313,11 @@ function workingTreeFilesDigest(
   files: ReadonlyArray<VcsStatusLocalResult["workingTree"]["files"][number]>,
 ): string {
   return NodeCrypto.createHash("sha256")
-    .update(JSON.stringify(files.map((file) => [file.path, file.insertions, file.deletions])))
+    .update(
+      JSON.stringify(
+        files.map((file) => [file.path, file.insertions, file.deletions, file.change ?? null]),
+      ),
+    )
     .digest("hex")
     .slice(0, 32);
 }

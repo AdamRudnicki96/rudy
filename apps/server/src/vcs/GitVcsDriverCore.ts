@@ -41,6 +41,7 @@ import {
   trimAsciiWhitespace,
   type VcsCreateWorktreeInput,
   type VcsRef,
+  type VcsWorkingTreeFileChange,
 } from "@t3tools/contracts";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import { createLegacyTextEncodingDetector } from "@t3tools/shared/filePreview";
@@ -419,6 +420,30 @@ function parsePorcelainPath(record: string): string | null {
   if (fieldsBeforePath === undefined) return null;
   const filePath = record.split(" ").slice(fieldsBeforePath).join(" ");
   return filePath.length > 0 ? filePath : null;
+}
+
+// Porcelain v2 status letters: index then worktree, as in `1 AM`. A file deleted on either side
+// is gone from the checkout, so deletion wins over addition.
+function porcelainFileChange(record: string): VcsWorkingTreeFileChange | undefined {
+  switch (record[0]) {
+    case "?":
+      return "untracked";
+    case "u":
+      return "conflicted";
+    case "1":
+    case "2": {
+      const letters = record.slice(2, 4);
+      if (letters.includes("D")) {
+        return "deleted";
+      }
+      if (letters.includes("A")) {
+        return "added";
+      }
+      return record[0] === "2" && letters.includes("R") ? "renamed" : undefined;
+    }
+    default:
+      return undefined;
+  }
 }
 
 function filterBranchesForListQuery(
@@ -4162,6 +4187,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     let aheadOfDefaultCount = 0;
     let hasWorkingTreeChanges = false;
     const changedFilesWithoutNumstat = new Set<string>();
+    const changeByPath = new Map<string, VcsWorkingTreeFileChange>();
     const untrackedRoots: string[] = [];
 
     const statusRecords = statusStdout.split("\0");
@@ -4201,12 +4227,21 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         if (pathValue) {
           changedFilesWithoutNumstat.add(pathValue);
           if (line.startsWith("? ")) untrackedRoots.push(pathValue);
+          const change = porcelainFileChange(line);
+          if (change) {
+            changeByPath.set(pathValue, change);
+          }
         }
         // A rename record is followed by its original path as a separate record. Listing it
         // keeps the deletion selectable when committing only some files.
         if (line.startsWith("2 ")) {
           const originalPath = statusRecords[++index];
-          if (originalPath) changedFilesWithoutNumstat.add(originalPath);
+          if (originalPath) {
+            changedFilesWithoutNumstat.add(originalPath);
+            if (line.slice(2, 4).includes("R")) {
+              changeByPath.set(originalPath, "deleted");
+            }
+          }
         }
       }
     }
@@ -4274,15 +4309,24 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
 
     let insertions = 0;
     let deletions = 0;
+    const withChange = (filePath: string) => {
+      const change = changeByPath.get(filePath);
+      return change === undefined ? {} : { change };
+    };
     const files = Array.from(fileStatMap.entries()).map(([filePath, stat]) => {
       insertions += stat.insertions;
       deletions += stat.deletions;
-      return { path: filePath, insertions: stat.insertions, deletions: stat.deletions };
+      return {
+        path: filePath,
+        insertions: stat.insertions,
+        deletions: stat.deletions,
+        ...withChange(filePath),
+      };
     });
 
     for (const filePath of changedFilesWithoutNumstat) {
       if (fileStatMap.has(filePath)) continue;
-      files.push({ path: filePath, insertions: 0, deletions: 0 });
+      files.push({ path: filePath, insertions: 0, deletions: 0, ...withChange(filePath) });
     }
     files.sort((a, b) => a.path.localeCompare(b.path));
 

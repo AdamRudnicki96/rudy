@@ -5514,13 +5514,46 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
 
         assert.deepEqual(status.workingTree.files, [
           { path: "café notes.md", insertions: 1, deletions: 0 },
-          { path: "src/new.ts", insertions: 1, deletions: 0 },
-          { path: "src/old.ts", insertions: 0, deletions: 0 },
+          { path: "src/new.ts", insertions: 1, deletions: 0, change: "renamed" },
+          { path: "src/old.ts", insertions: 0, deletions: 0, change: "deleted" },
         ]);
         yield* driver.commit(cwd, "Commit selection", "", {
           stage: { filePaths: status.workingTree.files.map((file) => file.path) },
         });
         assert.equal(yield* git(cwd, ["status", "--porcelain"]), "");
+      }),
+    );
+
+    it.effect("labels added, deleted and untracked files", () =>
+      Effect.gen(function* () {
+        const cwd = yield* makeTmpDir();
+        yield* initRepoWithCommit(cwd);
+        yield* writeTextFile(cwd, "staged-gone.ts", "one\n");
+        yield* writeTextFile(cwd, "worktree-gone.ts", "one\n");
+        yield* git(cwd, ["add", "."]);
+        yield* git(cwd, ["commit", "-m", "add files"]);
+        yield* writeTextFile(cwd, "added.ts", "new\n");
+        yield* git(cwd, ["add", "added.ts"]);
+        yield* git(cwd, ["rm", "-q", "staged-gone.ts"]);
+        const fileSystem = yield* FileSystem.FileSystem;
+        const pathService = yield* Path.Path;
+        yield* fileSystem.remove(pathService.join(cwd, "worktree-gone.ts"));
+        yield* writeTextFile(cwd, "notes.txt", "draft\n");
+        yield* writeTextFile(cwd, "drafts/a.md", "a\n");
+        const driver = yield* GitVcsDriver.GitVcsDriver;
+
+        const status = yield* driver.statusDetails(cwd);
+
+        assert.deepEqual(
+          status.workingTree.files.map((file) => [file.path, file.change]),
+          [
+            ["added.ts", "added"],
+            ["drafts/", "untracked"],
+            ["notes.txt", "untracked"],
+            ["staged-gone.ts", "deleted"],
+            ["worktree-gone.ts", "deleted"],
+          ],
+        );
       }),
     );
 
@@ -5543,7 +5576,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         const status = yield* driver.statusDetails(nestedCwd);
 
         assert.deepEqual(status.workingTree.files, [
-          { path: "nested/new.txt", insertions: 0, deletions: 0 },
+          { path: "nested/new.txt", insertions: 0, deletions: 0, change: "untracked" },
           { path: "nested/tracked.txt", insertions: 1, deletions: 0 },
           { path: "README.md", insertions: 1, deletions: 0 },
         ]);
