@@ -1774,6 +1774,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
               atEnd={minimapAtEnd}
               stripMap={minimapStripMap}
               onWheel={forwardMinimapWheel}
+              timestampFormat={timestampFormat}
               onSelect={(item) => {
                 navigateTimeline();
                 void listRef.current?.scrollToIndex({

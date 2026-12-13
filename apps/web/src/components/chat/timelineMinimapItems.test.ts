@@ -29,6 +29,7 @@ describe("resolveTimelineMinimapPreview", () => {
     const preview = resolveTimelineMinimapPreview({
       id: "turn-1",
       rowIndex: 0,
+      createdAt: "2026-12-13T10:00:00.000Z",
       userText: `${quote}\nWhere do ${file} and [math.ts](src/math.ts) cover this?`,
       assistantText: null,
     });
@@ -40,6 +41,7 @@ describe("resolveTimelineMinimapPreview", () => {
     const preview = resolveTimelineMinimapPreview({
       id: "turn-1",
       rowIndex: 0,
+      createdAt: "2026-12-13T10:00:00.000Z",
       userText: "Deploy takes 2~3 days, review 4~5 days",
       assistantText: null,
     });
