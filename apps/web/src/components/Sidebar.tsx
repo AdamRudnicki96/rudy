@@ -325,16 +325,61 @@ import {
   type SidebarSweepAction,
 } from "./sidebar/SidebarThreadRow";
 
-function SidebarSortableList(
-  props: Parameters<typeof createSidebarSortingStrategy>[0] & {
-    readonly sortableIds: string[];
-    readonly children: ReactNode;
-  },
-) {
-  const strategy = createSidebarSortingStrategy(props);
+// Rows call the strategy only while dragging, so between drags one fixed strategy keeps them still.
+const IDLE_SORTING_STRATEGY = () => null;
+
+function SidebarSortableList(props: {
+  readonly items: Parameters<typeof createSidebarSortingStrategy>[0]["items"];
+  readonly dragging: boolean;
+  readonly enabled: boolean;
+  readonly settledOrder: Parameters<typeof createSidebarSortingStrategy>[0]["settledOrder"];
+  readonly settledExpanded: boolean;
+  readonly settledVisibleCount: number;
+  readonly routeThreadKey: string | null;
+  readonly snoozedThreadCount: number;
+  readonly sortableIds: string[];
+  readonly children: ReactNode;
+}) {
+  const {
+    items,
+    dragging,
+    enabled,
+    settledOrder,
+    settledExpanded,
+    settledVisibleCount,
+    routeThreadKey,
+    snoozedThreadCount,
+    sortableIds,
+    children,
+  } = props;
+  // oxlint-disable-next-line t3code/no-manual-memo -- // React Compiler skips this component in the dev/test transform (gt tagged templates are only precomputed in builds), so the strategy is memoized by hand to keep SortableContext stable between drags.
+  const strategy = useMemo(
+    () =>
+      dragging
+        ? createSidebarSortingStrategy({
+            items,
+            enabled,
+            settledOrder,
+            settledExpanded,
+            settledVisibleCount,
+            routeThreadKey,
+            snoozedThreadCount,
+          })
+        : IDLE_SORTING_STRATEGY,
+    [
+      dragging,
+      enabled,
+      items,
+      routeThreadKey,
+      settledExpanded,
+      settledOrder,
+      settledVisibleCount,
+      snoozedThreadCount,
+    ],
+  );
   return (
-    <SortableContext items={props.sortableIds} strategy={strategy}>
-      {props.children}
+    <SortableContext items={sortableIds} strategy={strategy}>
+      {children}
     </SortableContext>
   );
 }
@@ -2485,15 +2530,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       : resolveDraggedSettledOrder(dragState, threadByKey, settledThreads);
   // oxlint-disable-next-line t3code/no-manual-memo -- // React Compiler skips this component in the dev/test transform (gt tagged templates are only precomputed in builds), so this value is memoized by hand to keep memo rows and DndContext stable.
   const sortableIds = useMemo(() => sidebarListItems.map(sidebarListItemId), [sidebarListItems]);
-  const sidebarSortingStrategyInput = {
-    items: sidebarListItems,
-    enabled: !isContextDrag,
-    settledOrder: draggedSettledOrder,
-    settledExpanded: settledShelfExpanded,
-    settledVisibleCount,
-    routeThreadKey: routeRowThreadKey,
-    snoozedThreadCount: snoozedThreads.length,
-  };
   const operableEnvironments = useEnvironmentsWithScope(
     connectedEnvironmentIds.map((environmentId) => ({ environmentId })),
     AuthOrchestrationOperateScope,
@@ -4130,7 +4166,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onDragEnd={handleThreadDragEndStable}
                   onDragCancel={handleThreadDragCancelStable}
                 >
-                  <SidebarSortableList {...sidebarSortingStrategyInput} sortableIds={sortableIds}>
+                  <SidebarSortableList
+                    items={sidebarListItems}
+                    dragging={dragState !== null}
+                    enabled={!isContextDrag}
+                    settledOrder={draggedSettledOrder}
+                    settledExpanded={settledShelfExpanded}
+                    settledVisibleCount={settledVisibleCount}
+                    routeThreadKey={routeRowThreadKey}
+                    snoozedThreadCount={snoozedThreads.length}
+                    sortableIds={sortableIds}
+                  >
                     <ul
                       ref={attachTreeRef}
                       // Presentation flattens VoiceOver's list interaction boundary while preserving descendant
