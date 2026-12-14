@@ -91,7 +91,7 @@ type PageScrollEnv = {
   clearTimeout: (handle: number) => void;
 };
 
-export function getPageScrollEnv(view: Window = window): PageScrollEnv {
+function getPageScrollEnv(view: Window = window): PageScrollEnv {
   return {
     now: () => view.performance.now(),
     requestAnimationFrame: (callback) => view.requestAnimationFrame(callback),

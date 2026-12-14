@@ -21,7 +21,6 @@ export const QUIT_REQUEST_CHANNEL = "desktop:quit-request";
 export const EDIT_MENU_REQUEST_CHANNEL = "desktop:edit-menu-request";
 export const EDIT_MENU_RESPONSE_CHANNEL = "desktop:edit-menu-response";
 export const QUIT_RESPONSE_CHANNEL = "desktop:quit-response";
-export const QUIT_SHORTCUT_CHANNEL = "desktop:quit-shortcut";
 export const SYSTEM_RESUME_CHANNEL = "desktop:system-resume";
 export const TRACKPAD_SCROLL_BEGIN_CHANNEL = "desktop:trackpad-scroll-begin";
 export const TRACKPAD_SCROLL_END_CHANNEL = "desktop:trackpad-scroll-end";
