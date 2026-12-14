@@ -41,7 +41,7 @@ it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))(
         assert.deepEqual(yield* indexed('"v1.2 #3"'), []);
         assert.deepEqual(yield* indexed('"posts.$postId_x.tsx"'), []);
 
-        yield* runMigrations({ toMigrationInclusive: 134 });
+        yield* runMigrations({ toMigrationInclusive: 135 });
 
         assert.deepEqual(yield* indexed('"v1.2 #3"'), ["escaped"]);
         assert.deepEqual(yield* indexed('"posts.$postId_x.tsx"'), ["partly-decoded"]);

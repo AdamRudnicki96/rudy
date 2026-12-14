@@ -382,12 +382,15 @@ describe("sidebar render isolation", () => {
     expect(rowRenders() - beforeOpen, "opening Projects menu re-rendered thread rows").toBe(0);
 
     const mountedOnOpen = document.querySelectorAll('[data-slot="combobox-item"]');
-    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("122");
+    // Rudy's picker has no "All projects" sentinel row, so the set is the projects plus Add project.
+    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("121");
     expect(requestedMenuProjectCwds().size).toBeLessThan(mountedOnOpen.length);
 
     // Highlight an early option via keyboard before manually scrolling far away;
     // aria-activedescendant must keep resolving to that same mounted option.
     const searchInputEl = searchInput.element() as HTMLInputElement;
+    // Rudy's picker has no "All projects" sentinel, so project-000 is the second row.
+    await userEvent.keyboard("{ArrowDown}");
     await userEvent.keyboard("{ArrowDown}");
     let activeIdBeforeScroll = "";
     await vi.waitFor(() => {

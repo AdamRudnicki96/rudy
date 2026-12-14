@@ -705,9 +705,6 @@ function TerminalSessionViewport({
   const selectionActionRequestIdRef = useRef(0);
   const readKeybindings = useEffectEvent(() => keybindings);
   const readThreadShortcutContext = useEffectEvent(() => threadShortcutContext(threadRef));
-  const handleSessionExited = useEffectEvent(() => {
-    if (hasTerminalWriteAccess()) onSessionExited();
-  });
   const handleAddTerminalContext = useEffectEvent((selection: TerminalContextSelection) => {
     onAddTerminalContext?.(selection);
   });
@@ -778,9 +775,13 @@ function TerminalSessionViewport({
           terminal,
           status === "closed" ? m(msg("Terminal closed")) : m(msg("Process exited")),
         );
+        // Capture this thread's handler now: navigation may reuse this surface's
+        // terminal id for another thread before the timer fires.
+        const exitedHandler = onSessionExited;
+        const canWrite = hasTerminalWriteAccess();
         window.setTimeout(() => {
-          if (hasHandledExitRef.current) {
-            handleSessionExited();
+          if (hasHandledExitRef.current && canWrite) {
+            exitedHandler();
           }
         }, 0);
       }
@@ -1695,6 +1696,7 @@ interface TerminalPaneViewProps {
   resolveLaunchLocation: (terminalId: string) => TerminalLaunchLocation;
   onActiveTerminalChange: (terminalId: string) => void;
   onCloseTerminal: (terminalId: string) => void;
+  onCloseExitedTerminal: (terminalId: string, threadRef: ScopedThreadRef) => void;
   onNewTerminal: (targetTerminalId?: string) => void;
   onRenameTerminal: (terminalId: string, label: string) => void;
   onSplitTerminal: (targetTerminalId?: string) => void;
@@ -1729,6 +1731,7 @@ function TerminalPaneView({
   resolveLaunchLocation,
   onActiveTerminalChange,
   onCloseTerminal,
+  onCloseExitedTerminal,
   onNewTerminal,
   onRenameTerminal,
   onSplitTerminal,
@@ -1789,7 +1792,8 @@ function TerminalPaneView({
     selectPane();
   };
   const handleSessionExited = (): void => {
-    onCloseTerminal(paneActiveTerminalId);
+    // The process already exited, so no confirmation stands between it and closing.
+    onCloseExitedTerminal(paneActiveTerminalId, threadRef);
   };
   const handleRenameFromMenu = (): void => {
     renameFromMenuRef.current = true;
@@ -2246,6 +2250,7 @@ interface TerminalSplitPanesProps {
   resolveLaunchLocation: (terminalId: string) => TerminalLaunchLocation;
   onActiveTerminalChange: (terminalId: string) => void;
   onCloseTerminal: (terminalId: string) => void;
+  onCloseExitedTerminal: (terminalId: string, threadRef: ScopedThreadRef) => void;
   onNewTerminal: (targetTerminalId?: string) => void;
   onRenameTerminal: (terminalId: string, label: string) => void;
   onSplitTerminal: (targetTerminalId?: string) => void;
@@ -2824,6 +2829,7 @@ export default function ThreadTerminalDrawer({
           resolveLaunchLocation={resolveTerminalLaunchLocation}
           onActiveTerminalChange={onActiveTerminalChange}
           onCloseTerminal={confirmCloseTerminal}
+          onCloseExitedTerminal={onCloseTerminal}
           onNewTerminal={onNewTerminalAction}
           onRenameTerminal={onRenameTerminal}
           onSplitTerminal={onSplitTerminalAction}

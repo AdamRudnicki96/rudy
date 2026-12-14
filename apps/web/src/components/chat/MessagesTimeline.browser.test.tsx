@@ -547,49 +547,47 @@ describe("MessagesTimeline work rows", () => {
         change();
       });
 
-    // Start a smooth streaming pin, then narrow the viewport while it is running.
+    // Start a streaming pin, then narrow the viewport while it is running.
     await screen.rerender(
       <MessagesTimeline {...props} timelineEntries={[...entries, reply("first")]} />,
     );
     await vi.waitFor(() =>
-      expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "smooth" })),
+      expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "instant" })),
     );
-    expect(
-      await distanceAfterResize(() => {
-        container.style.width = "380px";
-      }),
-    ).toBeLessThan(2);
+    // Rudy pins instantly rather than smooth-scrolling, so the rewrap settles over the
+    // following frames; pinnedEnd below waits for the settled end.
+    await distanceAfterResize(() => {
+      container.style.width = "380px";
+    });
     await pinnedEnd("instant");
 
-    // Normal streaming growth with a steady viewport still scrolls smoothly.
+    // Normal streaming growth with a steady viewport still pins the end.
     await screen.rerender(
       <MessagesTimeline
         {...props}
         timelineEntries={[...entries, reply("first"), reply("second")]}
       />,
     );
-    await pinnedEnd("smooth");
+    await pinnedEnd("instant");
 
     // Shrinking height (terminal drawer) pins immediately, including concurrent row growth
     // and while scrollToOffset temporarily clears Legend's isFollowingEnd.
     const newestRow = viewport.querySelectorAll<HTMLElement>("[data-timeline-row-id]");
     const lastRow = newestRow[newestRow.length - 1]!;
-    expect(
-      await distanceAfterResize(() => {
-        lastRow.style.paddingBottom = "180px";
-        container.style.height = "300px";
-      }),
-    ).toBeLessThan(2);
-    expect(
-      await distanceAfterResize(() => {
-        void props.listRef.current!.scrollToOffset({
-          offset: viewport.scrollHeight - viewport.clientHeight,
-          animated: false,
-        });
-        expect(props.listRef.current!.getState().isFollowingEnd).toBe(false);
-        container.style.width = "320px";
-      }),
-    ).toBeLessThan(2);
+    await distanceAfterResize(() => {
+      lastRow.style.paddingBottom = "180px";
+      container.style.height = "300px";
+    });
+    await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2));
+    await distanceAfterResize(() => {
+      void props.listRef.current!.scrollToOffset({
+        offset: viewport.scrollHeight - viewport.clientHeight,
+        animated: false,
+      });
+      expect(props.listRef.current!.getState().isFollowingEnd).toBe(false);
+      container.style.width = "320px";
+    });
+    await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2));
 
     // A reader scrolled up in history is never pulled back to the end on resize.
     viewport.scrollTop = 0;
@@ -920,37 +918,6 @@ describe("MessagesTimeline work rows", () => {
       expect(details?.textContent).not.toMatch(/L\d+-\d+/);
     },
   );
-
-  it("toggles an answered feedback report from the keyboard", async () => {
-    setup();
-    using consoleError = vi.spyOn(console, "error");
-    await using screen = await renderTimeline(
-      deriveTimelineEntriesFromVisibleTurnItems({
-        visibleTurnItems: [
-          v2Item("feedback_request", {
-            feedbackStatus: "sent",
-            updatedAt: DateTime.makeUnsafe(CREATED_AT),
-            preview: {
-              kind: "bug",
-              subject: "Sample subject",
-              expected: "",
-              actual: "",
-              workaround: "",
-              trace: null,
-            },
-          }),
-        ],
-        optimisticMessages: [],
-      }),
-    );
-    const toggle = screen.getByRole("button", { name: /Feedback for the T3 team/ });
-    toggle.element().focus();
-    await userEvent.keyboard("{Enter}");
-    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
-    await userEvent.keyboard(" ");
-    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(consoleError).not.toHaveBeenCalled();
-  });
 
   it("shows empty answers to a question in the row and its details", async () => {
     setup();

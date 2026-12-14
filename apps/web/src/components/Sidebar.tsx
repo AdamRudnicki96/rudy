@@ -86,6 +86,7 @@ import {
   memo,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -119,6 +120,7 @@ import { readLocalApi } from "../localApi";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
+import { useVirtualizedCombobox, VirtualizedComboboxList } from "./VirtualizedComboboxList";
 import {
   buildProjectGroups,
   groupIconFallbacks,
@@ -292,7 +294,6 @@ import {
   ComboboxEmpty,
   ComboboxSearchInput,
   ComboboxItem,
-  ComboboxList,
   ComboboxPopup,
   ComboboxTrigger,
   useComboboxFilter,
@@ -821,22 +822,28 @@ function useSidebarLookups() {
     projectGroups.map((project) => [project.projectKey, project] as const),
   );
   // Built from projects alone, not the sidebar's groups, which are rebuilt on every thread update
-  // and would hand every row new arrays.
-  const projectIconFallbacksByKey = new Map(
-    buildProjectGroups({
-      projects,
-      settings: groupingSettings,
-      preferredEnvironmentId: primaryEnvironmentId,
-      groupScratchProjects: true,
-    }).flatMap((group) => {
-      const members = group.members.map((member) => member.project);
-      return members.flatMap((member) => {
-        const fallbacks = memberIconFallbacks(members, group.representative, member);
-        return fallbacks.length > 0
-          ? [[`${member.environmentId}:${member.id}`, fallbacks] as const]
-          : [];
-      });
-    }),
+  // and would hand every row new arrays. Memoized so unrelated sidebar state (opening the
+  // project picker, holding Mod for jump hints) does not re-render every row.
+  // oxlint-disable-next-line t3code/no-manual-memo -- // React Compiler skips this component in the dev/test transform (gt tagged templates are only precomputed in builds), so this value is memoized by hand to keep memo rows and DndContext stable.
+  const projectIconFallbacksByKey = useMemo(
+    () =>
+      new Map(
+        buildProjectGroups({
+          projects,
+          settings: groupingSettings,
+          preferredEnvironmentId: primaryEnvironmentId,
+          groupScratchProjects: true,
+        }).flatMap((group) => {
+          const members = group.members.map((member) => member.project);
+          return members.flatMap((member) => {
+            const fallbacks = memberIconFallbacks(members, group.representative, member);
+            return fallbacks.length > 0
+              ? [[`${member.environmentId}:${member.id}`, fallbacks] as const]
+              : [];
+          });
+        }),
+      ),
+    [groupingSettings, primaryEnvironmentId, projects],
   );
   const projectScopeItems = [
     { value: ADD_PROJECT_SCOPE_ITEM_VALUE, label: gt`Add project` },
@@ -1202,7 +1209,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const stayOnRouteThread = (threadKey: string) =>
     setDepartingThreadKey((current) => (current === threadKey ? null : current));
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
-  const rowLayout = resolveSidebarRowLayout(storedRowLayout);
+  // oxlint-disable-next-line t3code/no-manual-memo -- // React Compiler skips this component in the dev/test transform (gt tagged templates are only precomputed in builds), so this value is memoized by hand to keep memo rows and DndContext stable.
+  const rowLayout = useMemo(() => resolveSidebarRowLayout(storedRowLayout), [storedRowLayout]);
   // Pinning from a row keeps rows in place while the menu is open.
   const projectScopeItems = useOrderWhileOpen(
     lookupProjectScopeItems,
@@ -1358,6 +1366,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     settledVisibleCount,
     settledCount,
     olderSettledShelf,
+    olderSettledFailed,
     hiddenSettledCount,
     showMoreSettled,
     settledShelfExpanded,
@@ -1853,17 +1862,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       }
     })();
   };
-  const restrictBelowPins: Modifier = (args) =>
-    restrictBelowSidebarLabel(args, dragLabelOffsetRef.current);
-  const restrictCarriedRows: Modifier = (args) =>
-    restrictCarriedRowsToScrollContent(args, dragCarriedRef.current);
-  const dndModifiers = [
-    restrictToVerticalAxis,
-    restrictBelowPins,
-    restrictToFirstScrollableAncestor,
-    // Last: keeping the heading on screen must not push its members past the content end.
-    restrictCarriedRows,
-  ];
+  const restrictBelowPins: Modifier = useStableCallback((args: Parameters<Modifier>[0]) =>
+    restrictBelowSidebarLabel(args, dragLabelOffsetRef.current),
+  );
+  const restrictCarriedRows: Modifier = useStableCallback((args: Parameters<Modifier>[0]) =>
+    restrictCarriedRowsToScrollContent(args, dragCarriedRef.current),
+  );
+  // oxlint-disable-next-line t3code/no-manual-memo -- // React Compiler skips this component in the dev/test transform (gt tagged templates are only precomputed in builds), so this value is memoized by hand to keep memo rows and DndContext stable.
+  const dndModifiers = useMemo(
+    () => [
+      restrictToVerticalAxis,
+      restrictBelowPins,
+      restrictToFirstScrollableAncestor,
+      // Last: keeping the heading on screen must not push its members past the content end.
+      restrictCarriedRows,
+    ],
+    [restrictBelowPins, restrictCarriedRows],
+  );
   const attachThreadListRef = (node: HTMLUListElement) => {
     threadListRef.current = node;
     const dragRelease = createSidebarDragRelease(node);
@@ -2040,15 +2055,28 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     dropThreadContext(point, contextDragThreads());
     return true;
   };
+  const attachDragSensorStable = useStableCallback(attachDragSensor);
+  const finishThreadDragStable = useStableCallback(finishThreadDrag);
+  const moveThreadContextDragStable = useStableCallback(moveThreadContextDrag);
+  const dropThreadContextDragStable = useStableCallback(dropThreadContextDrag);
   // useSensor memoizes options identity; fresh options rebuild DndContext and every sortable row.
-  const pointerSensorOptions = {
-    distance: SIDEBAR_DRAG_DISTANCE,
-    onAttach: attachDragSensor,
-    onFinish: finishThreadDrag,
-    onMove: moveThreadContextDrag,
-    onDrop: dropThreadContextDrag,
-    commitReleasePosition: true,
-  };
+  // oxlint-disable-next-line t3code/no-manual-memo -- // React Compiler skips this component in the dev/test transform (gt tagged templates are only precomputed in builds), so this value is memoized by hand to keep memo rows and DndContext stable.
+  const pointerSensorOptions = useMemo(
+    () => ({
+      distance: SIDEBAR_DRAG_DISTANCE,
+      onAttach: attachDragSensorStable,
+      onFinish: finishThreadDragStable,
+      onMove: moveThreadContextDragStable,
+      onDrop: dropThreadContextDragStable,
+      commitReleasePosition: true,
+    }),
+    [
+      attachDragSensorStable,
+      dropThreadContextDragStable,
+      finishThreadDragStable,
+      moveThreadContextDragStable,
+    ],
+  );
   const dndSensors = useSensors(useSensor(SidebarPointerSensor, pointerSensorOptions));
   const sectionByThreadKeyRef = useRef(sectionByThreadKey);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes committed list data to refs read by stable drag and sweep callbacks
@@ -2058,6 +2086,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     threadByKeyRef.current = threadByKey;
     settledThreadKeysRef.current = settledThreadKeys;
     snoozedThreadKeysRef.current = snoozedThreadKeys;
+    // oxlint-disable-next-line react/immutability -- Seeded with the first map, then synced each commit for stable drag callbacks; the compiler skips this component in the dev/test transform.
     sectionByThreadKeyRef.current = sectionByThreadKey;
   });
   const startActionSweep = useStableCallback(
@@ -2441,7 +2470,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     dragState === null
       ? NO_DRAGGED_ORDER
       : resolveDraggedSettledOrder(dragState, threadByKey, settledThreads);
-  const sortableIds = sidebarListItems.map(sidebarListItemId);
+  // oxlint-disable-next-line t3code/no-manual-memo -- // React Compiler skips this component in the dev/test transform (gt tagged templates are only precomputed in builds), so this value is memoized by hand to keep memo rows and DndContext stable.
+  const sortableIds = useMemo(() => sidebarListItems.map(sidebarListItemId), [sidebarListItems]);
   const sidebarSortingStrategy = createSidebarSortingStrategy({
     items: sidebarListItems,
     enabled: !isContextDrag,
@@ -2552,13 +2582,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
     return { target, thread, source, group, plan };
   };
-  const dndCollisionDetection =
-    draggedKey === undefined
-      ? createSidebarCollisionDetection(() => true)
-      : createSidebarCollisionDetection((id) => planDrop(draggedKey, id) !== null, {
-          items: sidebarListItems,
-          activationY: dragActivationY ?? null,
-        });
+  const planDropStable = useStableCallback(planDrop);
+  // oxlint-disable-next-line t3code/no-manual-memo -- // React Compiler skips this component in the dev/test transform (gt tagged templates are only precomputed in builds), so this value is memoized by hand to keep memo rows and DndContext stable.
+  const dndCollisionDetection = useMemo(
+    () =>
+      draggedKey === undefined
+        ? createSidebarCollisionDetection(() => true)
+        : createSidebarCollisionDetection((id) => planDropStable(draggedKey, id) !== null, {
+            items: sidebarListItems,
+            activationY: dragActivationY ?? null,
+          }),
+    [dragActivationY, draggedKey, planDropStable, sidebarListItems],
+  );
   const handleThreadDragEnd = (event: DragEndEvent) => {
     // dnd-kit publishes `over` in an effect, one commit behind the measured collisions.
     const overId = event.collisions?.[0]?.id ?? event.over?.id;
@@ -2714,6 +2749,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       }
     })();
   };
+  const handleThreadDragStartStable = useStableCallback((event: DragStartEvent) => {
+    beginDragCursor();
+    handleThreadDragStart(event);
+  });
+  const handleThreadDragOverStable = useStableCallback(handleThreadDragOver);
+  const handleThreadDragEndStable = useStableCallback((event: DragEndEvent) => {
+    endDragCursor();
+    handleThreadDragEnd(event);
+  });
+  const handleThreadDragCancelStable = useStableCallback(() => endDragCursor());
+  const handleSearchDragStartStable = useStableCallback((event: DragStartEvent) => {
+    beginDragCursor();
+    contextDragKeyRef.current = String(event.active.id);
+  });
   const performSnooze = async (
     threadRef: ScopedThreadRef,
     preset: Pick<SnoozePreset, "snoozedUntil">,
@@ -3646,20 +3695,44 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ? shortcutLabelForCommand(keybindings, "chat.newLocal")
       : undefined);
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
+  const navigateToThreadStable = useStableCallback(navigateToThread);
+  const commitThreadRenameStable = useStableCallback(commitThreadRename);
+  const cancelThreadRenameStable = useStableCallback(cancelThreadRename);
+  const attemptUnsettleStable = useStableCallback(attemptUnsettle);
+  const attemptUnsnoozeStable = useStableCallback(attemptUnsnooze);
+  const attemptUnpinStable = useStableCallback(attemptUnpin);
+  const handleThreadFileDropStable = useStableCallback(handleThreadFileDrop);
+  const combobox = useVirtualizedCombobox();
+  const filteredProjectScopeKeys = filteredProjectScopeItems.map((item) => item.value);
+  const projectScopeItemByKey = new Map(
+    filteredProjectScopeItems.map((item) => [item.value, item] as const),
+  );
+  const projectPickerInitialIndex = selectedProjectScopeItem
+    ? filteredProjectScopeItems.findIndex((item) => item.value === selectedProjectScopeItem.value)
+    : -1;
+  const projectPickerLabel =
+    scopedProjectGroups.length > 0
+      ? gt`Projects: ${{
+          projects: scopedProjectGroups.map((project) => project.displayName).join(", "),
+        }}`
+      : gt`Projects`;
   const projectPicker = (
     <Combobox
       items={projectScopeItems}
       filteredItems={filteredProjectScopeItems}
       autoHighlight
+      virtualized
       itemToStringLabel={(item) => item.label}
       isItemEqualToValue={(a, b) => a.value === b.value}
       open={projectScopeMenuState.open}
       onOpenChange={(open, eventDetails) => {
         if (eventDetails.isCanceled) return;
         if (open) suppressNextScopeChangeRef.current = false;
+        if (!open) combobox.clearHighlight();
         dispatchProjectScopeMenu({ type: "open-changed", open });
       }}
-      onItemHighlighted={(item) => {
+      onItemHighlighted={(item, eventDetails) => {
+        combobox.onItemHighlighted(projectScopeMenuState.open, item?.value, eventDetails);
         highlightedProjectScopeKeyRef.current = item?.value ?? null;
       }}
       value={selectedProjectScopeItem}
@@ -3680,13 +3753,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     >
       <SharedTooltipTrigger
         side="right"
-        label={gt`Add project`}
+        label={projectPickerLabel}
         render={
           <ComboboxTrigger
             render={
               <button
                 type="button"
-                aria-label={gt`Add project`}
+                aria-label={projectPickerLabel}
                 className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-dashed border-sidebar-border text-sidebar-muted-foreground outline-none hover:border-sidebar-foreground/40 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-popup-open:border-sidebar-foreground/40 data-popup-open:text-sidebar-foreground"
               />
             }
@@ -3722,6 +3795,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               toggleProjectGroupPin(project);
               return;
             }
+            if (event.shiftKey && event.key === "Enter") {
+              if (!project) return;
+              event.preventDefault();
+              setProjectScopeKeys(
+                projectScopeKeys.includes(project.projectKey)
+                  ? projectScopeKeys.filter((key) => key !== project.projectKey)
+                  : [...projectScopeKeys, project.projectKey],
+              );
+              return;
+            }
             if (event.ctrlKey || event.altKey || event.metaKey) return;
             if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) {
               return;
@@ -3738,11 +3821,31 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         <ComboboxEmpty>
           <T>No matching projects.</T>
         </ComboboxEmpty>
-        <ComboboxList>
-          {(item: (typeof projectScopeItems)[number]) => {
-            if (item.value === ADD_PROJECT_SCOPE_ITEM_VALUE) {
+        <VirtualizedComboboxList
+          items={filteredProjectScopeKeys}
+          controller={combobox}
+          extraData={{
+            projectScopeKeys,
+            showProjectEnvironments,
+            primaryEnvironmentId,
+            environmentMachineById,
+            scopeGroups,
+          }}
+          initialSelectedIndex={projectPickerInitialIndex}
+          searchQuery={projectScopeMenuState.query}
+          renderItem={(key, index) => {
+            const item = projectScopeItemByKey.get(key);
+            if (item === undefined) return null;
+            if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
               return (
-                <ComboboxItem key={item.value} hideIndicator value={item}>
+                <ComboboxItem
+                  key={key}
+                  index={index}
+                  aria-posinset={index + 1}
+                  aria-setsize={filteredProjectScopeKeys.length}
+                  hideIndicator
+                  value={item}
+                >
                   <FolderPlusIcon className="size-4 shrink-0" />
                   <span className="min-w-0 truncate text-sm">{item.label}</span>
                   {/* Keeps "Add project" as tall as the project rows. */}
@@ -3750,12 +3853,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 </ComboboxItem>
               );
             }
-            const project = projectGroupByScopeKey.get(item.value);
+            const project = projectGroupByScopeKey.get(key);
             if (project === undefined) return null;
-            const isSelected = projectScopeKeys.includes(item.value);
+            const isSelected = projectScopeKeys.includes(key);
             return (
               <ComboboxItem
-                key={item.value}
+                key={key}
+                index={index}
+                aria-posinset={index + 1}
+                aria-setsize={filteredProjectScopeKeys.length}
                 hideIndicator
                 value={item}
                 aria-selected={isSelected}
@@ -3768,6 +3874,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     project={project}
                     fallbackProjects={groupIconFallbacks(project.memberProjects, project)}
                     className="size-4 shrink-0"
+                    defer
                   />
                 </ProjectScopeRowIcon>
                 <span className="min-w-0 truncate text-sm">{item.label}</span>
@@ -3808,7 +3915,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               </ComboboxItem>
             );
           }}
-        </ComboboxList>
+        />
       </ComboboxPopup>
     </Combobox>
   );
@@ -3876,12 +3983,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   <DndContext
                     sensors={dndSensors}
                     autoScroll={false}
-                    onDragStart={(event) => {
-                      beginDragCursor();
-                      contextDragKeyRef.current = String(event.active.id);
-                    }}
-                    onDragEnd={() => endDragCursor()}
-                    onDragCancel={() => endDragCursor()}
+                    onDragStart={handleSearchDragStartStable}
+                    onDragEnd={handleThreadDragCancelStable}
+                    onDragCancel={handleThreadDragCancelStable}
                   >
                     <ul
                       ref={searchResultsListRef}
@@ -3942,7 +4046,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             }}
                             onSelect={() => selectThreadSearchResult(thread)}
                             onContextMenu={handleSearchResultContextMenu}
-                            onFileDropThreads={handleThreadFileDrop}
+                            onFileDropThreads={handleThreadFileDropStable}
                           />
                         );
                       })}
@@ -4008,16 +4112,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   autoScroll={isContextDrag ? false : SIDEBAR_AUTO_SCROLL}
                   collisionDetection={dndCollisionDetection}
                   modifiers={dndModifiers}
-                  onDragStart={(event) => {
-                    beginDragCursor();
-                    handleThreadDragStart(event);
-                  }}
-                  onDragOver={handleThreadDragOver}
-                  onDragEnd={(event) => {
-                    endDragCursor();
-                    handleThreadDragEnd(event);
-                  }}
-                  onDragCancel={() => endDragCursor()}
+                  onDragStart={handleThreadDragStartStable}
+                  onDragOver={handleThreadDragOverStable}
+                  onDragEnd={handleThreadDragEndStable}
+                  onDragCancel={handleThreadDragCancelStable}
                 >
                   <SortableContext items={sortableIds} strategy={sidebarSortingStrategy}>
                     <ul
@@ -4155,22 +4253,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               }
                               timestampFormat={timestampFormat}
                               onThreadClick={handleThreadClickStable}
-                              onThreadActivate={navigateToThread}
+                              onThreadActivate={navigateToThreadStable}
                               onStartRename={startThreadRename}
                               onRenameTitleChange={setRenamingTitle}
-                              onCommitRename={commitThreadRename}
-                              onCancelRename={cancelThreadRename}
+                              onCommitRename={commitThreadRenameStable}
+                              onCancelRename={cancelThreadRenameStable}
                               isRenaming={renamingThreadKey === threadKey}
                               renamingTitle={renamingThreadKey === threadKey ? renamingTitle : ""}
                               onContextMenu={handleThreadContextMenu}
                               onSettle={attemptSettleStable}
                               onActionSweepStart={startActionSweep}
-                              onUnsettle={attemptUnsettle}
+                              onUnsettle={attemptUnsettleStable}
                               onSnooze={attemptSnooze}
-                              onUnsnooze={attemptUnsnooze}
-                              onUnpin={attemptUnpin}
+                              onUnsnooze={attemptUnsnoozeStable}
+                              onUnpin={attemptUnpinStable}
                               onAcknowledgeWoke={acknowledgeWoke}
-                              onFileDropThreads={handleThreadFileDrop}
+                              onFileDropThreads={handleThreadFileDropStable}
                             />
                           );
                         };
@@ -4453,7 +4551,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               if (olderSettledShelf.loading) return;
                               olderSettledShelf.retry();
                               // A failed page was already counted when it was first asked for.
-                              if (!olderSettledShelf.failed) showMoreSettled();
+                              if (!olderSettledFailed) showMoreSettled();
                             }}
                             className={REVEAL_ROW_CLASS_NAME}
                           >

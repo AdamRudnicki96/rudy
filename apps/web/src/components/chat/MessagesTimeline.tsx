@@ -1385,10 +1385,32 @@ const ConversationTimeline = memo(function ConversationTimeline({
     }
     if (pendingResizePinRef.current) return;
     pendingResizePinRef.current = true;
-    queueMicrotask(() => {
-      pendingResizePinRef.current = false;
+    const pinNow = () => {
       if (listRef.current !== list) return;
       flushSync(() => void list.scrollToEnd({ animated: false }));
+    };
+    // An instant pin can land before rewrapped rows finish measuring (scrollHeight grows
+    // as the jump mounts them), so keep pinning on following frames until the end settles.
+    // Every pin is instant; this never animates the scroll.
+    const pinUntilStable = (attempt: number) => {
+      pinNow();
+      if (attempt >= 10 || listRef.current !== list) return;
+      requestAnimationFrame(() => {
+        if (listRef.current !== list) return;
+        let node: HTMLElement | null;
+        try {
+          node = list.getScrollableNode();
+        } catch {
+          return;
+        }
+        if (!node) return;
+        const distance = node.scrollHeight - node.clientHeight - node.scrollTop;
+        if (distance >= 2 && list.getState().isFollowingEnd) pinUntilStable(attempt + 1);
+      });
+    };
+    queueMicrotask(() => {
+      pendingResizePinRef.current = false;
+      pinUntilStable(0);
     });
   });
   const pinEndOnViewportResize = useStableCallback(
@@ -1403,7 +1425,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   );
   const handleItemSizeChanged = useStableCallback(() => {
     scheduleMinimapRefresh();
-    if (layoutResizedRef.current) pinEndOnResize();
+    pinEndOnResize();
   });
   // The content lane only moves or changes width with the viewport, the chat
   // width setting or the canvas insets (which resize its row frame), never with
