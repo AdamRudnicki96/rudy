@@ -325,6 +325,20 @@ import {
   type SidebarSweepAction,
 } from "./sidebar/SidebarThreadRow";
 
+function SidebarSortableList(
+  props: Parameters<typeof createSidebarSortingStrategy>[0] & {
+    readonly sortableIds: string[];
+    readonly children: ReactNode;
+  },
+) {
+  const strategy = createSidebarSortingStrategy(props);
+  return (
+    <SortableContext items={props.sortableIds} strategy={strategy}>
+      {props.children}
+    </SortableContext>
+  );
+}
+
 const MemoSortableThreadRow = memo(SortableThreadRow);
 import {
   draftTerminalLabel,
@@ -2471,30 +2485,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       : resolveDraggedSettledOrder(dragState, threadByKey, settledThreads);
   // oxlint-disable-next-line t3code/no-manual-memo -- // React Compiler skips this component in the dev/test transform (gt tagged templates are only precomputed in builds), so this value is memoized by hand to keep memo rows and DndContext stable.
   const sortableIds = useMemo(() => sidebarListItems.map(sidebarListItemId), [sidebarListItems]);
-  /* oxlint-disable react/preserve-manual-memoization -- React Compiler skips this component in the dev/test transform (gt tagged templates are only precomputed in builds), so this value is memoized by hand to keep memo rows and DndContext stable. */
-  // oxlint-disable-next-line t3code/no-manual-memo -- React Compiler skips this component in the dev/test transform (gt tagged templates are only precomputed in builds), so this value is memoized by hand to keep memo rows and DndContext stable.
-  const sidebarSortingStrategy = useMemo(
-    () =>
-      createSidebarSortingStrategy({
-        items: sidebarListItems,
-        enabled: !isContextDrag,
-        settledOrder: draggedSettledOrder,
-        settledExpanded: settledShelfExpanded,
-        settledVisibleCount,
-        routeThreadKey: routeRowThreadKey,
-        snoozedThreadCount: snoozedThreads.length,
-      }),
-    [
-      draggedSettledOrder,
-      isContextDrag,
-      routeRowThreadKey,
-      settledShelfExpanded,
-      settledVisibleCount,
-      sidebarListItems,
-      snoozedThreads.length,
-    ],
-  );
-  /* oxlint-enable react/preserve-manual-memoization */
+  const sidebarSortingStrategyInput = {
+    items: sidebarListItems,
+    enabled: !isContextDrag,
+    settledOrder: draggedSettledOrder,
+    settledExpanded: settledShelfExpanded,
+    settledVisibleCount,
+    routeThreadKey: routeRowThreadKey,
+    snoozedThreadCount: snoozedThreads.length,
+  };
   const operableEnvironments = useEnvironmentsWithScope(
     connectedEnvironmentIds.map((environmentId) => ({ environmentId })),
     AuthOrchestrationOperateScope,
@@ -4131,7 +4130,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onDragEnd={handleThreadDragEndStable}
                   onDragCancel={handleThreadDragCancelStable}
                 >
-                  <SortableContext items={sortableIds} strategy={sidebarSortingStrategy}>
+                  <SidebarSortableList {...sidebarSortingStrategyInput} sortableIds={sortableIds}>
                     <ul
                       ref={attachTreeRef}
                       // Presentation flattens VoiceOver's list interaction boundary while preserving descendant
@@ -4591,7 +4590,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         </li>
                       ) : null}
                     </ul>
-                  </SortableContext>
+                  </SidebarSortableList>
                 </DndContext>
               ) : null}
             </SidebarGroup>
