@@ -212,7 +212,6 @@
   --color-update: var(--update);
   --color-success-foreground: var(--success-foreground);
   --color-success: var(--success);
-  --color-thread-group: var(--thread-group);
   --color-diff-addition: var(--diff-addition);
   --color-diff-deletion: var(--diff-deletion);
   --color-diff-addition-foreground: var(--diff-addition-foreground);
@@ -462,13 +461,17 @@
 }
 
 @utility dropdown-glass {
+  --dropdown-glass-surface: var(--popover);
+  @supports (color: oklch(from white l c h / 1)) {
+    --dropdown-glass-surface: oklch(from var(--popover) l c h / 1);
+  }
   background: color-mix(
     in srgb,
-    var(--popover) 18%,
-    color-mix(in srgb, var(--popover) var(--glass-opacity), transparent)
+    var(--dropdown-glass-surface) 18%,
+    color-mix(in srgb, var(--dropdown-glass-surface) var(--glass-opacity), transparent)
   );
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
   border: 1px solid
     color-mix(
       in srgb,
@@ -477,7 +480,7 @@
     );
 
   @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-    background: var(--popover) !important;
+    background: var(--dropdown-glass-surface) !important;
   }
 }
 
@@ -690,7 +693,7 @@
       transparent
     );
   }
-  :root[data-citation-comment-highlights] ::highlight(t3-assistant-citation-comment) {
+  body[data-citation-comment-highlights] ::highlight(t3-assistant-citation-comment) {
     background-color: color-mix(in oklab, var(--primary) 45%, transparent);
   }
   :root {
@@ -1739,6 +1742,12 @@ body {
   padding-right: var(--desktop-window-right-resize-inset);
 }
 
+/* Pinch zoom pans the visual viewport only when scrolling chains out of every container, so
+   containment (kept at scale 1 to stop rubber-banding) is released while zoomed. */
+:root[data-pinch-zoomed] :is(#root, #root *) {
+  overscroll-behavior: auto;
+}
+
 .electron-windows {
   --desktop-window-right-resize-inset: 6px;
 }
@@ -1830,6 +1839,11 @@ code {
 .drag-region select,
 .drag-region a {
   -webkit-app-region: no-drag;
+}
+
+/* Inert controls are hidden and unclickable, so they must not punch no-drag holes. */
+.drag-region [inert] * {
+  -webkit-app-region: initial;
 }
 
 /* A no-drag scroll strip already covers its own visible box. Resetting its
@@ -2226,12 +2240,27 @@ body[data-drag-cursor] * {
   border-radius: 0.5rem;
   background: var(--muted);
   padding: 0.8rem 0.9rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-scrollbar-thumb) transparent;
 }
 
 .chat-markdown pre code {
   border: none;
   background: transparent;
   padding: 0;
+}
+
+.chat-markdown pre::-webkit-scrollbar {
+  height: var(--app-scrollbar-width);
+}
+
+.chat-markdown pre::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--app-scrollbar-thumb);
+}
+
+.chat-markdown pre::-webkit-scrollbar-thumb:hover {
+  background: var(--app-scrollbar-thumb-hover);
 }
 
 :is(.chat-markdown, .composer-tiptap) .chat-markdown-codeblock-header {

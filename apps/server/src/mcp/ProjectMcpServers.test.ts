@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as SqlClient from "effect/sql/SqlClient";
 
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -18,39 +19,34 @@ import * as ProjectMcpServers from "./ProjectMcpServers.ts";
 
 const projectId = ProjectId.make("project:mcp-servers");
 
-const layerFor = (workspaceRoot: string, settings: Partial<ServerSettings> = {}) =>
+const layerFor = (_workspaceRoot: string, settings: Partial<ServerSettings> = {}) =>
   Layer.merge(ProjectMcpServers.layer, ProjectMcpServerApprovalWrites.layer).pipe(
     Layer.provideMerge(ProjectMcpServerApprovals.layer),
     Layer.provideMerge(
       Layer.mergeAll(
         T3ProjectFileLoader.layer,
-        Layer.mock(ProjectStore.ProjectStoreV2)({
-          get: () =>
-            Effect.succeedSome({
-              projectId,
-              title: "Shop",
-              hasCustomTitle: false,
-              defaultModelSelection: null,
-              defaultThreadEnvMode: null,
-              autoPull: false,
-              faviconPath: null,
-              projectIcon: null,
-              scripts: [],
-              pinnedAt: null,
-              archivedAt: null,
-              createdAt: "2026-12-08T00:00:00.000Z",
-              updatedAt: "2026-12-08T00:00:00.000Z",
-              deletedAt: null,
-              workspaceRoot,
-              trackedFolders: [],
-            }),
-        }),
+        ProjectStore.layer,
         ServerSettingsService.layerTest(settings),
-        SqlitePersistence.layerMemory,
       ),
     ),
+    Layer.provideMerge(SqlitePersistence.layerMemory),
     Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   );
+
+// The real store reads the project this test suite scopes its servers to.
+const seedProject = Effect.fnUntraced(function* (workspaceRoot: string) {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    INSERT INTO projection_projects (
+      project_id, title, has_custom_title, workspace_root, default_model_selection_json,
+      default_thread_env_mode, auto_pull, favicon_path, project_icon_json, scripts_json,
+      tracked_folders_json, pinned_at, archived_at, created_at, updated_at, deleted_at
+    ) VALUES (
+      ${projectId}, 'Shop', 0, ${workspaceRoot}, NULL, NULL, 0, NULL, NULL, '[]', '[]',
+      NULL, NULL, '2026-12-08T00:00:00.000Z', '2026-12-08T00:00:00.000Z', NULL
+    )
+  `;
+});
 
 const writeT3Json = Effect.fnUntraced(function* (root: string, mcpServers: unknown) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -72,6 +68,7 @@ it.effect("withholds a t3.json server until approved, and again once its config 
     const root = yield* workspace;
     yield* writeT3Json(root, { docs }).pipe(Effect.provide(NodeServices.layer));
     yield* Effect.gen(function* () {
+      yield* seedProject(root);
       const servers = yield* ProjectMcpServers.ProjectMcpServers;
       const writes = yield* ProjectMcpServerApprovalWrites.ProjectMcpServerApprovalWrites;
 
@@ -129,6 +126,7 @@ it.effect("leaves servers that settings shadow or switch off out of the pending 
       off: { command: "npx", enabled: false },
     }).pipe(Effect.provide(NodeServices.layer));
     yield* Effect.gen(function* () {
+      yield* seedProject(root);
       const servers = yield* ProjectMcpServers.ProjectMcpServers;
       assert.deepStrictEqual((yield* servers.loadApproved(projectId)).unapprovedNames, ["lint"]);
       const listed = (yield* servers.listForProject(projectId)).servers;

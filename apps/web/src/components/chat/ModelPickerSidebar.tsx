@@ -196,7 +196,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
           {selectedIndicatorTop !== null ? (
             <div
               data-model-picker-selected-indicator="true"
-              className="pointer-events-none absolute right-1 z-10 h-5 w-0.75 rounded-full bg-primary"
+              className="pointer-events-none absolute right-1 z-10 h-5 w-0.75 rounded-full bg-primary forced-colors:bg-[Highlight]"
               style={{ top: selectedIndicatorTop }}
             />
           ) : null}

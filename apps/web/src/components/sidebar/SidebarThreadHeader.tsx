@@ -10,6 +10,7 @@ import { Button } from "../ui/button";
 import { SearchField } from "../ui/search-field";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Menu, MenuTrigger, MenuPopup, MenuItem, MenuItemLabel, MenuSeparator } from "../ui/menu";
+import { textDirection } from "~/textDirection";
 import { useSearchQueryHistoryStore } from "../../searchQueryHistoryStore";
 
 export interface SidebarThreadHeaderProps {
@@ -61,6 +62,7 @@ export function SidebarThreadHeader({
       <SearchField
         ref={searchInputRef}
         nativeInput
+        dir={textDirection(searchQuery) ?? "auto"}
         className="flex-1"
         value={searchQuery}
         onChange={(event) => onSearchQueryChange(event.currentTarget.value)}

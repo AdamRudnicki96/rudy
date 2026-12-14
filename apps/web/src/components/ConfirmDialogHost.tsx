@@ -2,13 +2,8 @@ import { msg, T, useMessages } from "gt-react";
 import { CircleHelpIcon, SquareTerminalIcon, TriangleAlertIcon } from "lucide-react";
 import { useRef, useState, useSyncExternalStore } from "react";
 
-import {
-  type ConfirmDialogRequest,
-  completeConfirmDialogClose,
-  readConfirmDialogState,
-  respondToConfirmDialog,
-  subscribeConfirmDialogHost,
-} from "../confirmDialog";
+import { confirmDialogsFor, type ConfirmDialogRequest } from "../confirmDialog";
+import { useOwnerWindow } from "../lib/ownerWindow";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -68,23 +63,20 @@ function ConfirmDialogIcon({ request }: { request: ConfirmDialogRequest | null }
 
 export function ConfirmDialogHost() {
   const m = useMessages();
-  const state = useSyncExternalStore(
-    subscribeConfirmDialogHost,
-    readConfirmDialogState,
-    readConfirmDialogState,
-  );
+  const queue = confirmDialogsFor(useOwnerWindow());
+  const state = useSyncExternalStore(queue.subscribe, queue.read, queue.read);
   // Remembering which request was checked resets the box for every new confirmation.
   const [dontAskAgainFor, setDontAskAgainFor] = useState<ConfirmDialogRequest | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  const request = state.status === "idle" ? null : state.request;
+  const request = state.status === "idle" ? null : state;
   const copy = resolveConfirmDialogCopy(request?.message ?? "", m);
   const confirmVariant = request?.variant ?? "default";
   const focusConfirm = request?.initialFocus === "confirm";
   const dontAskAgain = request !== null && dontAskAgainFor === request;
   const confirmLabel = request?.confirmLabel ?? <T>Confirm</T>;
-  const onCancel = () => respondToConfirmDialog(false);
-  const onConfirm = () => respondToConfirmDialog(true, dontAskAgain);
+  const onCancel = () => queue.respond(state, false);
+  const onConfirm = () => queue.respond(state, true, dontAskAgain);
 
   return (
     <AlertDialog
@@ -95,9 +87,7 @@ export function ConfirmDialogHost() {
         }
       }}
       onOpenChangeComplete={(open) => {
-        if (!open) {
-          completeConfirmDialogClose();
-        }
+        if (!open) queue.completeClose(state);
       }}
     >
       <AlertDialogPopup

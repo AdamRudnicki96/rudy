@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off -- The broker owns a cancellable renderer deadline outside the Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- The broker owns a cancellable renderer deadline outside the Effect runtime.
 import type { DesktopQuitRequest, DesktopQuitResponse } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

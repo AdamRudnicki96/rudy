@@ -49,6 +49,7 @@ function header(title: string, activeProject: EnvironmentProject | null = null) 
         isServerThread
         activeProject={activeProject}
         parentThreadLink={null}
+        rightPanelOpen={false}
         onOpenThread={() => {}}
         onNewThreadInProject={() => {}}
       />
