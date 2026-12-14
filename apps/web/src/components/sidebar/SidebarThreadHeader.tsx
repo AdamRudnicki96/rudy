@@ -1,15 +1,20 @@
 import { useGT } from "gt-react";
 import { HistoryIcon, PlusIcon } from "lucide-react";
 import {
+  type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
   type RefObject,
 } from "react";
 
 import { Button } from "../ui/button";
+import { cn } from "~/lib/utils";
+import { SidebarMenuButton } from "../ui/sidebar";
 import { SearchField } from "../ui/search-field";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Menu, MenuTrigger, MenuPopup, MenuItem, MenuItemLabel, MenuSeparator } from "../ui/menu";
+import { textDirection } from "~/textDirection";
 import { useSearchQueryHistoryStore } from "../../searchQueryHistoryStore";
 
 export interface SidebarThreadHeaderProps {
@@ -61,6 +66,7 @@ export function SidebarThreadHeader({
       <SearchField
         ref={searchInputRef}
         nativeInput
+        dir={textDirection(searchQuery) ?? "auto"}
         className="flex-1"
         value={searchQuery}
         onChange={(event) => onSearchQueryChange(event.currentTarget.value)}
@@ -111,9 +117,9 @@ export function SidebarThreadHeader({
           ) : null
         }
       />
-      <SharedTooltipTrigger
-        side="right"
-        label={
+      <SidebarHeaderIconButton
+        label={gt`New thread`}
+        tooltip={
           showNewThreadInProjectHint ? (
             <span className="flex flex-col gap-0.5">
               <span>{newThreadLabel}</span>
@@ -127,18 +133,48 @@ export function SidebarThreadHeader({
             newThreadLabel
           )
         }
-        render={
-          <Button
-            type="button"
-            size="icon"
-            aria-label={gt`New thread`}
-            disabled={newThreadDisabled}
-            onClick={onNewThread}
-          />
-        }
+        disabled={newThreadDisabled}
+        onClick={onNewThread}
       >
         <PlusIcon />
-      </SharedTooltipTrigger>
+      </SidebarHeaderIconButton>
     </div>
+  );
+}
+
+function SidebarHeaderIconButton({
+  label,
+  tooltip = label,
+  className,
+  children,
+  ...rest
+}: {
+  label: string;
+  tooltip?: ReactNode;
+  className?: string | undefined;
+  children?: ReactNode;
+} & Omit<
+  ComponentProps<typeof SidebarMenuButton>,
+  "children" | "className" | "tooltip" | "isActive" | "aria-label"
+>) {
+  return (
+    <SharedTooltipTrigger
+      render={
+        <SidebarMenuButton
+          size="icon"
+          type="button"
+          aria-label={label}
+          {...rest}
+          className={cn("relative size-7 shrink-0 not-pointer-fine:overflow-visible", className)}
+        />
+      }
+      label={tooltip}
+    >
+      {children}
+      <span
+        aria-hidden
+        className="absolute left-1/2 top-1/2 -z-10 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden"
+      />
+    </SharedTooltipTrigger>
   );
 }

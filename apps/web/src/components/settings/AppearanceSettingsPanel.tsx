@@ -395,8 +395,6 @@ export function AppearanceSettingsPanel() {
         <AdvancedSettings
           targetIds={[
             searchableSetting("environment-identification").id,
-            // Environment identification's search result lands on this section.
-            "appearance-interface",
             searchableSetting("composer-context").id,
           ]}
         >

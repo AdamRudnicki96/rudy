@@ -2,7 +2,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { diffFileTreePositions } from "@t3tools/client-runtime/diff-file-order";
 
-import { buildDiffFileTreeUpdates, keepsSiblingOrder } from "./diffFileTree.logic";
+import {
+  buildDiffFileTreeUpdates,
+  diffFileTreeModel,
+  keepsSiblingOrder,
+} from "./diffFileTree.logic";
 
 describe("buildDiffFileTreeUpdates", () => {
   it("adds a new file's directories before the file", () => {
@@ -24,5 +28,18 @@ describe("keepsSiblingOrder", () => {
 
   it("rejects a file that moves its folder ahead of a sibling folder", () => {
     expect(keeps(["e/1.ts", "d/1.ts"], ["d/0.ts", "e/1.ts", "d/1.ts"])).toBe(false);
+  });
+});
+
+describe("diffFileTreeModel", () => {
+  it("keeps conflict-free paths as they are", () => {
+    const paths = ["src/a.ts", "README.md"];
+    expect(diffFileTreeModel(paths).paths).toBe(paths);
+  });
+
+  it("aliases a file that shares a directory's path away from names in other directories", () => {
+    const model = diffFileTreeModel(["docs", "docs/a.md", "lib/DOCS\u200b"]);
+    expect(model.paths[0]).toBe("docs\u200b\u200b");
+    expect(model.selectionPath("docs\u200b\u200b")).toBe("docs");
   });
 });

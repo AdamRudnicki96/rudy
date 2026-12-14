@@ -8,6 +8,11 @@ const PAGE_SCROLL_BOUNDARY_EPSILON_PX = 1;
 const PAGE_SCROLL_HOLD_DELAY_MS = PAGE_SCROLL_HOLD_PAGE_MS;
 
 export type PageScrollKey = "PageUp" | "PageDown";
+export type TimelineScrollKey = PageScrollKey | "Home" | "End";
+
+export function isTimelineScrollKey(key: string): key is TimelineScrollKey {
+  return key === "PageUp" || key === "PageDown" || key === "Home" || key === "End";
+}
 
 type PageScrollMetrics = {
   clientHeight: number;
@@ -17,17 +22,18 @@ type PageScrollMetrics = {
 
 function canScrollInDirection(
   { clientHeight, scrollHeight, scrollTop }: PageScrollMetrics,
-  key: PageScrollKey,
+  key: TimelineScrollKey,
 ): boolean {
   const maxScrollTop = Math.max(0, scrollHeight - clientHeight);
   const clampedScrollTop = Math.min(maxScrollTop, Math.max(0, scrollTop));
-  return key === "PageUp"
+  return key === "PageUp" || key === "Home"
     ? clampedScrollTop > PAGE_SCROLL_BOUNDARY_EPSILON_PX
     : clampedScrollTop < maxScrollTop - PAGE_SCROLL_BOUNDARY_EPSILON_PX;
 }
 
 export function getTimelinePageScrollKey({
   altKey,
+  caretAtBoundary,
   clientHeight,
   ctrlKey,
   defaultPrevented,
@@ -40,6 +46,7 @@ export function getTimelinePageScrollKey({
   shiftKey,
 }: {
   altKey: boolean;
+  caretAtBoundary: boolean;
   clientHeight: number;
   ctrlKey: boolean;
   defaultPrevented: boolean;
@@ -50,8 +57,8 @@ export function getTimelinePageScrollKey({
   scrollHeight: number;
   scrollTop: number;
   shiftKey: boolean;
-}): PageScrollKey | null {
-  if (key !== "PageUp" && key !== "PageDown") {
+}): TimelineScrollKey | null {
+  if (!isTimelineScrollKey(key)) {
     return null;
   }
   if (
@@ -66,8 +73,8 @@ export function getTimelinePageScrollKey({
     return null;
   }
 
-  const editorCanScroll = canScrollInDirection({ clientHeight, scrollHeight, scrollTop }, key);
-  return editorCanScroll ? null : key;
+  if ((key === "Home" || key === "End") && !caretAtBoundary) return null;
+  return canScrollInDirection({ clientHeight, scrollHeight, scrollTop }, key) ? null : key;
 }
 
 type PageScrollContainer = PageScrollMetrics & {
@@ -84,13 +91,13 @@ type PageScrollEnv = {
   clearTimeout: (handle: number) => void;
 };
 
-function getDefaultEnv(): PageScrollEnv {
+function getPageScrollEnv(view: Window = window): PageScrollEnv {
   return {
-    now: () => performance.now(),
-    requestAnimationFrame: (callback) => window.requestAnimationFrame(callback),
-    cancelAnimationFrame: (handle) => window.cancelAnimationFrame(handle),
-    setTimeout: (callback, delay) => window.setTimeout(callback, delay),
-    clearTimeout: (handle) => window.clearTimeout(handle),
+    now: () => view.performance.now(),
+    requestAnimationFrame: (callback) => view.requestAnimationFrame(callback),
+    cancelAnimationFrame: (handle) => view.cancelAnimationFrame(handle),
+    setTimeout: (callback, delay) => view.setTimeout(callback, delay),
+    clearTimeout: (handle) => view.clearTimeout(handle),
   };
 }
 
@@ -127,7 +134,7 @@ export function createPageScrollController({
   getContainer,
   getScrollPaddingBottomPx,
   onScrollStart,
-  env = getDefaultEnv(),
+  env = getPageScrollEnv(),
 }: {
   getContainer: () => PageScrollContainer | null;
   getScrollPaddingBottomPx: () => number;
@@ -174,7 +181,7 @@ export function createPageScrollController({
         return;
       }
 
-      const deltaMs = now - state.lastFrameTime;
+      const deltaMs = Math.max(0, now - state.lastFrameTime);
       state.lastFrameTime = now;
 
       const velocityPxPerMs = getPageScrollVelocityPxPerMs({

@@ -15,6 +15,7 @@ import {
   useDialogActionInitialFocus,
 } from "~/components/ui/dialog";
 import { startDialogDrag } from "~/components/ui/dialog-drag";
+import { usePortalContainer } from "./portal-container";
 
 // Base UI's alert dialog root never closes on a backdrop press. Its parts are the dialog parts,
 // so a dialog root keeps them working and lets a press outside dismiss it like every other modal.
@@ -62,6 +63,7 @@ function AlertDialogPopup({
   bottomStickOnMobile?: boolean;
   portalContainer?: AlertDialogPrimitive.Portal.Props["container"];
 }) {
+  const inheritedContainer = usePortalContainer();
   const { popupRef, initialFocus } = useDialogActionInitialFocus();
   const popup = useRender({
     ref: popupRef,
@@ -86,7 +88,7 @@ function AlertDialogPopup({
     ),
   });
   return (
-    <AlertDialogPortal container={portalContainer}>
+    <AlertDialogPortal container={portalContainer ?? inheritedContainer}>
       <AlertDialogBackdrop />
       <AlertDialogViewport
         className={cn(bottomStickOnMobile && "max-sm:grid-rows-[1fr_auto] max-sm:p-0 max-sm:pt-12")}

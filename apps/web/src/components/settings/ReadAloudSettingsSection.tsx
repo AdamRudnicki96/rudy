@@ -182,9 +182,12 @@ function LocalSpeechModel({
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(progress)}
-                className="h-1 overflow-hidden rounded-full bg-muted"
+                className="h-1 overflow-hidden rounded-full bg-muted forced-colors:border"
               >
-                <div className="h-full bg-primary" style={{ width: `${progress}%` }} />
+                <div
+                  className="h-full bg-primary forced-colors:bg-[Highlight]"
+                  style={{ width: `${progress}%` }}
+                />
               </div>
               <p className="mt-1 text-2xs text-muted-foreground">
                 {install.state === "verifying"
