@@ -56,7 +56,7 @@ import {
   PinIcon,
   PinOffIcon,
   SquarePenIcon,
-  TerminalIcon,
+  SquareTerminalIcon,
   Undo2Icon,
   UnplugIcon,
   XIcon,
@@ -462,7 +462,7 @@ function SidebarThreadTooltip({
         ) : null}
         {terminalStatus ? (
           <div className="flex min-w-0 items-center gap-2">
-            <TerminalIcon
+            <SquareTerminalIcon
               aria-hidden
               className={cn("size-3 shrink-0", terminalStatus.colorClass)}
             />

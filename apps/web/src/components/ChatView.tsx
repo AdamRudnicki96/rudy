@@ -3928,6 +3928,7 @@ export default function ChatView(props: ChatViewProps) {
   const panelToggleControlProps = {
     terminalAvailable: activeProject !== null,
     terminalOpen: terminalUiState.terminalOpen,
+    terminalRunning: runningTerminalIds.length > 0,
     terminalShortcutLabel: shortcutLabelForCommand(keybindings, "terminal.toggle"),
     threadPanelOpen,
     threadPanelPresentation,
