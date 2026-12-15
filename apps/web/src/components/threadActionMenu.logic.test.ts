@@ -113,5 +113,18 @@ describe("buildSidebarThreadMenuItems", () => {
       "archive",
       "delete",
     ]);
+    expect(items.find((item) => item.id === "new-thread-on-branch")).toMatchObject({
+      id: "new-thread-on-branch",
+      label: "New thread on main",
+    });
+  });
+
+  it("omits new-thread-on-branch when the thread has no branch", () => {
+    const items = buildSidebarThreadMenuItems({
+      ...baseState,
+      branch: null,
+      confirmsDelete: false,
+    });
+    expect(items.some((item) => item.id === "new-thread-on-branch")).toBe(false);
   });
 });
