@@ -27,6 +27,8 @@ export interface PanelLayoutControlsProps {
   terminalFirst?: boolean;
   terminalAvailable: boolean;
   terminalOpen: boolean;
+  /** A terminal subprocess is running; the toggle icon glows green while one is. */
+  terminalRunning?: boolean;
   terminalShortcutLabel: string | null;
   threadPanelOpen: boolean;
   threadPanelPresentation: ThreadPanelPresentation;
@@ -48,6 +50,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   terminalFirst = false,
   terminalAvailable,
   terminalOpen,
+  terminalRunning = false,
   terminalShortcutLabel,
   threadPanelOpen,
   threadPanelPresentation,
@@ -117,7 +120,13 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
         size="sm"
         disabled={!terminalAvailable}
       >
-        <SquareTerminalIcon className="size-4" />
+        <SquareTerminalIcon
+          className={cn(
+            "size-4",
+            terminalRunning &&
+              "text-success-foreground opacity-100 drop-shadow-md drop-shadow-success-foreground forced-colors:drop-shadow-none",
+          )}
+        />
       </Toggle>
     </SharedTooltipTrigger>
   ) : null;
