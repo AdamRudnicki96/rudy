@@ -28,7 +28,6 @@ export function FileExplorerPane({
   minWidth = MIN_WIDTH,
   resizeLabel,
   side = "right",
-  islandGutter = false,
 }: {
   resizable: boolean;
   children: ReactNode;
@@ -38,8 +37,6 @@ export function FileExplorerPane({
   minWidth?: number;
   resizeLabel?: string;
   side?: "left" | "right";
-  /** This pane is an island beside another in a split workspace; the handle spans their gutter. */
-  islandGutter?: boolean;
 }) {
   const gt = useGT();
   const [maxWidth, setMaxWidth] = useState(MAX_WIDTH);
@@ -85,14 +82,14 @@ export function FileExplorerPane({
         };
       }}
       aria-label={gt`File explorer`}
-      data-island-split={islandGutter ? "" : undefined}
       {...(resizable ? { [PANEL_WIDTH_ATTRIBUTE]: "" } : {})}
       className={cn(
         "relative flex min-h-0 min-w-0 shrink-0 bg-background",
         resizable
-          ? side === "left"
-            ? "border-r border-border/60 md:group-has-data-island-split/workspace:rounded-(--island-radius) md:group-has-data-island-split/workspace:border-r-0 md:group-has-data-island-split/workspace:island-ring"
-            : "border-l border-border/60"
+          ? side === "right"
+            ? "border-l border-border/60"
+            : // The preview card already marks the edge when it sits next to the list.
+              "border-r border-border/60 has-[+[data-chat-preview-pane]]:border-transparent"
           : "flex-1",
       )}
       style={
@@ -109,7 +106,6 @@ export function FileExplorerPane({
           handlers={handlers}
           side={side === "left" ? "right" : "left"}
           label={resizeLabel ?? gt`Resize file explorer`}
-          isInWorkspaceGutter={islandGutter && side === "left"}
           tabIndex={0}
           aria-valuenow={width}
           aria-valuemin={minWidth}

@@ -44,8 +44,6 @@ export interface ChatPreviewPaneProps {
   readonly workspaceMutationId: string | null;
   readonly maximized: boolean;
   readonly collapsed?: boolean | undefined;
-  /** Keeps the split-island gutter between this pane and an open files panel. */
-  readonly islandGapBefore?: boolean | undefined;
   /** Narrow layouts show the preview as a sheet instead of an inline split. */
   readonly sheet?: boolean | undefined;
   /** Layout controls shown beside maximize/close while the preview covers the chat column. */
@@ -83,14 +81,7 @@ export function ChatPreviewPaneControls(
 }
 
 export function ChatPreviewPane(props: ChatPreviewPaneProps) {
-  const {
-    onDiffContentSlot,
-    surface,
-    maximized,
-    collapsed = false,
-    islandGapBefore = false,
-    sheet = false,
-  } = props;
+  const { onDiffContentSlot, surface, maximized, collapsed = false, sheet = false } = props;
   const attachment: ChatFileAttachment | undefined =
     surface.kind === "attachment" ? surface.attachment : undefined;
   const controls = <ChatPreviewPaneControls {...props} />;
@@ -168,18 +159,10 @@ export function ChatPreviewPane(props: ChatPreviewPaneProps) {
       data-chat-preview-pane
       data-chat-preview-maximized={maximized ? "true" : "false"}
       data-panel-min-width={!collapsed && !maximized ? "280" : undefined}
-      data-island-split={!collapsed && !maximized ? "" : undefined}
       inert={collapsed}
       className={cn(
         "@container/preview-pane relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-background",
-        collapsed
-          ? "pointer-events-none w-0 flex-none border-r-0"
-          : maximized
-            ? "flex-1"
-            : "flex-1 border-r border-border md:group-has-data-island-split/workspace:rounded-(--island-radius) md:group-has-data-island-split/workspace:border-r-0 md:group-has-data-island-split/workspace:island-ring",
-        islandGapBefore &&
-          !collapsed &&
-          "md:group-has-data-island-split/workspace:ms-(--island-gap)",
+        collapsed ? "pointer-events-none w-0 flex-none" : "flex-1",
       )}
     >
       <WorkspaceInset>{body}</WorkspaceInset>

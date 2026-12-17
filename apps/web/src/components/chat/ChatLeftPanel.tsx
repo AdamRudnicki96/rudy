@@ -11,7 +11,7 @@ import { Sheet, SheetHeader, SheetPopup, SheetTitle } from "~/components/ui/shee
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { FileExplorerPane } from "../files/FileExplorerPane";
 import FileBrowserPanel from "../files/FileBrowserPanel";
-import { WORKSPACE_ISLAND_HEADER_CLASS, WorkspaceInset } from "./WorkspaceInset";
+import { WORKSPACE_ISLAND_HEADER_CLASS } from "./WorkspaceInset";
 
 export interface ChatLeftPanelProps {
   readonly sheet: boolean;
@@ -63,64 +63,62 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
     },
   ];
   const body = (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[inherit] bg-background">
-      <WorkspaceInset>
-        <div className={WORKSPACE_ISLAND_HEADER_CLASS} data-chat-left-panel-header>
-          <div
-            className="flex min-w-0 flex-1 items-center gap-1"
-            role="tablist"
-            aria-label={gt`Workspace`}
-          >
-            {tabs.map((tab) => (
-              <button
-                key={tab.view}
-                type="button"
-                role="tab"
-                aria-selected={props.activeView === tab.view}
-                className={cn(
-                  "flex h-6 items-center gap-1.5 rounded-md px-2 text-xs transition-none",
-                  props.activeView === tab.view
-                    ? "bg-accent text-foreground"
-                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                )}
-                onClick={() => props.onSelectView(tab.view)}
-              >
-                {tab.icon}
-                {tab.label}
-              </button>
-            ))}
-          </div>
-          <SharedTooltipTrigger
-            render={
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label={gt`Close workspace panel`}
-                onClick={props.onClose}
-              />
-            }
-            label={gt`Close workspace panel`}
-          >
-            <XIcon className="size-3.5" />
-          </SharedTooltipTrigger>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[inherit] bg-background p-1">
+      <div className={WORKSPACE_ISLAND_HEADER_CLASS} data-chat-left-panel-header>
+        <div
+          className="flex min-w-0 flex-1 items-center gap-1"
+          role="tablist"
+          aria-label={gt`Workspace`}
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.view}
+              type="button"
+              role="tab"
+              aria-selected={props.activeView === tab.view}
+              className={cn(
+                "flex h-6 items-center gap-1.5 rounded-md px-2 text-xs transition-none",
+                props.activeView === tab.view
+                  ? "bg-accent text-foreground"
+                  : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+              )}
+              onClick={() => props.onSelectView(tab.view)}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
         </div>
-        {props.activeView === "files" ? (
-          <FileBrowserPanel
-            key={`${props.environmentId}:${props.cwd}`}
-            environmentId={props.environmentId}
-            cwd={props.cwd}
-            projectName={props.projectName}
-            selectedPath={props.selectedPath}
-            selectedPathRevealId={props.selectedPathRevealId}
-            onOpenFile={props.onOpenFile}
-            workspaceMutationId={props.workspaceMutationId}
-            answersPanelFind
-          />
-        ) : (
-          <div ref={onDiffListSlot} className="flex min-h-0 flex-1 flex-col" />
-        )}
-      </WorkspaceInset>
+        <SharedTooltipTrigger
+          render={
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label={gt`Close workspace panel`}
+              onClick={props.onClose}
+            />
+          }
+          label={gt`Close workspace panel`}
+        >
+          <XIcon className="size-3.5" />
+        </SharedTooltipTrigger>
+      </div>
+      {props.activeView === "files" ? (
+        <FileBrowserPanel
+          key={`${props.environmentId}:${props.cwd}`}
+          environmentId={props.environmentId}
+          cwd={props.cwd}
+          projectName={props.projectName}
+          selectedPath={props.selectedPath}
+          selectedPathRevealId={props.selectedPathRevealId}
+          onOpenFile={props.onOpenFile}
+          workspaceMutationId={props.workspaceMutationId}
+          answersPanelFind
+        />
+      ) : (
+        <div ref={onDiffListSlot} className="flex min-h-0 flex-1 flex-col" />
+      )}
     </div>
   );
   if (props.sheet) {
@@ -155,7 +153,6 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
     <FileExplorerPane
       resizable
       side="left"
-      islandGutter
       storageKey="t3code:chat-left-panel-width"
       defaultWidth={320}
       minWidth={220}
