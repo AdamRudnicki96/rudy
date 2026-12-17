@@ -23,6 +23,10 @@ export const PIERRE_TREE_UNSAFE_CSS = `
     --trees-padding-inline-override: 4px;
     --trees-item-margin-x-override: 0px;
     --trees-item-padding-x-override: 4px;
+    /* Density 0.8 makes each level 18.7px wide, so guides land on different subpixels
+       per row and stop lining up. 5px + 7.5px (half icon) + 6.5px gives whole 19px levels. */
+    --trees-item-row-gap-override: 5px;
+    --trees-level-gap-override: 6.5px;
     --trees-border-radius-override: 0px;
     --trees-font-family-override: var(--font-sans);
     --trees-font-size-override: 0.75rem;
@@ -40,7 +44,8 @@ export const PIERRE_TREE_UNSAFE_CSS = `
   [data-type='item'][data-context-menu-hover]:not([data-item-selected='true']) {
     background-color: var(--trees-bg-muted);
   }
-  [data-item-section='spacing-item'] { opacity: 1; }
+  /* The library nudges guides by a quarter pixel; half puts the 1px line on whole pixels. */
+  [data-item-section='spacing-item'] { opacity: 1; transform: translateX(-0.5px); }
   [data-truncate-content='visible'] { overflow: hidden; text-overflow: ellipsis; }
   [data-truncate-marker] { display: none; }
   button[data-type='item'], button[data-type='item']::before { border-radius: max(2px, calc(var(--radius) - 3px)); }
