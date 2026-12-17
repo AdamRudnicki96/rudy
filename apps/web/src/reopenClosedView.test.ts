@@ -7,16 +7,13 @@ import { AsyncResult } from "effect/reactivity";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import * as previewRuntime from "./browser/previewRuntime";
+import { useChatLeftPanelStore } from "./chatLeftPanelStore";
 import { selectThreadChatPreviewState, useChatPreviewStore } from "./chatPreviewStore";
 import { type ClosedViewEntry, useClosedViewStore } from "./closedViewStore";
 import { __setClientSettingsForTests } from "./hooks/useSettings";
 import { readThreadPreviewState, resetPreviewStateForTests } from "./previewStateStore";
 import { planNextReopen, type ReopenOwnerState, reopenClosedView } from "./reopenClosedView";
-import {
-  selectThreadRightPanelState,
-  type ThreadRightPanelState,
-  useRightPanelStore,
-} from "./rightPanelStore";
+import { selectThreadRightPanelState, useRightPanelStore } from "./rightPanelStore";
 
 const threadRef = {
   environmentId: "local" as ScopedThreadRef["environmentId"],
@@ -40,57 +37,45 @@ beforeEach(() => {
   resetPreviewStateForTests();
   useClosedViewStore.setState({ entries: [] });
   useRightPanelStore.setState({ byThreadKey: {}, userActionRevisionByThreadKey: {} });
+  useChatLeftPanelStore.setState({ byThreadKey: {} });
   useChatPreviewStore.setState({ byThreadKey: {}, userActionRevisionByThreadKey: {} });
 });
 
 describe("reopenClosedView", () => {
-  it.each([{ relativePath: "src/app.ts", line: 18, folderTrail: undefined }])(
-    "restores the captured file or folder tab at '$relativePath'",
-    async ({ relativePath, line, folderTrail }) => {
-      const panels = useRightPanelStore.getState();
-      if (folderTrail === undefined) panels.openFile(threadRef, relativePath, line ?? undefined);
-      else {
-        panels.openFile(threadRef, folderTrail);
-        panels.navigateFolder(threadRef, `file:${folderTrail}`, relativePath, folderTrail);
-      }
-      const expected =
-        relativePath === ""
-          ? { kind: "files", id: "files", folderTrail }
-          : {
-              kind: "file",
-              id: `file:${relativePath}`,
-              relativePath,
-              revealLine: line,
-              revealRequestId: expect.any(Number),
-              ...(folderTrail === undefined ? {} : { folderTrail }),
-            };
-      const before = selectThreadRightPanelState(
-        useRightPanelStore.getState().byThreadKey,
-        threadRef,
-      );
-      expect(before.surfaces).toEqual([expected]);
-      panels.closeSurface(threadRef, expected.id);
-      expect(
-        selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, threadRef).surfaces,
-      ).toEqual([]);
-      const entries = useClosedViewStore.getState().entries;
-      expect(entries).toEqual([
-        { id: expect.any(String), kind: "panel-tab", threadRef, surface: expected },
-      ]);
-      const openPreview = vi.fn();
-      const reopened = await reopenClosedView(entries[0]!, {
-        openPreview,
-        workspaceAvailable: true,
-      });
-      expect(reopened).toBe(true);
-      const state = selectThreadChatPreviewState(
-        useChatPreviewStore.getState().byThreadKey,
-        threadRef,
-      );
-      expect(state.surface).toEqual(expected);
-      expect(openPreview).not.toHaveBeenCalled();
-    },
-  );
+  it("restores the captured file preview", async () => {
+    const previews = useChatPreviewStore.getState();
+    previews.openFile(threadRef, "src/app.ts", 18);
+    const expected = {
+      kind: "file",
+      id: "file:src/app.ts",
+      relativePath: "src/app.ts",
+      revealLine: 18,
+      revealRequestId: expect.any(Number),
+    };
+    expect(
+      selectThreadChatPreviewState(useChatPreviewStore.getState().byThreadKey, threadRef).surface,
+    ).toEqual(expected);
+    previews.close(threadRef);
+    expect(
+      selectThreadChatPreviewState(useChatPreviewStore.getState().byThreadKey, threadRef).surface,
+    ).toBeNull();
+    const entries = useClosedViewStore.getState().entries;
+    expect(entries).toEqual([
+      { id: expect.any(String), kind: "panel-tab", threadRef, surface: expected },
+    ]);
+    const openPreview = vi.fn();
+    const reopened = await reopenClosedView(entries[0]!, {
+      openPreview,
+      workspaceAvailable: true,
+    });
+    expect(reopened).toBe(true);
+    const state = selectThreadChatPreviewState(
+      useChatPreviewStore.getState().byThreadKey,
+      threadRef,
+    );
+    expect(state.surface).toEqual(expected);
+    expect(openPreview).not.toHaveBeenCalled();
+  });
 
   it("recreates a server browser tab with its saved URL, viewport, profile, zoom and appearance, then selects its new ID", async () => {
     using _runtime = vi.spyOn(previewRuntime, "previewRuntimeFor").mockReturnValue("server");
@@ -133,15 +118,15 @@ describe("planNextReopen", () => {
     shellLive: true,
     panel: { isOpen: false, activeSurfaceId: null, surfaces: [] },
   };
-  const openDiff: ThreadRightPanelState = {
-    isOpen: true,
-    activeSurfaceId: "diff",
-    surfaces: [{ kind: "diff", id: "diff" }],
+  const openDiff: ReopenOwnerState = {
+    ...known,
+    leftPanelOpen: true,
+    leftPanelView: "diff",
   };
 
   it.each([
     ["restores the newest entry", [known, known], [], "a"],
-    ["drops a tab that is already open", [{ ...known, panel: openDiff }, known], ["a"], "b"],
+    ["drops a tab that is already open", [openDiff, known], ["a"], "b"],
   ] as const)("%s", (_name, owners, dropped, restored) => {
     const plan = planNextReopen(
       entries.slice(0, owners.length),

@@ -7716,7 +7716,6 @@
   "875970433cb2726c": "Device tab name",
   "7ce4f5a680529296": [["title"], ", ", ["state"]],
   "21eea487049664c8": "Open in main view",
-  "5ecf4ad2b003c0c6": "Keep open",
   "c8f1a564df775b96": "Rename",
   "59ae8adc37d6edc8": "Duplicate",
   "0d1065ad89bd06ba": "Close selected tabs",
@@ -9636,9 +9635,8 @@
     },
     " through a linked environment."
   ],
-  "c1127f3544832ae4": "Close files panel",
-  "826928d3b9a3985f": "Resize files panel",
-  "902a8eab690cf14c": "Files panel",
+  "f32db726f56365c1": "Close workspace panel",
+  "90c098b116be7fd7": "Resize workspace panel",
   "01b498bc46bc79d1": ["Preview ", ["name"]],
   "8efcc803cb1c777c": "Preview image",
   "83d23a73a0803165": "Audio unavailable",
@@ -9670,6 +9668,7 @@
   "1a227d502e4ea7e5": "Restore preview",
   "954825c231936883": "Maximize preview",
   "6604f117073fcc46": "Close preview",
+  "0511e49eb98b9c05": "File preview",
   "a1aa5adb2216d8b8": ["Approval from ", ["title"]],
   "a78c8455ab1af621": "Failed to submit approval decision.",
   "3c3c80c2618f768d": [

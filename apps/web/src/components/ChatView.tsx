@@ -2115,8 +2115,11 @@ export default function ChatView(props: ChatViewProps) {
     activeThreadRef !== null &&
     (previewSurface.kind === "attachment" ||
       (activeProject !== null && activeWorkspaceRoot !== undefined));
-  const previewPaneMaximized =
+  // Narrow layouts show the preview as a sheet, so maximizing only expands the sheet.
+  const previewPaneMaximizedStored =
     previewPaneOpen && storedPreviewState.maximized === true && !rightPanelMaximized;
+  const previewPaneMaximized = previewPaneMaximizedStored && !prefersPlanSidebarSheet;
+  const chatColumnHidden = rightPanelMaximized || previewPaneMaximized;
   const diffOpen = leftPanelOpen && leftPanelView === "diff";
   const toggleLeftPanel = () => {
     if (!leftPanelAvailable || !activeThreadRef) return;
@@ -2131,14 +2134,16 @@ export default function ChatView(props: ChatViewProps) {
   };
   const closeLeftPanelStable = useStableCallback(closeLeftPanel);
   const selectLeftPanelViewStable = useStableCallback((view: "files" | "diff") => {
-    if (activeThreadRef) useChatLeftPanelStore.getState().setActiveView(activeThreadRef, view);
+    if (!activeThreadRef) return;
+    useChatLeftPanelStore.getState().setActiveView(activeThreadRef, view);
+    useRightPanelStore.getState().markUserAction(activeThreadRef);
   });
   const closePreviewPaneStable = useStableCallback(() => {
     if (activeThreadRef) useChatPreviewStore.getState().close(activeThreadRef);
   });
   const togglePreviewPaneMaximizedStable = useStableCallback(() => {
     if (activeThreadRef) {
-      useChatPreviewStore.getState().setMaximized(activeThreadRef, !previewPaneMaximized);
+      useChatPreviewStore.getState().setMaximized(activeThreadRef, !previewPaneMaximizedStored);
     }
   });
   const activeTerminalLaunchContext =
@@ -2880,7 +2885,6 @@ export default function ChatView(props: ChatViewProps) {
     createBrowserSurface,
     createBrowserSurfaceStable,
     duplicateBrowserSurfaceStable,
-    keepFileSurfaceStable,
     moveRightPanelSurfacesStable,
     onOpenToolDiffStable,
     openChangesFromThreadPanelStable,
@@ -2914,6 +2918,15 @@ export default function ChatView(props: ChatViewProps) {
     activeProjectCwd,
     onDiffPanelOpen,
   });
+  // On narrow layouts the file tree is a sheet; picking a file reveals the preview sheet.
+  const openFileFromLeftPanelStable = useStableCallback(
+    (relativePath: string, tabMode?: "preview" | "kept") => {
+      openFileSurfaceStable(relativePath, tabMode);
+      if (prefersPlanSidebarSheet && activeThreadRef) {
+        useChatLeftPanelStore.getState().close(activeThreadRef);
+      }
+    },
+  );
   const pullRequestSurfaceAvailable = supportsPullRequests && pullRequestPanelTarget !== null;
   const {
     acknowledgeActiveThreadWoke,
@@ -3967,31 +3980,26 @@ export default function ChatView(props: ChatViewProps) {
             : undefined,
       }}
       issuesSupported={serverConfig?.environment.capabilities.issues === true}
-      files={{
-        projectId: activeProject?.id,
-        projectName: activeProject?.title ?? null,
-        workspaceRoot: activeWorkspaceRoot,
-        availableEditors,
-        pendingSurfaceIds: pendingFileSurfaceIds,
-        onOpenFile: openFileSurfaceStable,
-        onAttachFile: canAttachPreviewFile ? onAttachPreviewFile : undefined,
-        onPendingChange: handleFilePendingChangeStable,
-      }}
     />
   ) : null;
+  // A maximized panel covers the chat column, so the left files column steps
+  // aside rather than squeezing the maximized surface.
   const leftPanelElement =
-    leftPanelOpen && activeThreadRef && activeProject && activeWorkspaceRoot ? (
+    leftPanelOpen &&
+    !chatColumnHidden &&
+    activeThreadRef &&
+    activeProject &&
+    activeWorkspaceRoot ? (
       <ChatLeftPanel
         sheet={prefersPlanSidebarSheet}
         activeView={leftPanelView}
-        threadRef={activeThreadRef}
         serverThreadRef={routeKind === "server" ? routeThreadRef : null}
         environmentId={activeThread.environmentId}
         cwd={activeWorkspaceRoot}
         projectName={activeProject.title}
         selectedPath={previewSurface?.kind === "file" ? previewSurface.relativePath : null}
         selectedPathRevealId={previewSurface?.kind === "file" ? previewSurface.revealRequestId : 0}
-        onOpenFile={openFileSurfaceStable}
+        onOpenFile={openFileFromLeftPanelStable}
         composerDraftTarget={composerDraftTarget}
         workspaceMutationId={workspaceMutationId}
         workspaceRevision={workspaceRevision.revision}
@@ -3999,38 +4007,6 @@ export default function ChatView(props: ChatViewProps) {
         onClose={closeLeftPanelStable}
       />
     ) : null;
-  const previewPaneElement =
-    previewPaneOpen && activeThreadRef && previewSurface ? (
-      <ChatPreviewPane
-        surface={previewSurface}
-        threadRef={activeThreadRef}
-        environmentId={activeThread.environmentId}
-        cwd={activeWorkspaceRoot ?? ""}
-        projectName={activeProject?.title ?? ""}
-        projectId={activeProject?.id}
-        composerDraftTarget={composerDraftTarget}
-        keybindings={keybindings}
-        availableEditors={availableEditors}
-        onAttachFile={canAttachPreviewFile ? onAttachPreviewFile : undefined}
-        onOpenFile={openFileSurfaceStable}
-        onNavigateFolder={(relativePath, folderTrail, keepSource) =>
-          useChatPreviewStore
-            .getState()
-            .navigateFolder(activeThreadRef, relativePath, folderTrail, keepSource)
-        }
-        onPendingChange={handleFilePendingChangeStable}
-        selectedFilePending={
-          previewSurface.kind === "file" && pendingFileSurfaceIds.has(previewSurface.id)
-        }
-        workspaceMutationId={workspaceMutationId}
-        maximized={previewPaneMaximized}
-        collapsed={rightPanelMaximized}
-        islandGapBefore={inlineLeftPanelOpen && !rightPanelMaximized}
-        onClose={closePreviewPaneStable}
-        onToggleMaximized={togglePreviewPaneMaximizedStable}
-      />
-    ) : null;
-  const chatColumnHidden = rightPanelMaximized || previewPaneMaximized;
   const panelToggleControlProps = {
     terminalAvailable: activeProject !== null,
     terminalOpen: terminalUiState.terminalOpen,
@@ -4062,7 +4038,17 @@ export default function ChatView(props: ChatViewProps) {
       showTerminalControl={false}
     />
   );
+  // While a maximized panel covers the chat column, the header controls move into the
+  // surface that remains visible instead of sitting inert inside the collapsed column.
+  const chatHiddenToggles = chatColumnHidden ? (
+    <PanelLayoutControls
+      {...panelToggleControlProps}
+      showRightPanelControl={false}
+      showLeftPanelControl={false}
+    />
+  ) : null;
   const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
+  const previewHeaderControls = <PanelLayoutControls {...panelToggleControlProps} />;
   const panelLayoutControls = (
     <WorkspaceTitlebarControls
       showMaximizeControl={!shouldUsePlanSidebarSheet}
@@ -4071,9 +4057,45 @@ export default function ChatView(props: ChatViewProps) {
       onToggleMaximized={toggleRightPanelMaximizedStable}
       maximizeShortcutLabel={rightPanelMaximizeShortcutLabel}
     >
+      {chatHiddenToggles}
       {panelToggleControls}
     </WorkspaceTitlebarControls>
   );
+  const previewPaneElement =
+    previewPaneOpen && activeThreadRef && previewSurface ? (
+      <ChatPreviewPane
+        surface={previewSurface}
+        threadRef={activeThreadRef}
+        environmentId={activeThread.environmentId}
+        cwd={activeWorkspaceRoot ?? ""}
+        projectName={activeProject?.title ?? ""}
+        projectId={activeProject?.id}
+        composerDraftTarget={composerDraftTarget}
+        keybindings={keybindings}
+        availableEditors={availableEditors}
+        onAttachFile={canAttachPreviewFile ? onAttachPreviewFile : undefined}
+        onOpenFile={openFileSurfaceStable}
+        onNavigateFolder={(relativePath, folderTrail, keepSource) =>
+          useChatPreviewStore
+            .getState()
+            .navigateFolder(activeThreadRef, relativePath, folderTrail, keepSource)
+        }
+        onPendingChange={handleFilePendingChangeStable}
+        selectedFilePending={
+          previewSurface.kind === "file" && pendingFileSurfaceIds.has(previewSurface.id)
+        }
+        workspaceMutationId={workspaceMutationId}
+        maximized={previewPaneMaximizedStored}
+        sheet={prefersPlanSidebarSheet}
+        collapsed={!prefersPlanSidebarSheet && rightPanelMaximized}
+        islandGapBefore={inlineLeftPanelOpen && !chatColumnHidden}
+        headerControls={
+          previewPaneMaximized && !rightPanelPresent ? previewHeaderControls : undefined
+        }
+        onClose={closePreviewPaneStable}
+        onToggleMaximized={togglePreviewPaneMaximizedStable}
+      />
+    ) : null;
   const workspaceFileDropHandlers = makeWorkspaceFileDropHandlers({
     setDragActive: setIsWorkspaceFileDragActive,
     addFiles: addDroppedFilesToComposer,
@@ -4104,14 +4126,15 @@ export default function ChatView(props: ChatViewProps) {
         {previewPaneElement}
         <div
           className={cn(
-            "flex min-h-0 min-w-0 flex-col overflow-x-hidden bg-background md:group-has-data-island-split/workspace:overflow-hidden md:group-has-data-island-split/workspace:rounded-(--island-radius) md:group-has-data-island-split/workspace:island-ring",
-            chatColumnHidden ? "w-0 flex-none" : "flex-1",
+            "flex min-h-0 flex-col overflow-x-hidden bg-background md:group-has-data-island-split/workspace:overflow-hidden md:group-has-data-island-split/workspace:rounded-(--island-radius) md:group-has-data-island-split/workspace:island-ring",
+            chatColumnHidden ? "w-0 flex-none min-w-0" : "flex-1 min-w-[min(360px,100%)]",
             !chatColumnHidden &&
               (inlineLeftPanelOpen || previewPaneOpen) &&
               "md:group-has-data-island-split/workspace:ms-(--island-gap)",
           )}
           data-chat-column-maximized-away={chatColumnHidden ? "true" : "false"}
           data-chat-column
+          data-panel-min-width={chatColumnHidden ? undefined : "360"}
           style={
             {
               "--chat-header-height": embedded ? "0px" : "var(--workspace-topbar-height)",
@@ -4143,8 +4166,10 @@ export default function ChatView(props: ChatViewProps) {
                   className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-28 [-webkit-app-region:no-drag]"
                 />
               ) : null}
-              {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
-              {threadPanelHeaderControl}
+              {!rightPanelControlsAtRoot && !rightPanelControlsInPanel && !chatColumnHidden
+                ? panelLayoutControls
+                : null}
+              {chatColumnHidden ? null : threadPanelHeaderControl}
               <ChatHeader
                 activeThreadEnvironmentId={activeThread.environmentId}
                 activeThreadId={activeThread.id}
@@ -4813,6 +4838,7 @@ export default function ChatView(props: ChatViewProps) {
                     onToggle={toggleRightPanelMaximizedStable}
                     shortcutLabel={rightPanelMaximizeShortcutLabel}
                   />
+                  {chatHiddenToggles}
                   {panelToggleControls}
                 </div>
               ) : null
@@ -4821,13 +4847,11 @@ export default function ChatView(props: ChatViewProps) {
             selectionScope={activeThreadKey}
             environmentId={activeThreadRef.environmentId}
             activeSurfaceId={renderedRightPanelSurface?.id ?? null}
-            pendingSurfaceIds={pendingFileSurfaceIds}
             previewSessions={activePreviewState.sessions}
             desktopByTabId={activePreviewState.desktopByTabId}
             previewRuntimeTabId={resolvePreviewRuntimeTabId}
             terminalLabelsById={activeTerminalLabelsById}
             onActivate={activateRightPanelSurfaceStable}
-            onKeepFile={keepFileSurfaceStable}
             onCloseSurface={closeRightPanelSurfaceStable}
             onCloseSelectedSurfaces={closeSelectedRightPanelSurfaces}
             onOpenInMainView={openSurfaceInMainView}
@@ -4865,7 +4889,10 @@ export default function ChatView(props: ChatViewProps) {
       </div>
 
       {embedded ? null : (
-        <div className="w-full shrink-0" data-chat-terminal-dock>
+        <div
+          className="w-full shrink-0 md:group-has-data-island-split/workspace:mt-(--island-gap) md:group-has-data-island-split/workspace:overflow-hidden md:group-has-data-island-split/workspace:rounded-t-(--island-radius) md:group-has-data-island-split/workspace:island-ring"
+          data-chat-terminal-dock
+        >
           <ChatTerminalDrawers
             activeThreadKey={activeThreadKey}
             activeTerminalOpen={Boolean(terminalUiState.terminalOpen)}

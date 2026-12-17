@@ -182,17 +182,10 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().markUserAction(activeThreadRef);
     onDiffPanelOpen?.();
   };
-  const addDiffSurfaceStable = useStableCallback(addDiffSurface);
   const openChangesFromThreadPanel = () => {
     addDiffSurface();
   };
   const openChangesFromThreadPanelStable = useStableCallback(openChangesFromThreadPanel);
-  const addFilesSurface = () => {
-    if (!activeThreadRef || !activeProject) return;
-    useChatLeftPanelStore.getState().openView(activeThreadRef, "files");
-    useRightPanelStore.getState().markUserAction(activeThreadRef);
-  };
-  const addFilesSurfaceStable = useStableCallback(addFilesSurface);
   const addPullRequestsSurface = () => {
     if (!activeThreadRef || !pullRequestsSurfaceAvailable) return;
     useRightPanelStore.getState().open(activeThreadRef, "pull-requests");
@@ -217,11 +210,6 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useChatPreviewStore.getState().openFile(activeThreadRef, relativePath, undefined, tabMode);
   };
   const openFileSurfaceStable = useStableCallback(openFileSurface);
-  const keepFileSurface = (relativePath: string) => {
-    if (!activeThreadRef) return;
-    useChatPreviewStore.getState().keepFile(activeThreadRef, relativePath);
-  };
-  const keepFileSurfaceStable = useStableCallback(keepFileSurface);
   const closePreviewPanel = () => {
     if (activeThreadRef) {
       const source = panelSurfaceMiniPlayerSource(activeRightPanelSurface);
@@ -388,8 +376,6 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     shortcuts,
     activateRightPanelSurfaceStable,
     addDeviceSurfaceStable,
-    addDiffSurfaceStable,
-    addFilesSurfaceStable,
     addPullRequestSurfaceStable,
     addPullRequestsSurfaceStable,
     addSubagentsSurfaceStable,
@@ -398,7 +384,6 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     createBrowserSurface,
     createBrowserSurfaceStable,
     duplicateBrowserSurfaceStable,
-    keepFileSurfaceStable,
     moveRightPanelSurfacesStable,
     onOpenToolDiffStable,
     onToggleDiffStable,

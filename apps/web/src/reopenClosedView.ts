@@ -1,7 +1,7 @@
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 
 import type { OpenPreviewMutation } from "./browser/openFileInPreview";
-import { useChatLeftPanelStore } from "./chatLeftPanelStore";
+import { type ChatLeftPanelView, useChatLeftPanelStore } from "./chatLeftPanelStore";
 import { useChatPreviewStore } from "./chatPreviewStore";
 import type { ClosedView, ClosedViewEntry } from "./closedViewStore";
 import { openPreviewSession } from "./components/preview/openPreviewSession";
@@ -19,6 +19,26 @@ export interface ReopenOwnerState {
   sideChatExists: boolean;
   shellLive: boolean;
   panel: ThreadRightPanelState;
+  /** The chat preview pane's open surface id, when the owner shows one. */
+  previewSurfaceId?: string | null | undefined;
+  leftPanelOpen?: boolean | undefined;
+  leftPanelView?: ChatLeftPanelView | null | undefined;
+}
+
+function isClosedViewAlreadyOpen(entry: ClosedViewEntry, owner: ReopenOwnerState): boolean {
+  if (entry.kind === "browser") {
+    return owner.panel.surfaces.some(
+      (surface) => surface.kind === "preview" && surface.resourceId === entry.snapshot.tabId,
+    );
+  }
+  const surface = entry.surface;
+  if (surface.kind === "file") {
+    return owner.previewSurfaceId === surface.id;
+  }
+  if (surface.kind === "files" || surface.kind === "diff") {
+    return owner.leftPanelOpen === true && owner.leftPanelView === surface.kind;
+  }
+  return owner.panel.isOpen && owner.panel.surfaces.some((entry) => entry.id === surface.id);
 }
 
 export function planNextReopen(
@@ -37,13 +57,7 @@ export function planNextReopen(
       if (owner.shellLive) continue;
       break;
     }
-    const alreadyOpen =
-      entry.kind === "panel-tab"
-        ? owner.panel.isOpen && owner.panel.surfaces.some((s) => s.id === entry.surface.id)
-        : owner.panel.surfaces.some(
-            (s) => s.kind === "preview" && s.resourceId === entry.snapshot.tabId,
-          );
-    if (alreadyOpen) {
+    if (isClosedViewAlreadyOpen(entry, owner)) {
       drop.push(entry);
       continue;
     }
@@ -138,6 +152,10 @@ export async function reopenClosedView(
       break;
     case "files":
       leftPanel.openView(ref, "files");
+      if (typeof surface.folderTrail === "string") {
+        previews.openFile(ref, surface.folderTrail);
+        previews.navigateFolder(ref, "", surface.folderTrail);
+      }
       break;
     case "diff":
       leftPanel.openView(ref, "diff");

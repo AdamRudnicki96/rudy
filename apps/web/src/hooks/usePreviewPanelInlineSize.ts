@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { type ResizableWidthHandlers, useResizableWidth } from "./useResizableWidth";
 import { observeResize } from "../lib/observeResize";
+import { measureReservedSiblingWidth, observeReservedSiblings } from "../lib/panelReserve";
 
 export interface PreviewPanelInlineSize {
   readonly width: number;
@@ -45,7 +46,8 @@ export function usePreviewPanelInlineSize(
     // flash on mount. Only the derived cap is stored: the row resizes every frame
     // of a sidebar drag, but an unchanged cap skips re-rendering the owner.
     const measure = () => {
-      setMaxWidth(getPreviewPanelMaxWidth(view.innerWidth, row?.clientWidth));
+      const reserved = row === null ? 0 : measureReservedSiblingWidth(row, host, view);
+      setMaxWidth(getPreviewPanelMaxWidth(view.innerWidth, row?.clientWidth, reserved));
     };
     measure();
     let frame = 0;
@@ -57,20 +59,29 @@ export function usePreviewPanelInlineSize(
       });
     };
     view.addEventListener("resize", onResize);
-    const stopObserving = row ? observeResize(row, measure) : undefined;
+    const stopObservingRow = row ? observeResize(row, measure) : undefined;
+    // A sibling pane's chosen width is part of the cap, so its drags re-measure this one.
+    const stopObservingSiblings = row ? observeReservedSiblings(row, host, measure) : undefined;
     return () => {
       view.removeEventListener("resize", onResize);
       if (frame !== 0) window.cancelAnimationFrame(frame);
-      stopObserving?.();
+      stopObservingRow?.();
+      stopObservingSiblings?.();
     };
   };
   return { width, handlers, observeRow };
 }
 
-function getPreviewPanelMaxWidth(viewportWidth: number, containerWidth?: number): number {
+function getPreviewPanelMaxWidth(
+  viewportWidth: number,
+  containerWidth?: number,
+  reservedSiblingWidth = 0,
+): number {
   const fractionCap = Math.floor(viewportWidth * PREVIEW_PANEL_MAX_WIDTH_FRACTION);
+  // Unmarked rows keep the chat column's floor; marked siblings state their own claims.
+  const reserve = Math.max(reservedSiblingWidth, SIBLING_COLUMN_MIN_WIDTH);
   const containerCap =
-    containerWidth === undefined ? Infinity : Math.floor(containerWidth) - SIBLING_COLUMN_MIN_WIDTH;
+    containerWidth === undefined ? Infinity : Math.floor(containerWidth) - reserve;
   // Keep max >= min; an inverted clamp would overwrite the saved width on drag end.
   return Math.max(PREVIEW_PANEL_MIN_WIDTH, Math.min(fractionCap, containerCap));
 }

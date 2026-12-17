@@ -4,6 +4,11 @@ import { type CSSProperties, type ReactNode, useState } from "react";
 import { RightPanelResizeHandle } from "~/components/preview/RightPanelResizeHandle";
 import { RESIZABLE_WIDTH_PROPERTY, useResizableWidth } from "~/hooks/useResizableWidth";
 import { observeResize } from "~/lib/observeResize";
+import {
+  measureReservedSiblingWidth,
+  observeReservedSiblings,
+  PANEL_WIDTH_ATTRIBUTE,
+} from "~/lib/panelReserve";
 import { cn } from "~/lib/utils";
 
 const MIN_WIDTH = 160;
@@ -23,6 +28,7 @@ export function FileExplorerPane({
   minWidth = MIN_WIDTH,
   resizeLabel,
   side = "right",
+  islandGutter = false,
 }: {
   resizable: boolean;
   children: ReactNode;
@@ -32,6 +38,8 @@ export function FileExplorerPane({
   minWidth?: number;
   resizeLabel?: string;
   side?: "left" | "right";
+  /** This pane is an island beside another in a split workspace; the handle spans their gutter. */
+  islandGutter?: boolean;
 }) {
   const gt = useGT();
   const [maxWidth, setMaxWidth] = useState(MAX_WIDTH);
@@ -48,24 +56,36 @@ export function FileExplorerPane({
     <aside
       ref={(host) => {
         const row = host?.parentElement;
-        if (!row || !resizable) return;
+        if (!host || !row || !resizable) return;
+        const view = host.ownerDocument.defaultView ?? window;
         const measure = () => {
           const initialWidth = Math.max(
             minWidth,
             Math.min(defaultWidth, row.clientWidth * (defaultWidthFraction ?? 1)),
           );
           // A responsive default must not shrink to make room for the content reserve.
+          // Siblings state their own claims; an unmarked row keeps the content floor.
+          const reserve = Math.max(
+            measureReservedSiblingWidth(row, host, view),
+            FILE_CONTENT_MIN_WIDTH,
+          );
           const availableWidth = Math.max(
-            row.clientWidth - FILE_CONTENT_MIN_WIDTH,
+            row.clientWidth - reserve,
             defaultWidthFraction === undefined ? minWidth : initialWidth,
           );
           setMaxWidth(Math.max(minWidth, Math.min(MAX_WIDTH, availableWidth)));
           setResponsiveDefaultWidth(initialWidth);
         };
         measure();
-        return observeResize(row, measure);
+        const stopObservingRow = observeResize(row, measure);
+        const stopObservingSiblings = observeReservedSiblings(row, host, measure);
+        return () => {
+          stopObservingRow();
+          stopObservingSiblings();
+        };
       }}
       aria-label={gt`File explorer`}
+      {...(resizable ? { [PANEL_WIDTH_ATTRIBUTE]: "" } : {})}
       className={cn(
         "relative flex min-h-0 min-w-0 shrink-0 bg-background",
         resizable
@@ -88,6 +108,7 @@ export function FileExplorerPane({
           handlers={handlers}
           side={side === "left" ? "right" : "left"}
           label={resizeLabel ?? gt`Resize file explorer`}
+          isInWorkspaceGutter={islandGutter && side === "left"}
           tabIndex={0}
           aria-valuenow={width}
           aria-valuemin={minWidth}

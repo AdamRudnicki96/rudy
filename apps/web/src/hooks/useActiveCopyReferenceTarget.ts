@@ -12,6 +12,13 @@ import { useMessages } from "gt-react";
 import { useContext } from "react";
 
 import { selectThreadChatLeftPanelState, useChatLeftPanelStore } from "../chatLeftPanelStore";
+import {
+  previewSurfaceAsPanelSurface,
+  selectThreadChatPreviewState,
+  useChatPreviewStore,
+  type ChatPreviewSurface,
+} from "../chatPreviewStore";
+import { rightPanelHostRef } from "../panelHosts";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { selectThreadDiffPanelSelection, useDiffPanelStore } from "../diffPanelStore";
 import { m, type MessageResolver } from "../i18n/messages";
@@ -68,6 +75,24 @@ function isSentinelPanelEnvironmentId(environmentId: EnvironmentId): boolean {
 }
 
 /**
+ * The surface `thread.copyReference` resolves against: the right panel's active
+ * tab first, then the chat's open preview pane, then the left Files/Changes
+ * column, so the most specific open surface wins.
+ */
+export function resolveCopyReferenceSurface(input: {
+  readonly rightPanelSurface: RightPanelSurface | null;
+  readonly previewSurface: ChatPreviewSurface | null;
+  readonly leftPanel: { readonly isOpen: boolean; readonly activeView: string };
+}): RightPanelSurface | null {
+  if (input.rightPanelSurface !== null) return input.rightPanelSurface;
+  if (input.previewSurface !== null) return previewSurfaceAsPanelSurface(input.previewSurface);
+  if (!input.leftPanel.isOpen) return null;
+  return input.leftPanel.activeView === "files"
+    ? { id: "files", kind: "files" }
+    : { id: "diff", kind: "diff" };
+}
+
+/**
  * Synchronously reads the active `thread.copyReference` target on demand without subscribing
  * the caller to right-panel, preview, diff, or query updates.
  */
@@ -89,13 +114,15 @@ function readActiveCopyReferenceTarget(
     useChatLeftPanelStore.getState().byThreadKey,
     panelRef,
   );
-  const activeSurface: RightPanelSurface | null =
-    rightActiveSurface ??
-    (leftPanel.isOpen
-      ? leftPanel.activeView === "files"
-        ? { id: "files", kind: "files" }
-        : { id: "diff", kind: "diff" }
-      : null);
+  const previewSurface = selectThreadChatPreviewState(
+    useChatPreviewStore.getState().byThreadKey,
+    panelRef === null ? null : rightPanelHostRef(panelRef),
+  ).surface;
+  const activeSurface: RightPanelSurface | null = resolveCopyReferenceSurface({
+    rightPanelSurface: rightActiveSurface,
+    previewSurface,
+    leftPanel,
+  });
   const panelEnvironmentId =
     panelRef && !isSentinelPanelEnvironmentId(panelRef.environmentId)
       ? panelRef.environmentId
@@ -209,13 +236,18 @@ export function useActiveCopyReferenceTarget(
   const leftPanel = useChatLeftPanelStore((state) =>
     selectThreadChatLeftPanelState(state.byThreadKey, panelRef),
   );
-  const activeSurface: RightPanelSurface | null =
-    rightActiveSurface ??
-    (leftPanel.isOpen
-      ? leftPanel.activeView === "files"
-        ? { id: "files", kind: "files" }
-        : { id: "diff", kind: "diff" }
-      : null);
+  const previewSurface = useChatPreviewStore(
+    (state) =>
+      selectThreadChatPreviewState(
+        state.byThreadKey,
+        panelRef === null ? null : rightPanelHostRef(panelRef),
+      ).surface,
+  );
+  const activeSurface: RightPanelSurface | null = resolveCopyReferenceSurface({
+    rightPanelSurface: rightActiveSurface,
+    previewSurface,
+    leftPanel,
+  });
   const previewState = useThreadPreviewState(activeSurface?.kind === "preview" ? panelRef : null);
   const openPanelPullRequestUrl = useOpenPanelPullRequestUrl(
     activeSurface?.kind === "pull-request" ? panelRef : null,

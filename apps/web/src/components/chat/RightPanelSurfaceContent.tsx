@@ -1,6 +1,5 @@
 import { useGT } from "gt-react";
 import type {
-  EditorId,
   EnvironmentId,
   IssueTrackerKind,
   PreviewAnnotationPayload,
@@ -20,11 +19,7 @@ import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore"
 import type { ShortcutMatchContext } from "../../keybindings";
 import { trackRequiredChunkLoad } from "../../lib/chunkReloadGuard";
 import type { SideChatParentPanel } from "../../lib/sideChatPane";
-import {
-  type FileTabMode,
-  type RightPanelSurface,
-  useRightPanelStore,
-} from "../../rightPanelStore";
+import { type RightPanelSurface, useRightPanelStore } from "../../rightPanelStore";
 import {
   PersistentThreadTerminalPanel,
   type PersistentThreadTerminalPanelProps,
@@ -64,17 +59,6 @@ interface RightPanelPullRequestProps {
   readonly onBack: (() => void) | undefined;
 }
 
-interface RightPanelFileProps {
-  readonly onAttachFile?: ((readFile: () => Promise<File>) => Promise<void>) | undefined;
-  readonly projectId?: ProjectId | undefined;
-  readonly projectName: string | null;
-  readonly workspaceRoot: string | undefined;
-  readonly availableEditors: ReadonlyArray<EditorId>;
-  readonly pendingSurfaceIds: ReadonlySet<string>;
-  readonly onOpenFile: (relativePath: string, tabMode?: FileTabMode) => void;
-  readonly onPendingChange: (relativePath: string, pending: boolean) => void;
-}
-
 export function RightPanelSurfaceContent(props: {
   readonly surface: RightPanelSurface | null;
   readonly activeSurfaceId: string | null;
@@ -98,7 +82,6 @@ export function RightPanelSurfaceContent(props: {
   readonly terminal: RightPanelTerminalProps;
   readonly pullRequest: RightPanelPullRequestProps;
   readonly issuesSupported: boolean;
-  readonly files: RightPanelFileProps;
   readonly sideChatParentPanel: SideChatParentPanel;
   readonly onBackToSubagents?: (() => void) | undefined;
   readonly onOpenInMainView?:

@@ -101,7 +101,7 @@ import { useActiveCopyReferenceReader } from "~/hooks/useActiveCopyReferenceTarg
 import { useLiveRefresh } from "~/hooks/useLiveRefresh";
 import { copyActiveReference } from "~/lib/copyThreadReference";
 import { resolveShortcutCommand, shortcutLabelForCommand } from "~/keybindings";
-import { isRightPanelShortcutBlockedByContextMenu } from "~/shortcuts/rightPanelShortcuts";
+import { isPanelShortcutBlockedByContextMenu } from "~/shortcuts/rightPanelShortcuts";
 import { isTerminalFocused } from "~/lib/terminalFocus";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import {
@@ -155,7 +155,6 @@ const SORT_OPTIONS = [
 ] as const satisfies ReadonlyArray<Unresolved<PullRequestFilterOption<IssueListSort>>>;
 
 const PAGE_SIZE = 50;
-const EMPTY_SET: ReadonlySet<string> = new Set();
 const EMPTY_RECORD = {} as const;
 const EMPTY_MAP = new Map<string, string>();
 
@@ -549,7 +548,7 @@ export function IssuesPage() {
     }
     if (command === "rightPanel.close" && !rightPanelState.isOpen) return;
     if (command !== "rightPanel.toggle" && command !== "rightPanel.close") return;
-    if (isRightPanelShortcutBlockedByContextMenu(command)) return;
+    if (isPanelShortcutBlockedByContextMenu(command)) return;
     if (document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null) return;
     event.preventDefault();
     event.stopPropagation();
@@ -862,7 +861,6 @@ export function IssuesPage() {
             surfaces={rightPanelState.surfaces}
             environmentId={panelEnvironmentId}
             activeSurfaceId={renderedSurface.id}
-            pendingSurfaceIds={EMPTY_SET}
             previewSessions={EMPTY_RECORD}
             desktopByTabId={EMPTY_RECORD}
             terminalLabelsById={EMPTY_MAP}

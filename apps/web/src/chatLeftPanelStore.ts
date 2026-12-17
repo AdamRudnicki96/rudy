@@ -3,6 +3,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import { useClosedViewStore } from "./closedViewStore";
 import { resolveStorage } from "./lib/storage";
 import { rightPanelHostRef } from "./panelHosts";
 
@@ -60,31 +61,53 @@ const updateThread = (
   }));
 };
 
+function rememberClosedView(ref: ScopedThreadRef, view: ChatLeftPanelView): void {
+  const hostRef = rightPanelHostRef(ref);
+  useClosedViewStore.getState().remember({
+    kind: "panel-tab",
+    threadRef: hostRef,
+    surface: view === "diff" ? { id: "diff", kind: "diff" } : { id: "files", kind: "files" },
+  });
+}
+
 export const useChatLeftPanelStore = create<ChatLeftPanelStoreState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       byThreadKey: {},
       setOpen: (ref, open) =>
         updateThread(set, ref, (current) =>
           current.isOpen === open ? current : { ...current, isOpen: open },
         ),
-      toggle: (ref) =>
-        updateThread(set, ref, (current) => ({ ...current, isOpen: !current.isOpen })),
-      close: (ref) =>
-        updateThread(set, ref, (current) =>
-          current.isOpen ? { ...current, isOpen: false } : current,
-        ),
+      toggle: (ref) => {
+        const current =
+          get().byThreadKey[scopedThreadKey(rightPanelHostRef(ref))] ?? DEFAULT_THREAD_STATE;
+        if (current.isOpen) rememberClosedView(ref, current.activeView);
+        updateThread(set, ref, (state) => ({ ...state, isOpen: !state.isOpen }));
+      },
+      close: (ref) => {
+        const current =
+          get().byThreadKey[scopedThreadKey(rightPanelHostRef(ref))] ?? DEFAULT_THREAD_STATE;
+        if (!current.isOpen) return;
+        rememberClosedView(ref, current.activeView);
+        updateThread(set, ref, (state) => (state.isOpen ? { ...state, isOpen: false } : state));
+      },
       setActiveView: (ref, activeView) =>
         updateThread(set, ref, (current) =>
           current.activeView === activeView ? current : { ...current, activeView },
         ),
       openView: (ref, activeView) => updateThread(set, ref, () => ({ isOpen: true, activeView })),
-      toggleView: (ref, activeView) =>
-        updateThread(set, ref, (current) =>
-          current.isOpen && current.activeView === activeView
-            ? { ...current, isOpen: false }
+      toggleView: (ref, activeView) => {
+        const current =
+          get().byThreadKey[scopedThreadKey(rightPanelHostRef(ref))] ?? DEFAULT_THREAD_STATE;
+        if (current.isOpen && current.activeView === activeView) {
+          rememberClosedView(ref, activeView);
+        }
+        updateThread(set, ref, (state) =>
+          state.isOpen && state.activeView === activeView
+            ? { ...state, isOpen: false }
             : { isOpen: true, activeView },
-        ),
+        );
+      },
       removeThread: (ref) =>
         set((state) => {
           const threadKey = scopedThreadKey(ref);
@@ -94,13 +117,12 @@ export const useChatLeftPanelStore = create<ChatLeftPanelStoreState>()(
         }),
     }),
     {
-      name: "t3code:chat-left-panel:v1",
-      version: 2,
+      name: "t3code:chat-left-panel:v2",
+      version: 1,
       storage: createJSONStorage(() =>
         resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined),
       ),
       partialize: (state) => ({ byThreadKey: state.byThreadKey }),
-      migrate: () => ({ byThreadKey: {} }),
     },
   ),
 );

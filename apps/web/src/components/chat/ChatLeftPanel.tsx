@@ -17,7 +17,6 @@ const DiffPanel = lazy(() => import("../DiffPanel"));
 export interface ChatLeftPanelProps {
   readonly sheet: boolean;
   readonly activeView: ChatLeftPanelView;
-  readonly threadRef: ScopedThreadRef;
   readonly serverThreadRef: ScopedThreadRef | null;
   readonly environmentId: EnvironmentId;
   readonly cwd: string;
@@ -78,11 +77,11 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
               type="button"
               size="icon-sm"
               variant="ghost"
-              aria-label={gt`Close files panel`}
+              aria-label={gt`Close workspace panel`}
               onClick={props.onClose}
             />
           }
-          label={gt`Close files panel`}
+          label={gt`Close workspace panel`}
         >
           <XIcon className="size-3.5" />
         </SharedTooltipTrigger>
@@ -132,7 +131,7 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
         >
           <SheetHeader className="sr-only">
             <SheetTitle>
-              <T>Files panel</T>
+              <T>Workspace panel</T>
             </SheetTitle>
           </SheetHeader>
           {body}
@@ -144,10 +143,11 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
     <FileExplorerPane
       resizable
       side="left"
+      islandGutter
       storageKey="t3code:chat-left-panel-width"
       defaultWidth={320}
       minWidth={220}
-      resizeLabel={gt`Resize files panel`}
+      resizeLabel={gt`Resize workspace panel`}
     >
       {body}
     </FileExplorerPane>
