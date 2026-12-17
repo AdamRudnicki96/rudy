@@ -37,6 +37,25 @@ export const FileExplorerIcon: Icon = (props) => (
   </svg>
 );
 
+/** Project tree mark: a stem branching into two rounded nodes. */
+export const FilesTreeIcon: Icon = (props) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <path d="M4 4v16" />
+    <path d="M4 7h6" />
+    <path d="M4 17h6" />
+    <rect x="10" y="4.5" width="9" height="5" rx="2" fill="currentColor" stroke="none" />
+    <rect x="10" y="14.5" width="9" height="5" rx="2" fill="currentColor" stroke="none" />
+  </svg>
+);
+
 // Apple brand mark from Simple Icons (CC0).
 export const AppleIcon: Icon = (props) => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>

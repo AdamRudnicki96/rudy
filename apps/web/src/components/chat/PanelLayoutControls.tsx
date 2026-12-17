@@ -1,5 +1,4 @@
 import {
-  PanelLeftIcon,
   PanelRightIcon,
   SquareMenuIcon,
   SquareTerminalIcon,
@@ -11,6 +10,7 @@ import { memo, type ReactNode, useRef } from "react";
 
 import { cn } from "~/lib/utils";
 import { useOwnerWindow } from "~/lib/ownerWindow";
+import { FilesTreeIcon } from "~/components/Icons";
 import { requestWorkspaceContentFocus } from "~/lib/workspaceFocus";
 
 import type { ThreadPanelPresentation } from "../../rightPanelLayout";
@@ -165,7 +165,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
           size="sm"
           disabled={!leftPanelAvailable}
         >
-          <PanelLeftIcon className="size-4" />
+          <FilesTreeIcon className="size-4" />
         </Toggle>
       </SharedTooltipTrigger>
     ) : null;

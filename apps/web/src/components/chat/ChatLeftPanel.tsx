@@ -1,11 +1,12 @@
 import { T, useGT } from "gt-react";
-import { FileDiff, Files, XIcon } from "lucide-react";
+import { GitBranch, XIcon } from "lucide-react";
 import { lazy, Suspense, type ReactNode } from "react";
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 
 import type { ChatLeftPanelView } from "~/chatLeftPanelStore";
 import type { DraftId } from "~/composerDraftStore";
 import { cn } from "~/lib/utils";
+import { FilesTreeIcon } from "~/components/Icons";
 import { Button } from "~/components/ui/button";
 import { Sheet, SheetHeader, SheetPopup, SheetTitle } from "~/components/ui/sheet";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
@@ -38,8 +39,24 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
     label: string;
     icon: ReactNode;
   }> = [
-    { view: "files", label: gt`Files`, icon: <Files className="size-3.5" /> },
-    { view: "diff", label: gt`Changes`, icon: <FileDiff className="size-3.5" /> },
+    {
+      view: "files",
+      label: gt`Files`,
+      icon: (
+        <FilesTreeIcon
+          className={cn("size-3.5 shrink-0", props.activeView === "files" && "text-primary")}
+        />
+      ),
+    },
+    {
+      view: "diff",
+      label: gt`Changes`,
+      icon: (
+        <GitBranch
+          className={cn("size-3.5 shrink-0", props.activeView === "diff" && "text-primary")}
+        />
+      ),
+    },
   ];
   const body = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[inherit] bg-background">

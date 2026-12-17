@@ -56,8 +56,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  FileDiff,
-  Files,
+  GitBranch,
   Globe2,
   MessagesSquare,
   Plus,
@@ -97,7 +96,7 @@ import {
 import { readLocalApi } from "~/localApi";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { Button } from "~/components/ui/button";
-import { AndroidIcon, AppleIcon } from "~/components/Icons";
+import { AndroidIcon, AppleIcon, FilesTreeIcon } from "~/components/Icons";
 import { Kbd } from "~/components/ui/kbd";
 import {
   Menu,
@@ -735,9 +734,9 @@ function SurfaceIcon({
     case "preview":
       return <PreviewFavicon capturedUrl={previewCapturedUrl} url={previewUrl} />;
     case "diff":
-      return <FileDiff className="size-3 shrink-0" />;
+      return <GitBranch className="size-3 shrink-0" />;
     case "files":
-      return <Files className="size-3 shrink-0" />;
+      return <FilesTreeIcon className="size-3 shrink-0" />;
     case "file":
       return (
         <PierreEntryIcon
