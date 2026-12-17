@@ -241,7 +241,7 @@ export function useOpenChangeRequestLink(
             )
           ) {
             useDiffPanelStore.getState().selectCommit(resolvedThreadRef, commit.sha, null);
-            useChatLeftPanelStore.getState().openView("diff");
+            useChatLeftPanelStore.getState().openView(resolvedThreadRef, "diff");
             useRightPanelStore.getState().markUserAction(resolvedThreadRef);
             return;
           }

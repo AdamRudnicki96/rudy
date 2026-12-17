@@ -137,10 +137,10 @@ export async function reopenClosedView(
       }
       break;
     case "files":
-      leftPanel.openView("files");
+      leftPanel.openView(ref, "files");
       break;
     case "diff":
-      leftPanel.openView("diff");
+      leftPanel.openView(ref, "diff");
       break;
     case "device":
       if (surface.target) {

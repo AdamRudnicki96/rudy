@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { resolveStorage } from "./lib/storage";
-import { rightPanelHostRef } from "./rightPanelStore";
+import { rightPanelHostRef } from "./panelHosts";
 import type { ChatFileAttachment } from "./types";
 
 export type ChatPreviewFileSurface = {

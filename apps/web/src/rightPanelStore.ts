@@ -8,10 +8,11 @@ import { msg } from "gt-react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { useChatLeftPanelStore } from "./chatLeftPanelStore";
+import { selectThreadChatLeftPanelState, useChatLeftPanelStore } from "./chatLeftPanelStore";
 import { useClosedViewStore } from "./closedViewStore";
 import { m } from "./i18n/messages";
 import { resolveStorage } from "./lib/storage";
+import { rightPanelHostKey, rightPanelHostRef } from "./panelHosts";
 import type { LinkedThreadTarget } from "@t3tools/client-runtime/linked-thread";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import {
@@ -22,6 +23,8 @@ import {
 import type { ThreadPanelPresentation } from "./rightPanelLayout";
 import { moveTerminalBetweenPanes } from "./terminalPaneLayout";
 import type { ChatFileAttachment, ThreadTerminalPane } from "./types";
+
+export { hostRightPanel, rightPanelHostRef } from "./panelHosts";
 
 const RIGHT_PANEL_KINDS = [
   "diff",
@@ -627,31 +630,13 @@ const automaticUpdate = (
   ...updateThread(state, threadKey, updater),
 });
 
-// A side chat pane has no panel of its own, so its panel actions open in its parent's panel.
-const panelHosts = new Map<string, ScopedThreadRef>();
-
-/** Routes `guest`'s panel actions to `host`'s panel until the returned cleanup runs. */
-export function hostRightPanel(guest: ScopedThreadRef, host: ScopedThreadRef): () => void {
-  const guestKey = scopedThreadKey(guest);
-  panelHosts.set(guestKey, host);
-  return () => {
-    if (panelHosts.get(guestKey) === host) panelHosts.delete(guestKey);
-  };
-}
-
-/** The thread whose panel shows `ref`'s panel actions, so it also owns their browser tabs. */
-export function rightPanelHostRef(ref: ScopedThreadRef): ScopedThreadRef {
-  return panelHosts.get(scopedThreadKey(ref)) ?? ref;
-}
-
 const userAction = (
   state: RightPanelStoreState,
   guestKey: string,
   updater: (current: ThreadRightPanelState) => ThreadRightPanelState,
   closesView = false,
 ): Partial<RightPanelStoreState> => {
-  const host = panelHosts.get(guestKey);
-  const threadKey = host === undefined ? guestKey : scopedThreadKey(host);
+  const threadKey = rightPanelHostKey(guestKey);
   return userActionOnThread(state, threadKey, updater, closesView);
 };
 
@@ -1113,7 +1098,10 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             const activePanel = selectActiveRightPanel(state.byThreadKey, ref);
             const pullRequestActive =
               activePanel === "pull-request" || activePanel === "pull-requests";
-            const leftPanel = useChatLeftPanelStore.getState();
+            const leftPanel = selectThreadChatLeftPanelState(
+              useChatLeftPanelStore.getState().byThreadKey,
+              ref,
+            );
             const diffAlreadyOpen = leftPanel.isOpen && leftPanel.activeView === "diff";
             opened =
               (state.userActionRevisionByThreadKey[threadKey] ?? 0) ===

@@ -213,7 +213,7 @@ import { useMediaQuery } from "../hooks/useMediaQuery";
 import { FileMetadataThreadProvider } from "../hooks/FileMetadataThreadProvider";
 import { useRightPanelSheetLayout } from "../hooks/useRightPanelSheetLayout";
 import { PopoverCreateHandle } from "./ui/popover";
-import { useChatLeftPanelStore } from "../chatLeftPanelStore";
+import { selectThreadChatLeftPanelState, useChatLeftPanelStore } from "../chatLeftPanelStore";
 import { selectThreadChatPreviewState, useChatPreviewStore } from "../chatPreviewStore";
 import {
   selectThreadPanelOpen,
@@ -1347,8 +1347,9 @@ export default function ChatView(props: ChatViewProps) {
     ? (rightPanelState.surfaces.find((surface) => surface.id === rightPanelState.activeSurfaceId) ??
       null)
     : null;
-  const leftPanelStoredOpen = useChatLeftPanelStore((state) => state.isOpen);
-  const leftPanelView = useChatLeftPanelStore((state) => state.activeView);
+  const leftPanelState = useChatLeftPanelStore((state) =>
+    selectThreadChatLeftPanelState(state.byThreadKey, activeThreadRef),
+  );
   const storedPreviewState = useChatPreviewStore((state) =>
     selectThreadChatPreviewState(state.byThreadKey, activeThreadRef),
   );
@@ -2105,7 +2106,8 @@ export default function ChatView(props: ChatViewProps) {
     activeThreadRef !== null &&
     activeProject !== null &&
     activeWorkspaceRoot !== undefined;
-  const leftPanelOpen = leftPanelStoredOpen && leftPanelAvailable;
+  const leftPanelOpen = leftPanelState.isOpen && leftPanelAvailable;
+  const leftPanelView = leftPanelState.activeView;
   const previewSurface = embedded ? null : storedPreviewState.surface;
   const previewPaneOpen =
     previewSurface !== null &&
@@ -2117,17 +2119,18 @@ export default function ChatView(props: ChatViewProps) {
   const diffOpen = leftPanelOpen && leftPanelView === "diff";
   const toggleLeftPanel = () => {
     if (!leftPanelAvailable || !activeThreadRef) return;
-    useChatLeftPanelStore.getState().toggle();
+    useChatLeftPanelStore.getState().toggle(activeThreadRef);
     useRightPanelStore.getState().markUserAction(activeThreadRef);
   };
   const toggleLeftPanelStable = useStableCallback(toggleLeftPanel);
   const closeLeftPanel = () => {
-    useChatLeftPanelStore.getState().close();
-    if (activeThreadRef) useRightPanelStore.getState().markUserAction(activeThreadRef);
+    if (!activeThreadRef) return;
+    useChatLeftPanelStore.getState().close(activeThreadRef);
+    useRightPanelStore.getState().markUserAction(activeThreadRef);
   };
   const closeLeftPanelStable = useStableCallback(closeLeftPanel);
   const selectLeftPanelViewStable = useStableCallback((view: "files" | "diff") => {
-    useChatLeftPanelStore.getState().setActiveView(view);
+    if (activeThreadRef) useChatLeftPanelStore.getState().setActiveView(activeThreadRef, view);
   });
   const closePreviewPaneStable = useStableCallback(() => {
     if (activeThreadRef) useChatPreviewStore.getState().close(activeThreadRef);

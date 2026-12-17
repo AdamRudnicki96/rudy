@@ -11,7 +11,7 @@ import { AsyncResult, type AtomRegistry } from "effect/reactivity";
 import { useMessages } from "gt-react";
 import { useContext } from "react";
 
-import { useChatLeftPanelStore } from "../chatLeftPanelStore";
+import { selectThreadChatLeftPanelState, useChatLeftPanelStore } from "../chatLeftPanelStore";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { selectThreadDiffPanelSelection, useDiffPanelStore } from "../diffPanelStore";
 import { m, type MessageResolver } from "../i18n/messages";
@@ -85,7 +85,10 @@ function readActiveCopyReferenceTarget(
     useRightPanelStore.getState().byThreadKey,
     panelRef,
   );
-  const leftPanel = useChatLeftPanelStore.getState();
+  const leftPanel = selectThreadChatLeftPanelState(
+    useChatLeftPanelStore.getState().byThreadKey,
+    panelRef,
+  );
   const activeSurface: RightPanelSurface | null =
     rightActiveSurface ??
     (leftPanel.isOpen
@@ -203,12 +206,13 @@ export function useActiveCopyReferenceTarget(
   const rightActiveSurface = useRightPanelStore((state) =>
     selectActiveRightPanelSurface(state.byThreadKey, panelRef),
   );
-  const leftPanelOpen = useChatLeftPanelStore((state) => state.isOpen);
-  const leftPanelView = useChatLeftPanelStore((state) => state.activeView);
+  const leftPanel = useChatLeftPanelStore((state) =>
+    selectThreadChatLeftPanelState(state.byThreadKey, panelRef),
+  );
   const activeSurface: RightPanelSurface | null =
     rightActiveSurface ??
-    (leftPanelOpen
-      ? leftPanelView === "files"
+    (leftPanel.isOpen
+      ? leftPanel.activeView === "files"
         ? { id: "files", kind: "files" }
         : { id: "diff", kind: "diff" }
       : null);

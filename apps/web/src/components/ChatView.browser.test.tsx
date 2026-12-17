@@ -950,7 +950,9 @@ it("opening the diff panel keeps the chat on screen", async () => {
   });
   await expect.element(page.getByTestId("composer-editor")).toBeVisible();
 
-  act(() => useChatLeftPanelStore.getState().openView("diff"));
+  act(() =>
+    useChatLeftPanelStore.getState().openView(scopeThreadRef(ENVIRONMENT_ID, thread.id), "diff"),
+  );
 
   // The chat once rendered forever here, and the app's error screen replaced both.
   await vi.waitFor(() =>

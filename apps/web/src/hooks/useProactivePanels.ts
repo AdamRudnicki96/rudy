@@ -245,7 +245,7 @@ export function useProactivePanels(input: {
       return;
     }
     useDiffPanelStore.getState().selectDefaultScope(threadRef);
-    useChatLeftPanelStore.getState().openView("diff");
+    useChatLeftPanelStore.getState().openView(threadRef, "diff");
     onDiffPanelOpen?.();
   }, [
     activeLatestRun?.runId,

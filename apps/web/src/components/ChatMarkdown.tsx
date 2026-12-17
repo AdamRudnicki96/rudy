@@ -1072,7 +1072,7 @@ function useChatMarkdownState(
       if (found.length === 1 && path !== undefined && (path === linkPath || !truncated)) {
         return () => {
           useDiffPanelStore.getState().selectTurn(threadRef, summary.runId, path);
-          useChatLeftPanelStore.getState().openView("diff");
+          useChatLeftPanelStore.getState().openView(threadRef, "diff");
         };
       }
       // Never fall back to an older turn past an ambiguous or incomplete one.

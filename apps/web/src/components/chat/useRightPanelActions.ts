@@ -23,7 +23,7 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { useChatLeftPanelStore } from "../../chatLeftPanelStore";
+import { selectThreadChatLeftPanelState, useChatLeftPanelStore } from "../../chatLeftPanelStore";
 import { useChatPreviewStore } from "../../chatPreviewStore";
 import { useDiffPanelStore } from "../../diffPanelStore";
 import { type ThreadPanelPresentation } from "../../rightPanelLayout";
@@ -133,14 +133,17 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
       useDiffPanelStore.getState().byThreadKey[scopedThreadKey(activeThreadRef)]?.kind ===
       "tool-call";
     if (!diffAvailable && !diffOpen && !retainsToolCallDiff) return false;
-    const leftPanel = useChatLeftPanelStore.getState();
+    const leftPanel = selectThreadChatLeftPanelState(
+      useChatLeftPanelStore.getState().byThreadKey,
+      activeThreadRef,
+    );
     useRightPanelStore.getState().markUserAction(activeThreadRef);
     if (leftPanel.isOpen && leftPanel.activeView === "diff") {
-      leftPanel.close();
+      useChatLeftPanelStore.getState().close(activeThreadRef);
       return true;
     }
     onDiffPanelOpen?.();
-    leftPanel.openView("diff");
+    useChatLeftPanelStore.getState().openView(activeThreadRef, "diff");
     return true;
   };
   const onToggleDiffStable = useStableCallback(onToggleDiff);
@@ -175,7 +178,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const addDiffSurface = () => {
     if (!activeThreadRef || !diffAvailable) return;
     useDiffPanelStore.getState().selectDefaultScope(activeThreadRef);
-    useChatLeftPanelStore.getState().openView("diff");
+    useChatLeftPanelStore.getState().openView(activeThreadRef, "diff");
     useRightPanelStore.getState().markUserAction(activeThreadRef);
     onDiffPanelOpen?.();
   };
@@ -186,7 +189,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const openChangesFromThreadPanelStable = useStableCallback(openChangesFromThreadPanel);
   const addFilesSurface = () => {
     if (!activeThreadRef || !activeProject) return;
-    useChatLeftPanelStore.getState().openView("files");
+    useChatLeftPanelStore.getState().openView(activeThreadRef, "files");
     useRightPanelStore.getState().markUserAction(activeThreadRef);
   };
   const addFilesSurfaceStable = useStableCallback(addFilesSurface);
@@ -357,7 +360,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const onOpenToolDiffStable = useStableCallback((target: ToolCallDiffTarget) => {
     if (!isServerThread || !activeThreadRef) return;
     useDiffPanelStore.getState().selectToolCall(activeThreadRef, target);
-    useChatLeftPanelStore.getState().openView("diff");
+    useChatLeftPanelStore.getState().openView(activeThreadRef, "diff");
     useRightPanelStore.getState().markUserAction(activeThreadRef);
     onDiffPanelOpen?.();
   });
