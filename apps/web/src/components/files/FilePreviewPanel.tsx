@@ -92,7 +92,7 @@ import { PREFERRED_HIGHLIGHTER } from "~/lib/syntaxHighlighting";
 import { cn } from "~/lib/utils";
 import { requestWorkspaceFocus } from "~/lib/workspaceFocus";
 import type { ChatFileAttachment } from "~/types";
-import { isHostPath } from "@t3tools/shared/path";
+import { isHostPath, workspaceRelativeFilePath } from "@t3tools/shared/path";
 import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
@@ -1606,6 +1606,15 @@ function FilePreviewPanelContent({
       explorerOpen,
       attachmentOpen: attachment !== undefined,
     });
+  // A folder opened from the breadcrumb shows its own tree, rooted at that folder.
+  const showFolderBrowser = isFolder && !showExplorer && attachment === undefined;
+  const folderBrowserCwd =
+    hostFolderPath ?? (relativePath !== null ? resolvePathLinkTarget(relativePath, cwd) : cwd);
+  const folderBrowserHost = hostFolderPath !== null;
+  const folderBrowserName =
+    relativePath === null
+      ? projectName
+      : (relativePath.split(/[\\/]/).filter(Boolean).at(-1) ?? projectName);
   const [renderMarkdownPreferred, setRenderMarkdownPreferred] = useLocalStorage(
     RENDER_MARKDOWN_STORAGE_KEY,
     false,
@@ -2046,6 +2055,27 @@ function FilePreviewPanelContent({
         </div>
       ) : null}
       <div className="flex min-h-0 flex-1 overflow-hidden">
+        {showFolderBrowser ? (
+          <FileBrowserPanel
+            key={`${environmentId}:${folderBrowserCwd}`}
+            environmentId={environmentId}
+            cwd={folderBrowserCwd}
+            projectName={folderBrowserName}
+            hostFolder={folderBrowserHost}
+            selectedPath={null}
+            selectedPathRevealId={0}
+            onOpenFile={(path, tabMode) => {
+              if (folderBrowserHost) {
+                onOpenFile(path, tabMode);
+                return;
+              }
+              const folderFilePath = resolvePathLinkTarget(path, folderBrowserCwd);
+              onOpenFile(workspaceRelativeFilePath(folderFilePath, cwd) ?? folderFilePath, tabMode);
+            }}
+            workspaceMutationId={workspaceMutationId}
+            answersPanelFind={false}
+          />
+        ) : null}
         <div
           className={cn("min-w-0 flex-1 flex-col overflow-hidden", previewPath ? "flex" : "hidden")}
         >
@@ -2194,10 +2224,6 @@ function FilePreviewPanelContent({
           ) : relativePath && file.data === null ? (
             <div className="flex min-h-0 flex-1 items-center justify-center text-muted-foreground">
               <Spinner size="lg" />
-            </div>
-          ) : previewPath === null && !showExplorer && attachment === undefined ? (
-            <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-xs text-muted-foreground">
-              <T>Select a file from the file tree to preview it.</T>
             </div>
           ) : relativePath && file.data ? (
             renderMermaid ? (
