@@ -28,27 +28,21 @@ function ancestorRow(tree: RowSource, index: number, path: string, depth: number
   return rowAt(tree, low);
 }
 
-/** Open folders among these rows that are the last entry of their parent, with that parent. */
-export function lastFolders(
-  tree: RowSource,
-  start: number,
-  end: number,
-): ReadonlyArray<{ readonly path: string; readonly parent: string }> {
+/** Open folders around these rows that are the last entry of their level. */
+function lastFolders(tree: RowSource, start: number, end: number): ReadonlyArray<string> {
   const first = Math.max(0, start);
   const rows = tree.getVisibleRows(first, Math.min(end, tree.getVisibleCount() - 1));
   const above = (rows[0]?.ancestorPaths ?? []).map((path, depth) =>
     ancestorRow(tree, first, path, depth),
   );
-  return [...above, ...rows].flatMap((row) => {
-    const parent = row?.ancestorPaths.at(-1);
-    return row !== undefined &&
-      parent !== undefined &&
-      row.kind === "directory" &&
-      row.isExpanded &&
-      row.posInSet === row.setSize - 1
-      ? [{ path: row.path, parent }]
-      : [];
-  });
+  return [...above, ...rows].flatMap((row) =>
+    row !== undefined &&
+    row.kind === "directory" &&
+    row.isExpanded &&
+    row.posInSet === row.setSize - 1
+      ? [row.path]
+      : [],
+  );
 }
 
 function guideCss(tree: FileTree, scroller: HTMLElement): string {
@@ -56,17 +50,14 @@ function guideCss(tree: FileTree, scroller: HTMLElement): string {
   const start = Math.floor(scroller.scrollTop / itemHeight) - OVERSCAN_ROWS;
   const end = Math.ceil((scroller.scrollTop + scroller.clientHeight) / itemHeight) + OVERSCAN_ROWS;
   return lastFolders(tree, start, end)
-    .map(
-      ({ path, parent }) =>
-        `[data-ancestor-path="${CSS.escape(parent)}"]:has(+ [data-ancestor-path="${CSS.escape(path)}"])`,
-    )
-    .map((selector) => `${selector} { visibility: hidden; }`)
+    .map((path) => `[data-ancestor-path="${CSS.escape(path)}"] { visibility: hidden; }`)
     .join("\n");
 }
 
 /**
- * Ends each indent guide at its folder's last entry, so no line runs on beside rows that belong
- * to nothing further down. Render it after the `FileTree` it trims.
+ * Draws a folder's indent guide only when another entry follows the folder at its level: the line
+ * leads down to that entry, so the last folder of a level has none. Render it after the `FileTree`
+ * it trims.
  */
 export function FileTreeGuideTrim({ model }: { readonly model: FileTree }) {
   // `FileTree` attaches its host in a second render, after its ref sets state. This does the same.
