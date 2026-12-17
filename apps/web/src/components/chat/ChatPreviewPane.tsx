@@ -148,7 +148,7 @@ export function ChatPreviewPane(props: ChatPreviewPaneProps) {
             data-chat-preview-maximized={maximized ? "true" : "false"}
             className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[inherit] bg-background"
           >
-            <WorkspaceInset>{body}</WorkspaceInset>
+            <WorkspaceInset flat={maximized}>{body}</WorkspaceInset>
           </div>
         </SheetPopup>
       </Sheet>
@@ -165,7 +165,7 @@ export function ChatPreviewPane(props: ChatPreviewPaneProps) {
         collapsed ? "pointer-events-none w-0 flex-none" : "flex-1",
       )}
     >
-      <WorkspaceInset>{body}</WorkspaceInset>
+      <WorkspaceInset flat={maximized}>{body}</WorkspaceInset>
     </div>
   );
 }
