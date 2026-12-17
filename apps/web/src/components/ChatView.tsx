@@ -2120,6 +2120,11 @@ export default function ChatView(props: ChatViewProps) {
     previewPaneOpen && storedPreviewState.maximized === true && !rightPanelMaximized;
   const previewPaneMaximized = previewPaneMaximizedStored && !prefersPlanSidebarSheet;
   const chatColumnHidden = rightPanelMaximized || previewPaneMaximized;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- maximizing the code preview closes the terminal drawer so it cannot shrink the full-width preview
+  useEffect(() => {
+    if (!previewPaneMaximized || !activeThreadRef || !terminalUiState.terminalOpen) return;
+    useTerminalUiStateStore.getState().setTerminalOpen(activeThreadRef, false);
+  }, [activeThreadRef, previewPaneMaximized, terminalUiState.terminalOpen]);
   const diffOpen = leftPanelOpen && leftPanelView === "diff";
   const toggleLeftPanel = () => {
     if (!leftPanelAvailable || !activeThreadRef) return;
