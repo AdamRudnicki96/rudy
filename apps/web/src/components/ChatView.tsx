@@ -371,6 +371,7 @@ import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
 import { resolveScrollToEndClearance } from "./composerFooterLayout";
 import { ChatHeader } from "./chat/ChatHeader";
+import { useComposerEndGutterFits } from "./chat/useComposerEndGutterFits";
 import { useSideChat } from "./chat/useSideChat";
 import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
@@ -382,6 +383,8 @@ import {
   type PanelLayoutControlsProps,
   RightPanelMaximizeControl,
   ThreadPanelHeaderControl,
+  ChatHeaderLeadingControls,
+  ChatCornerTerminalControl,
   WorkspaceTitlebarControls,
 } from "./chat/PanelLayoutControls";
 import type { ExpandedImagePreview } from "./chat/ExpandedImagePreview";
@@ -954,6 +957,7 @@ export default function ChatView(props: ChatViewProps) {
   const legendListRef = useRef<LegendListRef | null>(null);
   const conversationArea = workspaceAreaProps("conversation", 1, gt`Conversation`);
   const [composerOverlayElement, setComposerOverlayElement] = useState<HTMLDivElement | null>(null);
+  const terminalCornerFits = useComposerEndGutterFits(composerOverlayElement);
   const [composerTimelineInset, setComposerTimelineInset] = useState(0);
   const composerTimelineInsetRef = useRef(0);
   const [composerReservedHeight, setComposerReservedHeight] = useState(0);
@@ -4068,7 +4072,9 @@ export default function ChatView(props: ChatViewProps) {
   const chatHiddenToggles = chatColumnHidden ? (
     <PanelLayoutControls {...panelToggleControlProps} showRightPanelControl={false} />
   ) : null;
-  const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
+  const threadPanelHeaderControl = (
+    <ThreadPanelHeaderControl {...panelToggleControlProps} terminalInHeader={!terminalCornerFits} />
+  );
   const previewHeaderControls = <PanelLayoutControls {...panelToggleControlProps} />;
   const panelLayoutControls = (
     <WorkspaceTitlebarControls
@@ -4204,12 +4210,12 @@ export default function ChatView(props: ChatViewProps) {
                   "relative bg-background",
                   isElectron
                     ? cn(
-                        "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
+                        "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center gap-2 px-3",
                         reserveTitleBarControlInset &&
                           !inlineRightPanelOwnsTitleBar &&
                           "wco:pr-(--workspace-native-controls-inset)",
                       )
-                    : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
+                    : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center gap-2 pl-(--workspace-content-inset-start) pr-(--workspace-content-inset-end)",
                   COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
                 )}
               >
@@ -4222,7 +4228,9 @@ export default function ChatView(props: ChatViewProps) {
                 {!rightPanelControlsAtRoot && !rightPanelControlsInPanel && !chatColumnHidden
                   ? panelLayoutControls
                   : null}
-                {chatColumnHidden ? null : threadPanelHeaderControl}
+                {chatColumnHidden ? null : (
+                  <ChatHeaderLeadingControls {...panelToggleControlProps} />
+                )}
                 <ChatHeader
                   activeThreadEnvironmentId={activeThread.environmentId}
                   activeThreadId={activeThread.id}
@@ -4246,6 +4254,7 @@ export default function ChatView(props: ChatViewProps) {
                     : {})}
                   {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
                 />
+                {chatColumnHidden ? null : threadPanelHeaderControl}
               </header>
             )}
 
@@ -4448,6 +4457,16 @@ export default function ChatView(props: ChatViewProps) {
                       : "pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-1.5 sm:pt-2"
                   }
                 >
+                  {chatColumnHidden ? null : (
+                    <ChatCornerTerminalControl
+                      hidden={!terminalCornerFits}
+                      terminalAvailable={panelToggleControlProps.terminalAvailable}
+                      terminalOpen={panelToggleControlProps.terminalOpen}
+                      terminalRunning={panelToggleControlProps.terminalRunning}
+                      terminalShortcutLabel={panelToggleControlProps.terminalShortcutLabel}
+                      onToggleTerminal={panelToggleControlProps.onToggleTerminal}
+                    />
+                  )}
                   <div className="chat-composer-lane w-full">
                     <div
                       data-chat-composer-stack="true"

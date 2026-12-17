@@ -115,37 +115,14 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   );
 
   const terminalControl = showTerminalControl ? (
-    <SharedTooltipTrigger
-      render={<span className="flex shrink-0" />}
-      label={
-        terminalAvailable
-          ? terminalShortcutLabel
-            ? gt`Toggle terminal drawer (${{ shortcut: terminalShortcutLabel }})`
-            : gt`Toggle terminal drawer`
-          : gt`Terminal drawer is unavailable`
-      }
-      side="bottom"
-    >
-      <Toggle
-        className="shrink-0 [-webkit-app-region:no-drag]"
-        pressed={terminalOpen}
-        onPointerEnter={terminalAvailable ? preloadThreadTerminalDrawer : undefined}
-        onFocus={terminalAvailable ? preloadThreadTerminalDrawer : undefined}
-        onPressedChange={onToggleTerminal}
-        aria-label={gt`Toggle terminal drawer`}
-        variant="ghost"
-        size="sm"
-        disabled={!terminalAvailable}
-      >
-        <SquareTerminalIcon
-          className={cn(
-            "size-4",
-            terminalRunning &&
-              "text-success-foreground opacity-100 drop-shadow-md drop-shadow-success-foreground forced-colors:drop-shadow-none",
-          )}
-        />
-      </Toggle>
-    </SharedTooltipTrigger>
+    <TerminalToggle
+      terminalAvailable={terminalAvailable}
+      terminalOpen={terminalOpen}
+      terminalRunning={terminalRunning}
+      terminalShortcutLabel={terminalShortcutLabel}
+      onToggleTerminal={onToggleTerminal}
+      tooltipSide="bottom"
+    />
   ) : null;
 
   const leftPanelToggles = [
@@ -243,6 +220,83 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   );
 });
 
+type TerminalToggleProps = Pick<
+  PanelLayoutControlsProps,
+  | "terminalAvailable"
+  | "terminalOpen"
+  | "terminalRunning"
+  | "terminalShortcutLabel"
+  | "onToggleTerminal"
+> & { readonly tooltipSide: "top" | "bottom" };
+
+function TerminalToggle({
+  terminalAvailable,
+  terminalOpen,
+  terminalRunning = false,
+  terminalShortcutLabel,
+  onToggleTerminal,
+  tooltipSide,
+}: TerminalToggleProps) {
+  const gt = useGT();
+  return (
+    <SharedTooltipTrigger
+      render={<span className="flex shrink-0" />}
+      label={
+        terminalAvailable
+          ? terminalShortcutLabel
+            ? gt`Toggle terminal drawer (${{ shortcut: terminalShortcutLabel }})`
+            : gt`Toggle terminal drawer`
+          : gt`Terminal drawer is unavailable`
+      }
+      side={tooltipSide}
+    >
+      <Toggle
+        className="shrink-0 [-webkit-app-region:no-drag]"
+        pressed={terminalOpen}
+        onPointerEnter={terminalAvailable ? preloadThreadTerminalDrawer : undefined}
+        onFocus={terminalAvailable ? preloadThreadTerminalDrawer : undefined}
+        onPressedChange={onToggleTerminal}
+        aria-label={gt`Toggle terminal drawer`}
+        data-terminal-toggle
+        variant="ghost"
+        size="sm"
+        disabled={!terminalAvailable}
+      >
+        <SquareTerminalIcon
+          className={cn(
+            "size-4",
+            terminalRunning &&
+              "text-success-foreground opacity-100 drop-shadow-md drop-shadow-success-foreground forced-colors:drop-shadow-none",
+          )}
+        />
+      </Toggle>
+    </SharedTooltipTrigger>
+  );
+}
+
+/**
+ * The terminal toggle in the chat's bottom-right corner, next to where the terminal docks. It sits
+ * beside the composer's end and stays laid out while hidden, so the caller can measure whether it fits.
+ */
+export function ChatCornerTerminalControl({
+  hidden,
+  ...props
+}: Omit<TerminalToggleProps, "tooltipSide"> & { readonly hidden: boolean }) {
+  return (
+    <div
+      className={cn(
+        // Level with the composer's buttons: its bottom spacer plus the composer footer's inset.
+        "absolute right-(--workspace-content-inset-end) bottom-[calc(env(safe-area-inset-bottom)+1rem+11px)] z-20 flex sm:bottom-[calc(env(safe-area-inset-bottom)+1.25rem+11px)]",
+        hidden ? "invisible" : "pointer-events-auto",
+      )}
+      inert={hidden}
+      data-chat-corner-controls
+    >
+      <TerminalToggle {...props} tooltipSide="top" />
+    </div>
+  );
+}
+
 export const RightPanelMaximizeControl = memo(function RightPanelMaximizeControl({
   maximized,
   onToggle,
@@ -279,24 +333,43 @@ export const RightPanelMaximizeControl = memo(function RightPanelMaximizeControl
   );
 });
 
+/** The files and changes toggles at the chat header's start, beside the column they open. */
+export function ChatHeaderLeadingControls(props: PanelLayoutControlsProps) {
+  return (
+    <div className="flex shrink-0 items-center" data-chat-header-leading-controls>
+      <PanelLayoutControls
+        {...props}
+        showLeftPanelControls
+        showThreadPanelControl={false}
+        showTerminalControl={false}
+        showRightPanelControl={false}
+      />
+    </div>
+  );
+}
+
 /**
- * The files, changes, terminal and thread panel toggles at the end of the chat header, so they stay inside the
- * chat. Below `md` there is no window title bar and the right panel toggle shares this row.
+ * The thread details toggle at the chat header's end; the terminal toggle joins it while the chat
+ * is too narrow for its bottom-right corner. Below `md` the window's right panel toggle overlays
+ * this row's end, so the controls step left of it.
  */
-export function ThreadPanelHeaderControl(props: PanelLayoutControlsProps) {
+export function ThreadPanelHeaderControl(
+  props: PanelLayoutControlsProps & { readonly terminalInHeader: boolean },
+) {
+  const { terminalInHeader, ...controls } = props;
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
   return (
     <div
       className={cn(
-        "absolute top-[var(--workspace-controls-top)] right-[calc(var(--workspace-controls-right)+2rem)] z-40 flex md:right-[calc(env(safe-area-inset-right)+0.75rem)] h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]",
+        "flex shrink-0 items-center max-md:mr-9 [-webkit-app-region:no-drag]",
         mobileSidebarSheetMounted && "hidden",
       )}
       data-workspace-titlebar-controls
     >
       <PanelLayoutControls
-        {...props}
+        {...controls}
         showRightPanelControl={false}
-        showLeftPanelControls
+        showTerminalControl={terminalInHeader}
         terminalFirst
       />
     </div>

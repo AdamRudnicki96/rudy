@@ -62,7 +62,13 @@ export function ChatPreviewPaneControls(
   const gt = useGT();
   return (
     <>
-      {props.headerControls}
+      {props.headerControls ? (
+        <>
+          <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
+          {props.headerControls}
+          <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
+        </>
+      ) : null}
       <FileSurfaceAction
         label={props.maximized ? gt`Restore preview` : gt`Maximize preview`}
         onPress={props.onToggleMaximized}
