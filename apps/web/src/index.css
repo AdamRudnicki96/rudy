@@ -58,7 +58,7 @@
    * Compact UI geometry. Keep these values semantic so sidebar, palette,
    * tooltip, and toolbar controls cannot quietly drift apart.
    */
-  --control-radius: 0.5rem;
+  --control-radius: 0.25rem;
   --button-radius: 0.25rem;
   --sidebar-content-inset: 0.5rem;
   --sidebar-control-gap: 0.5rem;
@@ -1104,7 +1104,7 @@
 
 :root {
   color-scheme: light;
-  --radius: 0.5rem;
+  --radius: 0.375rem;
   /* Rudy islands elevation, one step per nesting level so a parent color never
      reappears inside its child: frame (--app-chrome-background) → island
      (--background: sidebar, chat, right panel, terminal drawer) → inner card
