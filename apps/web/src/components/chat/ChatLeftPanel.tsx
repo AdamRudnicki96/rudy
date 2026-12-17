@@ -61,7 +61,7 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
   const body = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[inherit] bg-background">
       <div
-        className="flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-border/60 bg-background px-2"
+        className="flex h-10 min-h-10 shrink-0 items-center gap-1 bg-background px-2"
         data-chat-left-panel-header
       >
         <div
@@ -103,29 +103,33 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
           <XIcon className="size-3.5" />
         </SharedTooltipTrigger>
       </div>
-      {props.activeView === "files" ? (
-        <FileBrowserPanel
-          key={`${props.environmentId}:${props.cwd}`}
-          environmentId={props.environmentId}
-          cwd={props.cwd}
-          projectName={props.projectName}
-          selectedPath={props.selectedPath}
-          selectedPathRevealId={props.selectedPathRevealId}
-          onOpenFile={props.onOpenFile}
-          workspaceMutationId={props.workspaceMutationId}
-          answersPanelFind
-        />
-      ) : (
-        <Suspense fallback={null}>
-          <DiffPanel
-            mode="embedded"
-            threadRef={props.serverThreadRef}
-            composerDraftTarget={props.composerDraftTarget}
-            workspaceMutationId={props.workspaceRevision}
-            visible
-          />
-        </Suspense>
-      )}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col p-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/60 bg-background">
+          {props.activeView === "files" ? (
+            <FileBrowserPanel
+              key={`${props.environmentId}:${props.cwd}`}
+              environmentId={props.environmentId}
+              cwd={props.cwd}
+              projectName={props.projectName}
+              selectedPath={props.selectedPath}
+              selectedPathRevealId={props.selectedPathRevealId}
+              onOpenFile={props.onOpenFile}
+              workspaceMutationId={props.workspaceMutationId}
+              answersPanelFind
+            />
+          ) : (
+            <Suspense fallback={null}>
+              <DiffPanel
+                mode="embedded"
+                threadRef={props.serverThreadRef}
+                composerDraftTarget={props.composerDraftTarget}
+                workspaceMutationId={props.workspaceRevision}
+                visible
+              />
+            </Suspense>
+          )}
+        </div>
+      </div>
     </div>
   );
   if (props.sheet) {
