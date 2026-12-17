@@ -4011,29 +4011,6 @@ export default function ChatView(props: ChatViewProps) {
       issuesSupported={serverConfig?.environment.capabilities.issues === true}
     />
   ) : null;
-  // A maximized panel covers the chat column, so the left files column steps
-  // aside rather than squeezing the maximized surface.
-  const leftPanelElement =
-    leftPanelOpen &&
-    !chatColumnHidden &&
-    activeThreadRef &&
-    activeProject &&
-    activeWorkspaceRoot ? (
-      <ChatLeftPanel
-        sheet={prefersPlanSidebarSheet}
-        activeView={leftPanelView}
-        environmentId={activeThread.environmentId}
-        cwd={activeWorkspaceRoot}
-        projectName={activeProject.title}
-        selectedPath={previewSurface?.kind === "file" ? previewSurface.relativePath : null}
-        selectedPathRevealId={previewSurface?.kind === "file" ? previewSurface.revealRequestId : 0}
-        onOpenFile={openFileFromLeftPanelStable}
-        workspaceMutationId={workspaceMutationId}
-        onDiffListSlot={setDiffListSlot}
-        onSelectView={selectLeftPanelViewStable}
-        onClose={closeLeftPanelStable}
-      />
-    ) : null;
   const panelToggleControlProps = {
     terminalAvailable: activeProject !== null,
     terminalOpen: terminalUiState.terminalOpen,
@@ -4056,6 +4033,34 @@ export default function ChatView(props: ChatViewProps) {
     onToggleThreadPanel: toggleThreadPanelStable,
     onToggleRightPanel: toggleRightPanelStable,
   } satisfies PanelLayoutControlsProps;
+  // The files and changes toggles keep the workspace's top-left corner: the inline column's
+  // first row while it is open, the chat header's start while it is not.
+  const leadingPanelControls = <ChatHeaderLeadingControls {...panelToggleControlProps} />;
+  const leftPanelInline = leftPanelOpen && !chatColumnHidden && !prefersPlanSidebarSheet;
+  // A maximized panel covers the chat column, so the left files column steps
+  // aside rather than squeezing the maximized surface.
+  const leftPanelElement =
+    leftPanelOpen &&
+    !chatColumnHidden &&
+    activeThreadRef &&
+    activeProject &&
+    activeWorkspaceRoot ? (
+      <ChatLeftPanel
+        sheet={prefersPlanSidebarSheet}
+        activeView={leftPanelView}
+        environmentId={activeThread.environmentId}
+        cwd={activeWorkspaceRoot}
+        projectName={activeProject.title}
+        selectedPath={previewSurface?.kind === "file" ? previewSurface.relativePath : null}
+        selectedPathRevealId={previewSurface?.kind === "file" ? previewSurface.revealRequestId : 0}
+        onOpenFile={openFileFromLeftPanelStable}
+        workspaceMutationId={workspaceMutationId}
+        onDiffListSlot={setDiffListSlot}
+        onSelectView={selectLeftPanelViewStable}
+        onClose={closeLeftPanelStable}
+        cornerControls={leadingPanelControls}
+      />
+    ) : null;
   const rightPanelMaximizeShortcutLabel = shortcutLabelForCommand(
     keybindings,
     "rightPanel.toggleMaximized",
@@ -4228,9 +4233,7 @@ export default function ChatView(props: ChatViewProps) {
                 {!rightPanelControlsAtRoot && !rightPanelControlsInPanel && !chatColumnHidden
                   ? panelLayoutControls
                   : null}
-                {chatColumnHidden ? null : (
-                  <ChatHeaderLeadingControls {...panelToggleControlProps} />
-                )}
+                {chatColumnHidden || leftPanelInline ? null : leadingPanelControls}
                 <ChatHeader
                   activeThreadEnvironmentId={activeThread.environmentId}
                   activeThreadId={activeThread.id}

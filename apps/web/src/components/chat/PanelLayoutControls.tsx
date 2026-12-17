@@ -275,7 +275,7 @@ function TerminalToggle({
 }
 
 /**
- * The terminal toggle in the chat's bottom-right corner, next to where the terminal docks. It sits
+ * The terminal toggle in the chat's bottom-right corner, right above where the terminal docks. It sits
  * beside the composer's end and stays laid out while hidden, so the caller can measure whether it fits.
  */
 export function ChatCornerTerminalControl({
@@ -285,8 +285,7 @@ export function ChatCornerTerminalControl({
   return (
     <div
       className={cn(
-        // Level with the composer's buttons: its bottom spacer plus the composer footer's inset.
-        "absolute right-(--workspace-content-inset-end) bottom-[calc(env(safe-area-inset-bottom)+1rem+11px)] z-20 flex sm:bottom-[calc(env(safe-area-inset-bottom)+1.25rem+11px)]",
+        "absolute right-(--workspace-content-inset-end) bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-20 flex",
         hidden ? "invisible" : "pointer-events-auto",
       )}
       inert={hidden}

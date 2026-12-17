@@ -24,6 +24,8 @@ export interface ChatLeftPanelProps {
   /** Receives the element the diff panel renders its changed-file list into. */
   readonly onDiffListSlot: (slot: HTMLElement | null) => void;
   readonly onSelectView: (view: ChatLeftPanelView) => void;
+  /** The files and changes toggles, which sit in this column's top-left corner while it is inline. */
+  readonly cornerControls: ReactNode;
   readonly onClose: () => void;
 }
 
@@ -62,7 +64,7 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
   ];
   const body = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[inherit] bg-background p-1">
-      {/* Inline, the chat header's toggles switch this column; a sheet covers them. */}
+      {/* A sheet covers the chat header, so it brings its own tabs; inline, the toggles head the column. */}
       {props.sheet ? (
         <div className={WORKSPACE_ISLAND_HEADER_CLASS}>
           <div
@@ -90,7 +92,11 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
             ))}
           </div>
         </div>
-      ) : null}
+      ) : (
+        <div className={WORKSPACE_ISLAND_HEADER_CLASS} data-chat-left-panel-corner>
+          {props.cornerControls}
+        </div>
+      )}
       {props.activeView === "files" ? (
         <FileBrowserPanel
           key={`${props.environmentId}:${props.cwd}`}
