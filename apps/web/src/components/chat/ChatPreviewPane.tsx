@@ -40,13 +40,15 @@ export interface ChatPreviewPaneProps {
   readonly workspaceMutationId: string | null;
   readonly maximized: boolean;
   readonly collapsed?: boolean | undefined;
+  /** Keeps the split-island gutter between this pane and an open files panel. */
+  readonly islandGapBefore?: boolean | undefined;
   readonly onClose: () => void;
   readonly onToggleMaximized: () => void;
 }
 
 export function ChatPreviewPane(props: ChatPreviewPaneProps) {
   const gt = useGT();
-  const { surface, maximized, collapsed = false } = props;
+  const { surface, maximized, collapsed = false, islandGapBefore = false } = props;
   const attachment: ChatFileAttachment | undefined =
     surface.kind === "attachment" ? surface.attachment : undefined;
   const controls: ReactNode = (
@@ -75,7 +77,10 @@ export function ChatPreviewPane(props: ChatPreviewPaneProps) {
         "relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-background",
         collapsed
           ? "pointer-events-none w-0 flex-none border-r-0"
-          : "flex-1 border-r border-border",
+          : "flex-1 border-r border-border md:group-has-data-island-split/workspace:rounded-(--island-radius) md:group-has-data-island-split/workspace:border-r-0 md:group-has-data-island-split/workspace:island-ring",
+        islandGapBefore &&
+          !collapsed &&
+          "md:group-has-data-island-split/workspace:ms-(--island-gap)",
       )}
     >
       <Suspense fallback={null}>

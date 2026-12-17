@@ -2107,6 +2107,7 @@ export default function ChatView(props: ChatViewProps) {
     activeProject !== null &&
     activeWorkspaceRoot !== undefined;
   const leftPanelOpen = leftPanelState.isOpen && leftPanelAvailable;
+  const inlineLeftPanelOpen = leftPanelOpen && !prefersPlanSidebarSheet;
   const leftPanelView = leftPanelState.activeView;
   const previewSurface = embedded ? null : storedPreviewState.surface;
   const previewPaneOpen =
@@ -4024,6 +4025,7 @@ export default function ChatView(props: ChatViewProps) {
         workspaceMutationId={workspaceMutationId}
         maximized={previewPaneMaximized}
         collapsed={rightPanelMaximized}
+        islandGapBefore={inlineLeftPanelOpen && !rightPanelMaximized}
         onClose={closePreviewPaneStable}
         onToggleMaximized={togglePreviewPaneMaximizedStable}
       />
@@ -4102,6 +4104,9 @@ export default function ChatView(props: ChatViewProps) {
         className={cn(
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden bg-background md:group-has-data-island-split/workspace:overflow-hidden md:group-has-data-island-split/workspace:rounded-(--island-radius) md:group-has-data-island-split/workspace:island-ring",
           chatColumnHidden ? "w-0 flex-none" : "flex-1",
+          !chatColumnHidden &&
+            (inlineLeftPanelOpen || previewPaneOpen) &&
+            "md:group-has-data-island-split/workspace:ms-(--island-gap)",
         )}
         data-chat-column-maximized-away={chatColumnHidden ? "true" : "false"}
         data-chat-column

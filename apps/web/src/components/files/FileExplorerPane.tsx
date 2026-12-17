@@ -70,7 +70,7 @@ export function FileExplorerPane({
         "relative flex min-h-0 min-w-0 shrink-0 bg-background",
         resizable
           ? side === "left"
-            ? "border-r border-border/60"
+            ? "border-r border-border/60 md:group-has-data-island-split/workspace:rounded-(--island-radius) md:group-has-data-island-split/workspace:border-r-0 md:group-has-data-island-split/workspace:island-ring"
             : "border-l border-border/60"
           : "flex-1",
       )}

@@ -43,7 +43,7 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
     { view: "diff", label: gt`Changes`, icon: <FileDiff className="size-3.5" /> },
   ];
   const body = (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[inherit] bg-background">
       <div
         className="flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-border/60 bg-background px-2"
         data-chat-left-panel-header
