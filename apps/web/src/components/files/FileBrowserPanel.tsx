@@ -71,6 +71,7 @@ import { keepRowInPlace, renderedTreeRows } from "./fileTreeViewport";
 import { loadFileAncestors } from "./loadFileAncestors";
 import { useDirectoryEntries } from "./useDirectoryEntries";
 import { useFileDownload } from "./useFileDownload";
+import { FileTreeGuideTrim } from "./FileTreeGuideTrim";
 import { FileTreeSpeedSearchChip } from "./FileTreeSpeedSearchChip";
 import { useFileTreeSpeedSearch } from "./useFileTreeSpeedSearch";
 import { useProjectPathSearch } from "~/state/queries";
@@ -497,6 +498,7 @@ export default function FileBrowserPanel({
     },
     paths: restored.initial.paths,
     search: false,
+    stickyFolders: true,
     // Pierre reports a trimmed, lowercased query; only its close (Escape in the tree) changes the field.
     onSearchChange: (value) => {
       if (value === null && !rebuildingTreeRef.current) setQuery("");
@@ -817,7 +819,7 @@ export default function FileBrowserPanel({
       }}
     >
       <div
-        className="flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-border/60 bg-background px-2 in-data-[preview-panel-mode=inline]:mb-1 in-data-[preview-panel-mode=inline]:h-9 in-data-[preview-panel-mode=inline]:min-h-9 in-data-[preview-panel-mode=inline]:border-b-transparent"
+        className="flex h-11 min-h-11 shrink-0 items-center gap-1 bg-background px-2 in-data-[preview-panel-mode=inline]:mb-1 in-data-[preview-panel-mode=inline]:h-9 in-data-[preview-panel-mode=inline]:min-h-9"
         data-surface-subheader
       >
         <RefreshFilesButton isPending={isPending} onRefresh={handleRefresh} />
@@ -918,6 +920,7 @@ export default function FileBrowserPanel({
             style={pierreTreeStyle(resolvedTheme)}
             onPointerOver={titleClippedPierreTreeRow}
           />
+          <FileTreeGuideTrim model={model} />
           <FileTreeSpeedSearchChip search={speedSearch.search} />
         </div>
       )}

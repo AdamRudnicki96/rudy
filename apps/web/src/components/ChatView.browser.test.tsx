@@ -955,12 +955,12 @@ it("opening the diff panel keeps the chat on screen", async () => {
   );
 
   // The chat once rendered forever here, and the app's error screen replaced both.
+  await expect.element(page.getByRole("complementary", { name: "File explorer" })).toBeVisible();
   await vi.waitFor(() =>
-    expect(document.querySelector("[data-chat-left-panel-header]")).not.toBeNull(),
+    expect(
+      document.querySelector('[data-left-panel-toggle="diff"]')?.getAttribute("aria-pressed"),
+    ).toBe("true"),
   );
-  await expect
-    .element(page.getByRole("tab", { name: "Changes" }))
-    .toHaveAttribute("aria-selected", "true");
   await expect.element(page.getByTestId("composer-editor")).toBeVisible();
 });
 

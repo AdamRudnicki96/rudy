@@ -23,6 +23,7 @@ import {
 
 import { areAllDirectoriesExpanded, subscribeOncePerTask } from "../files/fileTreeExpansion";
 import { FileTreeSpeedSearchChip } from "../files/FileTreeSpeedSearchChip";
+import { FileTreeGuideTrim } from "../files/FileTreeGuideTrim";
 import { openFolders } from "../files/fileTreeSync";
 import { keepRowInPlace } from "../files/fileTreeViewport";
 import { useFileTreeSpeedSearch } from "../files/useFileTreeSpeedSearch";
@@ -115,6 +116,7 @@ export function DiffFileTree({
     onSelectionChange: handleSelectionChange,
     paths: modelPaths,
     search: false,
+    stickyFolders: true,
     sort: ordering.sort,
     unsafeCSS: PIERRE_TREE_UNSAFE_CSS,
   });
@@ -266,7 +268,7 @@ export function DiffFileTree({
       onPointerDown={speedSearch.close}
     >
       <div
-        className="flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-border/60 bg-background px-2 text-xs text-muted-foreground in-data-[preview-panel-mode=inline]:mb-3 in-data-[preview-panel-mode=inline]:h-7 in-data-[preview-panel-mode=inline]:min-h-7 in-data-[preview-panel-mode=inline]:border-b-transparent"
+        className="flex h-8 min-h-8 shrink-0 items-center gap-1 bg-background px-2 text-xs text-muted-foreground in-data-[preview-panel-mode=inline]:mb-3 in-data-[preview-panel-mode=inline]:h-7 in-data-[preview-panel-mode=inline]:min-h-7"
         data-surface-subheader
       >
         <span className="px-1 font-medium text-foreground">
@@ -328,6 +330,7 @@ export function DiffFileTree({
           style={pierreTreeStyle(resolvedTheme)}
           onPointerOver={titleClippedPierreTreeRow}
         />
+        <FileTreeGuideTrim model={model} />
         <FileTreeSpeedSearchChip search={speedSearch.search} />
       </div>
       {footer}

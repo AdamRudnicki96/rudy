@@ -7,7 +7,8 @@ export const FILE_TREE_SPEED_SEARCH_HIGHLIGHT = "t3-file-tree-speed-search";
 
 export const PIERRE_TREE_UNSAFE_CSS = `
   :host {
-    --trees-bg-override: transparent;
+    /* Opaque, because folders pinned while scrolling cover the rows below them. */
+    --trees-bg-override: var(--background);
     --trees-bg-muted-override: color-mix(in srgb, currentColor 7%, transparent);
     --trees-selected-bg-override: color-mix(in srgb, currentColor 12%, transparent);
     --trees-selected-focused-border-color-override: transparent;

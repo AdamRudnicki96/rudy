@@ -1873,10 +1873,7 @@ export default function DiffPanel({
     : gt`No patch available for this selection.`;
   const list = (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div
-        className="flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-border/60 px-2"
-        data-surface-subheader
-      >
+      <div className={cn(WORKSPACE_ISLAND_HEADER_CLASS, "gap-1")} data-surface-subheader>
         {scopeRow}
         {canRefreshGitDiff && (
           <SharedTooltipTrigger

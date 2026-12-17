@@ -85,12 +85,7 @@ export function FileExplorerPane({
       {...(resizable ? { [PANEL_WIDTH_ATTRIBUTE]: "" } : {})}
       className={cn(
         "relative flex min-h-0 min-w-0 shrink-0 bg-background",
-        resizable
-          ? side === "right"
-            ? "border-l border-border/60"
-            : // The preview card already marks the edge when it sits next to the list.
-              "border-r border-border/60 has-[+[data-chat-preview-pane]]:border-transparent"
-          : "flex-1",
+        resizable ? side === "right" && "border-l border-border/60" : "flex-1",
       )}
       style={
         resizable
