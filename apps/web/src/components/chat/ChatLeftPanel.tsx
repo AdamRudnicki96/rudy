@@ -104,7 +104,7 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
         </SharedTooltipTrigger>
       </div>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col p-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/60 bg-background">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/60 bg-(--terminal-background)">
           {props.activeView === "files" ? (
             <FileBrowserPanel
               key={`${props.environmentId}:${props.cwd}`}
