@@ -2,9 +2,9 @@
 
 Inspect changes, browse or edit workspace files, and send line-specific feedback directly to your agent without leaving the thread.
 
-## Diff pane
+## Changes
 
-Open the Diff pane in the right panel (web and desktop) and choose a source from the source picker:
+On web and desktop, select **Changes** at the top of the conversation to list changed files on the left. Select a file to open its diff beside the conversation; maximize it for more room. Choose what to compare from the source picker:
 
 - **Turn changes**: Files edited, committed, or conflict-resolved by a specific turn (excludes unrelated files brought in by `git pull`/`merge`/`rebase`).
 - **Uncommitted**: Current working-tree changes.
@@ -17,7 +17,7 @@ In [multi-repo projects](./multi-repo-projects.md), use the repository picker be
 
 ## Workspace files
 
-Open files from agent file links, the file picker, or the Diff pane to read or edit them beside the conversation (editing over a remote connection requires `filesystem:write`).
+Select **Files** at the top of the conversation to browse the workspace on the left. Open files from there, agent file links, the file picker, or a diff to read or edit them beside the conversation (editing over a remote connection requires `filesystem:write`).
 
 - Supports syntax-highlighted code/JSON, rendered and raw views for Markdown, HTML, CSV, and TSV, PDF previews, and ZIP browsing. Large files open automatically when the app and environment run on the same machine. If a remote file exceeds the preview download limit, select **Load anyway**.
 - Files outside the workspace open read-only.
