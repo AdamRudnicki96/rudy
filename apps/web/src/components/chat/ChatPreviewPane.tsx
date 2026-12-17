@@ -74,8 +74,8 @@ export function ChatPreviewPane(props: ChatPreviewPaneProps) {
       className={cn(
         "relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-background",
         collapsed
-          ? "pointer-events-none w-0 flex-none border-l-0"
-          : "flex-1 border-l border-border",
+          ? "pointer-events-none w-0 flex-none border-r-0"
+          : "flex-1 border-r border-border",
       )}
     >
       <Suspense fallback={null}>

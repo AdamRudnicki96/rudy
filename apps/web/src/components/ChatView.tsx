@@ -4094,6 +4094,7 @@ export default function ChatView(props: ChatViewProps) {
       )}
       {rightPanelControlsAtRoot && !embedded ? panelLayoutControls : null}
       {leftPanelElement}
+      {previewPaneElement}
       <div
         className={cn(
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden bg-background md:group-has-data-island-split/workspace:overflow-hidden md:group-has-data-island-split/workspace:rounded-(--island-radius) md:group-has-data-island-split/workspace:island-ring",
@@ -4786,8 +4787,6 @@ export default function ChatView(props: ChatViewProps) {
           <RightPanelTerminalReconciler threadRef={activeThreadRef} />
         ) : null}
       </div>
-
-      {previewPaneElement}
 
       {rightPanelPresent && activeThreadRef && !embedded ? (
         <ChatRightPanel
