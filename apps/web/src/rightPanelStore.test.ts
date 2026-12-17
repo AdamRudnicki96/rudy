@@ -218,74 +218,60 @@ describe("rightPanelStore", () => {
 
   it("offers each completed diff once across dismissal, panel changes, and reload", async () => {
     const store = useRightPanelStore.getState();
-    expect(store.openProactive(refA, completedDiff, store.getUserActionRevision(refA))).toBe(true);
-    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBe("diff");
+    const revision = () => store.getUserActionRevision(refA);
+    expect(store.openProactive(refA, completedDiff, revision())).toBe(true);
+    expect(
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA)
+        .proactiveDiffTurnId,
+    ).toBe(completedDiff.turnId);
+    // Diffs open in the chat's left panel; the right panel is left untouched.
+    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBeNull();
 
     store.close(refA);
     await reloadRightPanelStore();
-    expect(store.openProactive(refA, completedDiff, store.getUserActionRevision(refA))).toBe(false);
+    expect(store.openProactive(refA, completedDiff, revision())).toBe(false);
     expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBeNull();
 
-    store.open(refA, "files");
-    store.openFile(refA, "src/app.ts");
+    store.open(refA, "subagents");
     await reloadRightPanelStore();
-    expect(store.openProactive(refA, completedDiff, store.getUserActionRevision(refA))).toBe(false);
-    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBe("file");
+    expect(store.openProactive(refA, completedDiff, revision())).toBe(false);
+    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBe(
+      "subagents",
+    );
 
     store.closeAllSurfaces(refA);
     await reloadRightPanelStore();
-    expect(store.openProactive(refA, completedDiff, store.getUserActionRevision(refA))).toBe(false);
+    expect(store.openProactive(refA, completedDiff, revision())).toBe(false);
     expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBeNull();
 
     const otherEnvironment = scopeThreadRef("env-2" as EnvironmentId, refA.threadId);
     for (const ref of [refB, otherEnvironment]) {
       expect(store.openProactive(ref, completedDiff, store.getUserActionRevision(ref))).toBe(true);
-      expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, ref)).toBe("diff");
+      expect(
+        selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref)
+          .proactiveDiffTurnId,
+      ).toBe(completedDiff.turnId);
     }
 
     const nextTurn = { ...completedDiff, turnId: RunId.make("turn-2") };
-    expect(store.openProactive(refA, nextTurn, store.getUserActionRevision(refA))).toBe(true);
-    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBe("diff");
+    expect(store.openProactive(refA, nextTurn, revision())).toBe(true);
+    expect(
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA)
+        .proactiveDiffTurnId,
+    ).toBe(nextTurn.turnId);
 
-    const completedWhileOpen = { ...completedDiff, turnId: RunId.make("turn-3") };
-    const existingDiff = selectActiveRightPanelSurface(
-      useRightPanelStore.getState().byThreadKey,
-      refA,
-    );
-    expect(store.openProactive(refA, completedWhileOpen, store.getUserActionRevision(refA))).toBe(
-      false,
-    );
-    expect(selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA)).toEqual(
-      existingDiff,
-    );
-    store.closeSurface(refA, "diff");
-    await reloadRightPanelStore();
-    expect(store.openProactive(refA, completedWhileOpen, store.getUserActionRevision(refA))).toBe(
-      false,
-    );
-    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBeNull();
-
-    // A later storage migration must preserve the dismissal, just like an ordinary reload.
+    // A later storage migration must preserve the offer, just like an ordinary reload.
     const { storage, name, version } = useRightPanelStore.persist.getOptions();
     const persisted = await storage!.getItem(name!);
     await storage!.setItem(name!, { ...persisted!, version: version! - 1 });
     await reloadRightPanelStore();
-    expect(store.openProactive(refA, completedWhileOpen, store.getUserActionRevision(refA))).toBe(
-      false,
-    );
+    expect(store.openProactive(refA, nextTurn, revision())).toBe(false);
     expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBeNull();
 
     expect(
-      store.openProactive(
-        refA,
-        { ...completedDiff, turnId: RunId.make("turn-4") },
-        store.getUserActionRevision(refA),
-      ),
+      store.openProactive(refA, { ...completedDiff, turnId: RunId.make("turn-4") }, revision()),
     ).toBe(true);
-    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBe("diff");
-    store.closeSurface(refA, "diff");
-    store.open(refA, "diff");
-    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBe("diff");
+    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBeNull();
   });
 
   it("does not treat resource reconciliation as a manual choice", () => {
@@ -296,7 +282,7 @@ describe("rightPanelStore", () => {
     store.reconcileFileSurfaces(refA, false);
 
     expect(store.openProactive(refA, completedDiff, revision)).toBe(true);
-    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBe("diff");
+    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBe("preview");
   });
 
   it("opens subagents proactively once per key, preserves dismissal across reload, and allows proactive diff after settle", async () => {
@@ -309,7 +295,7 @@ describe("rightPanelStore", () => {
     expect(store.openProactive(refA, { kind: "subagents", key: "c1" }, initialRevision)).toBe(true);
     expect(activePanel()).toBe("subagents");
     expect(store.openProactive(refA, completedDiff, initialRevision)).toBe(true);
-    expect(activePanel()).toBe("diff");
+    expect(activePanel()).toBe("subagents");
     store.open(refA, "subagents");
     expect(
       store.openProactive(refA, { kind: "diff", turnId: RunId.make("turn-2") }, initialRevision),
@@ -399,7 +385,6 @@ describe("rightPanelStore", () => {
           label: "fs-17",
           title: null,
         },
-        { id: "diff", kind: "diff" },
       ],
     });
   });
@@ -484,7 +469,6 @@ describe("rightPanelStore", () => {
       isOpen: true,
       activeSurfaceId: "thread:side",
       surfaces: [
-        { id: "diff", kind: "diff" },
         { id: "thread:side", kind: "thread", threadId: "side" },
         { id: "thread:sub", kind: "thread", threadId: "sub" },
       ],

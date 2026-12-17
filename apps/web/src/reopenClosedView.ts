@@ -1,12 +1,12 @@
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 
 import type { OpenPreviewMutation } from "./browser/openFileInPreview";
+import { useChatLeftPanelStore } from "./chatLeftPanelStore";
+import { useChatPreviewStore } from "./chatPreviewStore";
 import type { ClosedView, ClosedViewEntry } from "./closedViewStore";
 import { openPreviewSession } from "./components/preview/openPreviewSession";
 import {
-  rightPanelHostRef,
   type RightPanelSurface,
-  selectThreadRightPanelState,
   type ThreadRightPanelState,
   useRightPanelStore,
 } from "./rightPanelStore";
@@ -95,6 +95,8 @@ export async function reopenClosedView(
   },
 ): Promise<boolean> {
   const panels = useRightPanelStore.getState();
+  const previews = useChatPreviewStore.getState();
+  const leftPanel = useChatLeftPanelStore.getState();
   const ref = view.threadRef;
 
   if (view.kind === "browser") {
@@ -126,25 +128,20 @@ export async function reopenClosedView(
       panels.openBrowser(ref, null);
       break;
     case "file":
-      if (surface.attachment) panels.openAttachment(ref, surface.attachment);
+      if (surface.attachment) previews.openAttachment(ref, surface.attachment);
       else {
-        panels.openFile(ref, surface.relativePath, surface.revealLine ?? undefined);
+        previews.openFile(ref, surface.relativePath, surface.revealLine ?? undefined);
         if (typeof surface.folderTrail === "string") {
-          panels.navigateFolder(ref, surface.id, surface.relativePath, surface.folderTrail);
+          previews.navigateFolder(ref, surface.relativePath, surface.folderTrail);
         }
       }
       break;
-    case "files": {
-      const rootAlreadyExists = selectThreadRightPanelState(
-        panels.byThreadKey,
-        rightPanelHostRef(ref),
-      ).surfaces.some((current) => current.kind === "files");
-      panels.open(ref, "files");
-      if (!rootAlreadyExists && typeof surface.folderTrail === "string") {
-        panels.navigateFolder(ref, surface.id, "", surface.folderTrail);
-      }
+    case "files":
+      leftPanel.openView("files");
       break;
-    }
+    case "diff":
+      leftPanel.openView("diff");
+      break;
     case "device":
       if (surface.target) {
         panels.openDevice(ref, surface.target);

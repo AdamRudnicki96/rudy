@@ -5,7 +5,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../../test/render";
-import { useRightPanelStore } from "../../rightPanelStore";
+import { useChatPreviewStore } from "../../chatPreviewStore";
 import { ProjectContentSearchDialog } from "./ProjectContentSearchDialog";
 
 const threadRef = {
@@ -52,7 +52,9 @@ vi.mock("~/state/queries", async (original) => ({
 }));
 
 it("ignores composing keys in the search", async () => {
-  using openFile = vi.spyOn(useRightPanelStore.getState(), "openFile").mockImplementation(() => {});
+  using openFile = vi
+    .spyOn(useChatPreviewStore.getState(), "openFile")
+    .mockImplementation(() => {});
   const onOpenChange = vi.fn();
   await using _screen = await render(<ProjectContentSearchDialog onOpenChange={onOpenChange} />);
   const input = page.getByRole("combobox");

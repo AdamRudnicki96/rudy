@@ -11,6 +11,7 @@ import { AsyncResult, type AtomRegistry } from "effect/reactivity";
 import { useMessages } from "gt-react";
 import { useContext } from "react";
 
+import { useChatLeftPanelStore } from "../chatLeftPanelStore";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { selectThreadDiffPanelSelection, useDiffPanelStore } from "../diffPanelStore";
 import { m, type MessageResolver } from "../i18n/messages";
@@ -26,6 +27,7 @@ import {
 import {
   ISSUES_PANEL_REF,
   PULL_REQUESTS_PANEL_REF,
+  type RightPanelSurface,
   selectActiveRightPanelSurface,
   useRightPanelStore,
 } from "../rightPanelStore";
@@ -79,10 +81,18 @@ function readActiveCopyReferenceTarget(
   const registry = options?.registry ?? appAtomRegistry;
   const resolve = options?.resolve ?? m;
   const { panelRef, fallbackEnvironmentId, fallbackIssueUrl, workspaceRoot, thread } = input;
-  const activeSurface = selectActiveRightPanelSurface(
+  const rightActiveSurface = selectActiveRightPanelSurface(
     useRightPanelStore.getState().byThreadKey,
     panelRef,
   );
+  const leftPanel = useChatLeftPanelStore.getState();
+  const activeSurface: RightPanelSurface | null =
+    rightActiveSurface ??
+    (leftPanel.isOpen
+      ? leftPanel.activeView === "files"
+        ? { id: "files", kind: "files" }
+        : { id: "diff", kind: "diff" }
+      : null);
   const panelEnvironmentId =
     panelRef && !isSentinelPanelEnvironmentId(panelRef.environmentId)
       ? panelRef.environmentId
@@ -190,9 +200,18 @@ export function useActiveCopyReferenceTarget(
 ): ActiveReferenceCopyTarget | null {
   const messages = useMessages();
   const { panelRef, fallbackEnvironmentId, fallbackIssueUrl, workspaceRoot, thread } = input;
-  const activeSurface = useRightPanelStore((state) =>
+  const rightActiveSurface = useRightPanelStore((state) =>
     selectActiveRightPanelSurface(state.byThreadKey, panelRef),
   );
+  const leftPanelOpen = useChatLeftPanelStore((state) => state.isOpen);
+  const leftPanelView = useChatLeftPanelStore((state) => state.activeView);
+  const activeSurface: RightPanelSurface | null =
+    rightActiveSurface ??
+    (leftPanelOpen
+      ? leftPanelView === "files"
+        ? { id: "files", kind: "files" }
+        : { id: "diff", kind: "diff" }
+      : null);
   const previewState = useThreadPreviewState(activeSurface?.kind === "preview" ? panelRef : null);
   const openPanelPullRequestUrl = useOpenPanelPullRequestUrl(
     activeSurface?.kind === "pull-request" ? panelRef : null,

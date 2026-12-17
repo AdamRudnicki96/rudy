@@ -10,7 +10,7 @@ import { act, render } from "../../test/render";
 import "../index.css";
 
 import { filesystemEnvironment } from "../state/filesystem";
-import { useRightPanelStore } from "../rightPanelStore";
+import { useChatPreviewStore } from "../chatPreviewStore";
 import { setMarkdownTaskChecked } from "@t3tools/shared/markdownTaskEdits";
 import { HostImageUrlContext } from "./chat/hostImageUrl";
 import { markdownTree } from "../markdown/wordsHast";
@@ -762,7 +762,7 @@ describe("ChatMarkdown workspace file opens", () => {
     const scratchThread = { ...threadRef, threadId: ThreadId.make("scratch-thread") };
     threadWorktrees.set(scratchThread.threadId, "/scratch/thread");
     filesystemMetadata.mockResolvedValue(AsyncResult.success({ entries: [{ kind: "file" }] }));
-    using openFile = vi.spyOn(useRightPanelStore.getState(), "openFile");
+    using openFile = vi.spyOn(useChatPreviewStore.getState(), "openFile");
     await using screen = await renderText("[State](packages/state/filesystem.ts)", {
       cwd: "/repo-a",
       threadRef: scratchThread,

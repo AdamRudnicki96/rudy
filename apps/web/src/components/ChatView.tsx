@@ -213,6 +213,8 @@ import { useMediaQuery } from "../hooks/useMediaQuery";
 import { FileMetadataThreadProvider } from "../hooks/FileMetadataThreadProvider";
 import { useRightPanelSheetLayout } from "../hooks/useRightPanelSheetLayout";
 import { PopoverCreateHandle } from "./ui/popover";
+import { useChatLeftPanelStore } from "../chatLeftPanelStore";
+import { selectThreadChatPreviewState, useChatPreviewStore } from "../chatPreviewStore";
 import {
   selectThreadPanelOpen,
   selectThreadRightPanelState,
@@ -445,6 +447,8 @@ import { observeResize } from "~/lib/observeResize";
 import { ThreadVisitWatermark } from "./chat/ThreadVisitWatermark";
 import { ChatTerminalDrawers } from "./chat/ChatTerminalDrawers";
 import { RightPanelTerminalReconciler } from "./PersistentThreadTerminals";
+import { ChatLeftPanel } from "./chat/ChatLeftPanel";
+import { ChatPreviewPane } from "./chat/ChatPreviewPane";
 import { ChatRightPanel } from "./chat/ChatRightPanel";
 import type { RightPanelTabsHandle } from "./RightPanelTabs";
 import { useDraftEnvironmentRouting } from "./chat/useDraftEnvironmentRouting";
@@ -1343,7 +1347,11 @@ export default function ChatView(props: ChatViewProps) {
     ? (rightPanelState.surfaces.find((surface) => surface.id === rightPanelState.activeSurfaceId) ??
       null)
     : null;
-  const diffOpen = activeRightPanelSurface?.kind === "diff";
+  const leftPanelStoredOpen = useChatLeftPanelStore((state) => state.isOpen);
+  const leftPanelView = useChatLeftPanelStore((state) => state.activeView);
+  const storedPreviewState = useChatPreviewStore((state) =>
+    selectThreadChatPreviewState(state.byThreadKey, activeThreadRef),
+  );
   const activePreviewState = useThreadPreviewState(activeThreadRef);
   const activePreviewServerEpoch = activePreviewState.serverEpoch;
   const resolvePreviewRuntimeTabId = activeThreadRef
@@ -1478,10 +1486,10 @@ export default function ChatView(props: ChatViewProps) {
   };
   const handleFilePendingChangeStable = useStableCallback(handleFilePendingChange);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- drops file surfaces from the right panel store once bootstrap shows the thread has no workspace
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- drops file previews from the chat preview store once bootstrap shows the thread has no workspace
   useEffect(() => {
     if (!activeThreadRef || !activeEnvironmentBootstrapComplete) return;
-    useRightPanelStore.getState().reconcileFileSurfaces(activeThreadRef, activeProject !== null);
+    useChatPreviewStore.getState().reconcileFileSurfaces(activeThreadRef, activeProject !== null);
   }, [activeEnvironmentBootstrapComplete, activeProject, activeThreadRef]);
 
   const activeEnvironment =
@@ -1861,7 +1869,7 @@ export default function ChatView(props: ChatViewProps) {
   const downloadFileAttachmentStable = useStableCallback(downloadFileAttachment);
   const openFileAttachment = (attachment: ChatFileAttachment) => {
     if (activeThreadRef) {
-      useRightPanelStore.getState().openAttachment(activeThreadRef, attachment);
+      useChatPreviewStore.getState().openAttachment(activeThreadRef, attachment);
       return;
     }
   };
@@ -2092,6 +2100,43 @@ export default function ChatView(props: ChatViewProps) {
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
   const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
   const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
+  const leftPanelAvailable =
+    !embedded &&
+    activeThreadRef !== null &&
+    activeProject !== null &&
+    activeWorkspaceRoot !== undefined;
+  const leftPanelOpen = leftPanelStoredOpen && leftPanelAvailable;
+  const previewSurface = embedded ? null : storedPreviewState.surface;
+  const previewPaneOpen =
+    previewSurface !== null &&
+    activeThreadRef !== null &&
+    (previewSurface.kind === "attachment" ||
+      (activeProject !== null && activeWorkspaceRoot !== undefined));
+  const previewPaneMaximized =
+    previewPaneOpen && storedPreviewState.maximized === true && !rightPanelMaximized;
+  const diffOpen = leftPanelOpen && leftPanelView === "diff";
+  const toggleLeftPanel = () => {
+    if (!leftPanelAvailable || !activeThreadRef) return;
+    useChatLeftPanelStore.getState().toggle();
+    useRightPanelStore.getState().markUserAction(activeThreadRef);
+  };
+  const toggleLeftPanelStable = useStableCallback(toggleLeftPanel);
+  const closeLeftPanel = () => {
+    useChatLeftPanelStore.getState().close();
+    if (activeThreadRef) useRightPanelStore.getState().markUserAction(activeThreadRef);
+  };
+  const closeLeftPanelStable = useStableCallback(closeLeftPanel);
+  const selectLeftPanelViewStable = useStableCallback((view: "files" | "diff") => {
+    useChatLeftPanelStore.getState().setActiveView(view);
+  });
+  const closePreviewPaneStable = useStableCallback(() => {
+    if (activeThreadRef) useChatPreviewStore.getState().close(activeThreadRef);
+  });
+  const togglePreviewPaneMaximizedStable = useStableCallback(() => {
+    if (activeThreadRef) {
+      useChatPreviewStore.getState().setMaximized(activeThreadRef, !previewPaneMaximized);
+    }
+  });
   const activeTerminalLaunchContext =
     terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
   const liveIsGitRepo = gitStatusQuery.data?.isRepo;
@@ -2823,8 +2868,6 @@ export default function ChatView(props: ChatViewProps) {
   const {
     activateRightPanelSurfaceStable,
     addDeviceSurfaceStable,
-    addDiffSurfaceStable,
-    addFilesSurfaceStable,
     addPullRequestSurfaceStable,
     addPullRequestsSurfaceStable,
     addSubagentsSurfaceStable,
@@ -3263,6 +3306,10 @@ export default function ChatView(props: ChatViewProps) {
         if (!activeRightPanelSurface) return false;
         if (!event.repeat) closeActiveRightPanelSurfaceStable();
       },
+      "leftPanel.toggle": ({ event }) => {
+        if (!leftPanelAvailable) return false;
+        if (!event.repeat) toggleLeftPanelStable();
+      },
       "thread.copyReference": ({ event }) => {
         if (!event.repeat) copyActiveThreadReference();
       },
@@ -3330,6 +3377,7 @@ export default function ChatView(props: ChatViewProps) {
       if (action === "rightPanel.toggle") toggleRightPanelStable();
       else if (action === "rightPanel.toggleMaximized") toggleRightPanelMaximizedStable();
       else if (action === "rightPanel.close") closeActiveRightPanelSurfaceStable();
+      else if (action === "leftPanel.toggle" && leftPanelAvailable) toggleLeftPanelStable();
       else if (action === "thread.copyReference" && !isCommandPaletteOpen()) {
         copyActiveThreadReferenceStable();
       }
@@ -3341,6 +3389,8 @@ export default function ChatView(props: ChatViewProps) {
     toggleRightPanelStable,
     toggleRightPanelMaximizedStable,
     closeActiveRightPanelSurfaceStable,
+    toggleLeftPanelStable,
+    leftPanelAvailable,
     copyActiveThreadReferenceStable,
   ]);
 
@@ -3925,6 +3975,57 @@ export default function ChatView(props: ChatViewProps) {
       }}
     />
   ) : null;
+  const leftPanelElement =
+    leftPanelOpen && activeThreadRef && activeProject && activeWorkspaceRoot ? (
+      <ChatLeftPanel
+        sheet={prefersPlanSidebarSheet}
+        activeView={leftPanelView}
+        threadRef={activeThreadRef}
+        serverThreadRef={routeKind === "server" ? routeThreadRef : null}
+        environmentId={activeThread.environmentId}
+        cwd={activeWorkspaceRoot}
+        projectName={activeProject.title}
+        selectedPath={previewSurface?.kind === "file" ? previewSurface.relativePath : null}
+        selectedPathRevealId={previewSurface?.kind === "file" ? previewSurface.revealRequestId : 0}
+        onOpenFile={openFileSurfaceStable}
+        composerDraftTarget={composerDraftTarget}
+        workspaceMutationId={workspaceMutationId}
+        workspaceRevision={workspaceRevision.revision}
+        onSelectView={selectLeftPanelViewStable}
+        onClose={closeLeftPanelStable}
+      />
+    ) : null;
+  const previewPaneElement =
+    previewPaneOpen && activeThreadRef && previewSurface ? (
+      <ChatPreviewPane
+        surface={previewSurface}
+        threadRef={activeThreadRef}
+        environmentId={activeThread.environmentId}
+        cwd={activeWorkspaceRoot ?? ""}
+        projectName={activeProject?.title ?? ""}
+        projectId={activeProject?.id}
+        composerDraftTarget={composerDraftTarget}
+        keybindings={keybindings}
+        availableEditors={availableEditors}
+        onAttachFile={canAttachPreviewFile ? onAttachPreviewFile : undefined}
+        onOpenFile={openFileSurfaceStable}
+        onNavigateFolder={(relativePath, folderTrail, keepSource) =>
+          useChatPreviewStore
+            .getState()
+            .navigateFolder(activeThreadRef, relativePath, folderTrail, keepSource)
+        }
+        onPendingChange={handleFilePendingChangeStable}
+        selectedFilePending={
+          previewSurface.kind === "file" && pendingFileSurfaceIds.has(previewSurface.id)
+        }
+        workspaceMutationId={workspaceMutationId}
+        maximized={previewPaneMaximized}
+        collapsed={rightPanelMaximized}
+        onClose={closePreviewPaneStable}
+        onToggleMaximized={togglePreviewPaneMaximizedStable}
+      />
+    ) : null;
+  const chatColumnHidden = rightPanelMaximized || previewPaneMaximized;
   const panelToggleControlProps = {
     terminalAvailable: activeProject !== null,
     terminalOpen: terminalUiState.terminalOpen,
@@ -3937,6 +4038,10 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelAvailable: activeProject !== null,
     rightPanelOpen,
     rightPanelShortcutLabel: shortcutLabelForCommand(keybindings, "rightPanel.toggle"),
+    leftPanelAvailable,
+    leftPanelOpen,
+    leftPanelShortcutLabel: shortcutLabelForCommand(keybindings, "leftPanel.toggle"),
+    onToggleLeftPanel: toggleLeftPanelStable,
     onToggleTerminal: toggleTerminalVisibilityStable,
     onToggleThreadPanel: toggleThreadPanelStable,
     onToggleRightPanel: toggleRightPanelStable,
@@ -3988,19 +4093,20 @@ export default function ChatView(props: ChatViewProps) {
         <DeviceSetupDialogHost threadKey={activeThreadKey} threadRef={activeThreadRef} />
       )}
       {rightPanelControlsAtRoot && !embedded ? panelLayoutControls : null}
+      {leftPanelElement}
       <div
         className={cn(
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden bg-background md:group-has-data-island-split/workspace:overflow-hidden md:group-has-data-island-split/workspace:rounded-(--island-radius) md:group-has-data-island-split/workspace:island-ring",
-          rightPanelMaximized ? "w-0 flex-none" : "flex-1",
+          chatColumnHidden ? "w-0 flex-none" : "flex-1",
         )}
-        data-chat-column-maximized-away={rightPanelMaximized ? "true" : "false"}
+        data-chat-column-maximized-away={chatColumnHidden ? "true" : "false"}
         data-chat-column
         style={
           {
             "--chat-header-height": embedded ? "0px" : "var(--workspace-topbar-height)",
           } as CSSProperties
         }
-        inert={rightPanelMaximized}
+        inert={chatColumnHidden}
         onMouseUp={preventMiddleClickPasteOutsideEditable}
       >
         {embedded ? null : (
@@ -4063,7 +4169,7 @@ export default function ChatView(props: ChatViewProps) {
               enabled: threadFindEnabled,
             }}
             store={chatCanvasStore}
-            rightPanelOpen={rightPanelOpen}
+            rightPanelOpen={rightPanelOpen || previewPaneOpen || leftPanelOpen}
             threadRef={detailsCardThread}
             preview={canvasPreview}
             detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
@@ -4602,13 +4708,7 @@ export default function ChatView(props: ChatViewProps) {
                   keybindings={keybindings}
                   availableEditors={availableEditors}
                   showOpenInPicker={showOpenInPicker}
-                  openInShortcutEnabled={
-                    !(
-                      rightPanelOpen &&
-                      renderedRightPanelSurface?.kind === "file" &&
-                      renderedRightPanelSurface.attachment === undefined
-                    )
-                  }
+                  openInShortcutEnabled={!(previewPaneOpen && previewSurface?.kind === "file")}
                   gitCwd={gitCwd}
                   workspaceMutationId={workspaceRevision.revision}
                   isGitRepo={isGitRepo}
@@ -4687,6 +4787,8 @@ export default function ChatView(props: ChatViewProps) {
         ) : null}
       </div>
 
+      {previewPaneElement}
+
       {rightPanelPresent && activeThreadRef && !embedded ? (
         <ChatRightPanel
           ref={rightPanelTabsRef}
@@ -4737,8 +4839,6 @@ export default function ChatView(props: ChatViewProps) {
           onAddBrowserInProfile={createBrowserSurfaceStable}
           onDuplicateBrowser={duplicateBrowserSurfaceStable}
           onAddTerminal={addTerminalSurfaceStable}
-          onAddDiff={addDiffSurfaceStable}
-          onAddFiles={addFilesSurfaceStable}
           onAddPullRequest={addPullRequestSurfaceStable}
           onAddPullRequests={addPullRequestsSurfaceStable}
           onAddDevice={addDeviceSurfaceStable}
@@ -4746,8 +4846,6 @@ export default function ChatView(props: ChatViewProps) {
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
           browserAvailable={canOperatePreview && browserAvailable}
           terminalAvailable={activeProject !== null && canOperateTerminal}
-          diffAvailable={diffAvailable}
-          filesAvailable={activeProject !== null}
           pullRequestAvailable={pullRequestSurfaceAvailable}
           pullRequestsAvailable={linkedItemsSurfaceAvailable}
           deviceAvailable={activeThreadRef !== null}

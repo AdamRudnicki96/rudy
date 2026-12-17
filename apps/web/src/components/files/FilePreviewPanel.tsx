@@ -1,5 +1,6 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { type FileTabMode, useRightPanelStore } from "~/rightPanelStore";
+import { useChatPreviewStore } from "~/chatPreviewStore";
+import { type FileTabMode } from "~/rightPanelStore";
 import {
   DownloadIcon,
   CopyIcon,
@@ -69,6 +70,7 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type ReactNode,
   type RefObject,
 } from "react";
 
@@ -196,6 +198,10 @@ interface FilePreviewPanelProps {
   onPendingChange: (relativePath: string, pending: boolean) => void;
   selectedFilePending: boolean;
   workspaceMutationId: string | null;
+  /** Defaults to true for the legacy right-panel file viewer; the chat preview pane hides it. */
+  showExplorer?: boolean;
+  /** Extra actions rendered at the end of the preview header, such as close and maximize. */
+  paneControls?: ReactNode;
 }
 
 const MermaidFilePreview = lazy(() =>
@@ -1498,9 +1504,11 @@ function FilePreviewPanelContent({
   onPendingChange,
   selectedFilePending,
   workspaceMutationId,
+  showExplorer: showExplorerEnabled = true,
+  paneControls,
 }: FilePreviewPanelProps) {
   const handlePendingChange = useStableCallback((path: string, pending: boolean) => {
-    if (pending) useRightPanelStore.getState().keepFile(threadRef, path);
+    if (pending) useChatPreviewStore.getState().keepFile(threadRef, path);
     onPendingChange(path, pending);
   });
   const relativePath =
@@ -1591,11 +1599,13 @@ function FilePreviewPanelContent({
   const previewPath = isFolder ? null : relativePath;
   const [explorerOpen, setExplorerOpen] = useState(initialExplorerOpen);
   const [documentActionsSlot, setDocumentActionsSlot] = useState<HTMLElement | null>(null);
-  const showExplorer = shouldShowFileExplorer({
-    relativePath: previewPath,
-    explorerOpen,
-    attachmentOpen: attachment !== undefined,
-  });
+  const showExplorer =
+    showExplorerEnabled &&
+    shouldShowFileExplorer({
+      relativePath: previewPath,
+      explorerOpen,
+      attachmentOpen: attachment !== undefined,
+    });
   const [renderMarkdownPreferred, setRenderMarkdownPreferred] = useLocalStorage(
     RENDER_MARKDOWN_STORAGE_KEY,
     false,
@@ -1995,7 +2005,7 @@ function FilePreviewPanelContent({
           ) : null}
           {/* Document previews render their actions here instead of a second header row. */}
           <div ref={setDocumentActionsSlot} className="contents" />
-          {!isHostFile && previewPath !== null ? (
+          {showExplorerEnabled && !isHostFile && previewPath !== null ? (
             <FileSurfaceAction
               label={explorerOpen ? gt`Hide file explorer` : gt`Show file explorer`}
               pressed={explorerOpen}
@@ -2004,6 +2014,14 @@ function FilePreviewPanelContent({
               <FolderTree className="size-3.5" />
             </FileSurfaceAction>
           ) : null}
+          {paneControls}
+        </div>
+      ) : paneControls ? (
+        <div className={FILE_SURFACE_SUBHEADER_CLASS} data-surface-subheader>
+          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+            {attachment?.name ?? relativePath ?? ""}
+          </span>
+          {paneControls}
         </div>
       ) : null}
       {relativePath && !attachment && !isHostFile && !canWriteFiles && !fileAccess.isPending ? (
@@ -2176,6 +2194,10 @@ function FilePreviewPanelContent({
           ) : relativePath && file.data === null ? (
             <div className="flex min-h-0 flex-1 items-center justify-center text-muted-foreground">
               <Spinner size="lg" />
+            </div>
+          ) : previewPath === null && !showExplorer && attachment === undefined ? (
+            <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-xs text-muted-foreground">
+              <T>Select a file from the file tree to preview it.</T>
             </div>
           ) : relativePath && file.data ? (
             renderMermaid ? (

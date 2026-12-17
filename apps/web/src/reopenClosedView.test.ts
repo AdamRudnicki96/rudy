@@ -7,6 +7,7 @@ import { AsyncResult } from "effect/reactivity";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import * as previewRuntime from "./browser/previewRuntime";
+import { selectThreadChatPreviewState, useChatPreviewStore } from "./chatPreviewStore";
 import { type ClosedViewEntry, useClosedViewStore } from "./closedViewStore";
 import { __setClientSettingsForTests } from "./hooks/useSettings";
 import { readThreadPreviewState, resetPreviewStateForTests } from "./previewStateStore";
@@ -39,6 +40,7 @@ beforeEach(() => {
   resetPreviewStateForTests();
   useClosedViewStore.setState({ entries: [] });
   useRightPanelStore.setState({ byThreadKey: {}, userActionRevisionByThreadKey: {} });
+  useChatPreviewStore.setState({ byThreadKey: {}, userActionRevisionByThreadKey: {} });
 });
 
 describe("reopenClosedView", () => {
@@ -81,13 +83,11 @@ describe("reopenClosedView", () => {
         workspaceAvailable: true,
       });
       expect(reopened).toBe(true);
-      const state = selectThreadRightPanelState(
-        useRightPanelStore.getState().byThreadKey,
+      const state = selectThreadChatPreviewState(
+        useChatPreviewStore.getState().byThreadKey,
         threadRef,
       );
-      expect(state.isOpen).toBe(true);
-      expect(state.activeSurfaceId).toBe(expected.id);
-      expect(state.surfaces).toEqual([expected]);
+      expect(state.surface).toEqual(expected);
       expect(openPreview).not.toHaveBeenCalled();
     },
   );

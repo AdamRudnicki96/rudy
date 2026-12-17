@@ -1,4 +1,5 @@
 import {
+  PanelLeftIcon,
   PanelRightIcon,
   SquareMenuIcon,
   SquareTerminalIcon,
@@ -23,6 +24,7 @@ export interface PanelLayoutControlsProps {
   showThreadPanelControl?: boolean;
   showTerminalControl?: boolean;
   showRightPanelControl?: boolean;
+  showLeftPanelControl?: boolean;
   /** Renders the terminal toggle ahead of the thread details toggle. */
   terminalFirst?: boolean;
   terminalAvailable: boolean;
@@ -38,6 +40,10 @@ export interface PanelLayoutControlsProps {
   rightPanelOpen: boolean;
   rightPanelShortcutLabel: string | null;
   rightPanelUnavailableLabel?: string;
+  leftPanelAvailable?: boolean;
+  leftPanelOpen?: boolean;
+  leftPanelShortcutLabel?: string | null;
+  onToggleLeftPanel?: () => void;
   onToggleTerminal: () => void;
   onToggleThreadPanel: () => void;
   onToggleRightPanel: () => void;
@@ -47,6 +53,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   showThreadPanelControl = true,
   showTerminalControl = true,
   showRightPanelControl = true,
+  showLeftPanelControl = true,
   terminalFirst = false,
   terminalAvailable,
   terminalOpen,
@@ -60,6 +67,10 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   rightPanelOpen,
   rightPanelShortcutLabel,
   rightPanelUnavailableLabel,
+  leftPanelAvailable = false,
+  leftPanelOpen = false,
+  leftPanelShortcutLabel = null,
+  onToggleLeftPanel,
   onToggleTerminal,
   onToggleThreadPanel,
   onToggleRightPanel,
@@ -131,11 +142,40 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
     </SharedTooltipTrigger>
   ) : null;
 
+  const leftPanelControl =
+    showLeftPanelControl && onToggleLeftPanel ? (
+      <SharedTooltipTrigger
+        render={<span className="flex shrink-0" />}
+        label={
+          leftPanelAvailable
+            ? leftPanelShortcutLabel
+              ? gt`Toggle files panel (${{ shortcut: leftPanelShortcutLabel }})`
+              : gt`Toggle files panel`
+            : gt`Files panel is unavailable`
+        }
+        side="bottom"
+      >
+        <Toggle
+          className="shrink-0 [-webkit-app-region:no-drag]"
+          pressed={leftPanelOpen}
+          onPressedChange={onToggleLeftPanel}
+          aria-label={gt`Toggle files panel`}
+          data-left-panel-toggle
+          variant="ghost"
+          size="sm"
+          disabled={!leftPanelAvailable}
+        >
+          <PanelLeftIcon className="size-4" />
+        </Toggle>
+      </SharedTooltipTrigger>
+    ) : null;
+
   return (
     <div
       className="flex h-full shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
       data-panel-layout-controls
     >
+      {leftPanelControl}
       {terminalFirst ? terminalControl : null}
       {showThreadPanelControl ? threadPanelControl : null}
       {terminalFirst ? null : terminalControl}
@@ -233,7 +273,12 @@ export function ThreadPanelHeaderControl(props: PanelLayoutControlsProps) {
       )}
       data-workspace-titlebar-controls
     >
-      <PanelLayoutControls {...props} showRightPanelControl={false} terminalFirst />
+      <PanelLayoutControls
+        {...props}
+        showRightPanelControl={false}
+        showLeftPanelControl={false}
+        terminalFirst
+      />
     </div>
   );
 }

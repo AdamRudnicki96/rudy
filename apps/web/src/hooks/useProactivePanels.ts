@@ -1,6 +1,7 @@
 import type { RunId, ScopedThreadRef, ThreadLinkedPullRequest } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useEffect, useRef } from "react";
+import { useChatLeftPanelStore } from "../chatLeftPanelStore";
 import { useDiffPanelStore } from "../diffPanelStore";
 import {
   selectActiveRightPanelSurface,
@@ -244,6 +245,7 @@ export function useProactivePanels(input: {
       return;
     }
     useDiffPanelStore.getState().selectDefaultScope(threadRef);
+    useChatLeftPanelStore.getState().openView("diff");
     onDiffPanelOpen?.();
   }, [
     activeLatestRun?.runId,

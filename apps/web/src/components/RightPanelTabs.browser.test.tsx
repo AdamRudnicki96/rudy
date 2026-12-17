@@ -68,15 +68,11 @@ function panel(
     onAddBrowser: noop,
     onAddBrowserInProfile: noop,
     onAddTerminal: noop,
-    onAddDiff: noop,
-    onAddFiles: noop,
     onAddPullRequest: noop,
     onAddPullRequests: noop,
     onAddDevice: noop,
     browserAvailable: true,
     terminalAvailable: true,
-    diffAvailable: true,
-    filesAvailable: true,
     pullRequestAvailable: true,
     pullRequestsAvailable: true,
     deviceAvailable: true,
@@ -149,7 +145,7 @@ async function pressModT() {
 describe("add surface launcher", () => {
   it("keeps menu focus and surface shortcuts working when Mod+T is pressed again while the Add menu is open", async () => {
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
-    const onAddFiles = vi.fn();
+    const onAddTerminal = vi.fn();
     await using _screen = await render(
       <RightPanelTabs
         {...(panel(DIFF_SURFACE).props as RightPanelTabsProps)}
@@ -157,7 +153,7 @@ describe("add surface launcher", () => {
         surfaces={[]}
         activeSurfaceId={null}
         keybindings={DEFAULT_RESOLVED_KEYBINDINGS}
-        onAddFiles={onAddFiles}
+        onAddTerminal={onAddTerminal}
       >
         {null}
       </RightPanelTabs>,
@@ -176,9 +172,9 @@ describe("add surface launcher", () => {
       expect(menu.element().contains(document.activeElement)).toBe(true);
     });
 
-    await userEvent.keyboard("f");
+    await userEvent.keyboard("t");
     await vi.waitFor(() => {
-      expect(onAddFiles).toHaveBeenCalledTimes(1);
+      expect(onAddTerminal).toHaveBeenCalledTimes(1);
     });
     await expect.element(menu).not.toBeInTheDocument();
   });

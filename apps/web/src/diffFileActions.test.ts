@@ -2,8 +2,8 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { selectThreadChatPreviewState, useChatPreviewStore } from "./chatPreviewStore";
 import { openDiffFilePrimaryAction, resolveDiffPathForWorkspace } from "./diffFileActions";
-import { selectThreadRightPanelState, useRightPanelStore } from "./rightPanelStore";
 
 const THREAD_REF = scopeThreadRef(
   EnvironmentId.make("environment-local"),
@@ -12,7 +12,7 @@ const THREAD_REF = scopeThreadRef(
 
 describe("openDiffFilePrimaryAction", () => {
   beforeEach(() => {
-    useRightPanelStore.setState({ byThreadKey: {}, threadPanelVisibilityByThreadKey: {} });
+    useChatPreviewStore.setState({ byThreadKey: {}, userActionRevisionByThreadKey: {} });
   });
 
   it("opens repository-relative diff files from a nested project", () => {
@@ -27,10 +27,11 @@ describe("openDiffFilePrimaryAction", () => {
     });
 
     expect(
-      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, THREAD_REF),
+      selectThreadChatPreviewState(useChatPreviewStore.getState().byThreadKey, THREAD_REF).surface,
     ).toMatchObject({
-      isOpen: true,
-      activeSurfaceId: "file:Dockerfile",
+      id: "file:Dockerfile",
+      kind: "file",
+      relativePath: "Dockerfile",
     });
     expect(openInEditor).not.toHaveBeenCalled();
   });
@@ -105,8 +106,9 @@ describe("openDiffFilePrimaryAction", () => {
       });
 
       expect(
-        selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, THREAD_REF),
-      ).toMatchObject({ isOpen: false });
+        selectThreadChatPreviewState(useChatPreviewStore.getState().byThreadKey, THREAD_REF)
+          .surface,
+      ).toBeNull();
       expect(openInEditor).not.toHaveBeenCalled();
     },
   );
