@@ -168,9 +168,9 @@ vi.mock("./diffs/DiffFileTree", () => ({ DiffFileTree: () => null }));
 vi.mock("./DiffFilePathCopyButton", () => ({ DiffFilePathCopyButton: () => null }));
 
 import DiffPanel from "./DiffPanel";
+import { selectThreadChatPreviewState, useChatPreviewStore } from "~/chatPreviewStore";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { useDiffPanelSessionStore, useDiffPanelStore } from "~/diffPanelStore";
-import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
 
 const cwd = "/project-worktree";
 const errorMessage = "Could not find a common commit between 'origin/orphan' and HEAD.";
@@ -207,7 +207,7 @@ function setup(failedBaseRef: string | null) {
       collapsedFileKeysByScopeKey: {},
       knownFileKeysByScopeKey: {},
     });
-    useRightPanelStore.setState({ byThreadKey: {}, threadPanelVisibilityByThreadKey: {} });
+    useChatPreviewStore.setState({ byThreadKey: {}, userActionRevisionByThreadKey: {} });
     useComposerDraftStore.setState({
       draftsByThreadKey: {},
       draftThreadsByThreadKey: {},
@@ -328,11 +328,11 @@ it.each([
     </RegistryContext.Provider>,
   );
   await userEvent.click(screen.getByText(path, { exact: true }));
-  const { activeSurfaceId } = selectThreadRightPanelState(
-    useRightPanelStore.getState().byThreadKey,
+  const previewSurface = selectThreadChatPreviewState(
+    useChatPreviewStore.getState().byThreadKey,
     context.threadRef,
-  );
-  expect(activeSurfaceId?.startsWith("file:") ? activeSurfaceId : null).toBe(surface);
+  ).surface;
+  expect(previewSurface?.kind === "file" ? previewSurface.id : null).toBe(surface);
   expect(state.editorOpens).toEqual(surface === null ? [`${repository}/${path}`] : []);
 });
 
@@ -532,8 +532,9 @@ it("opens a tool call diff expanded and uses the path its agent recorded", async
   await userEvent.click(screen.getByText("src/a.ts", { exact: true }));
   await vi.waitFor(() =>
     expect(
-      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, context.threadRef),
-    ).toMatchObject({ activeSurfaceId: "file:src/a.ts" }),
+      selectThreadChatPreviewState(useChatPreviewStore.getState().byThreadKey, context.threadRef)
+        .surface,
+    ).toMatchObject({ id: "file:src/a.ts", relativePath: "src/a.ts" }),
   );
 });
 
