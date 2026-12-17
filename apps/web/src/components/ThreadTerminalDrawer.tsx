@@ -2042,7 +2042,7 @@ function TerminalPaneView({
         />
       )}
       {hasSingleTab ? (
-        <div className="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 rounded-md bg-(--terminal-background)">
+        <div className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-md bg-(--terminal-background)">
           {renamingTerminalId === paneActiveTerminalId && (
             <TerminalTabRenameEditor
               label={paneLabel}
@@ -2054,7 +2054,7 @@ function TerminalPaneView({
           {paneActions}
         </div>
       ) : (
-        <div className="flex h-9 shrink-0 items-center gap-1 px-1.5">
+        <div className="flex h-9 shrink-0 items-center gap-1 px-2">
           <div
             className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"

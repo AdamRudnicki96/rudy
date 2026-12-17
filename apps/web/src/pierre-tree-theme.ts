@@ -19,9 +19,10 @@ export const PIERRE_TREE_UNSAFE_CSS = `
     --trees-git-modified-color-override: var(--info-foreground);
     --trees-git-added-color-override: var(--diff-addition-foreground);
     --trees-git-untracked-color-override: var(--diff-deletion-foreground);
-    --trees-padding-inline-override: 0px;
+    /* Rows inset like cards in an island; names line up with the header text above. */
+    --trees-padding-inline-override: 4px;
     --trees-item-margin-x-override: 0px;
-    --trees-item-padding-x-override: 12px;
+    --trees-item-padding-x-override: 4px;
     --trees-border-radius-override: 0px;
     --trees-font-family-override: var(--font-sans);
     --trees-font-size-override: 0.75rem;
