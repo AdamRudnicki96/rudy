@@ -19,7 +19,7 @@ import { useOpenLink } from "../browser/useOpenLink";
 import { useClientSettings } from "../hooks/useSettings";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { m } from "../i18n/messages";
-import { useChatLeftPanelStore } from "../chatLeftPanelStore";
+import { openChatDiff } from "../chatDiff";
 import { PULL_REQUESTS_PANEL_REF, rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
 import {
   selectThreadBranchBaseRef,
@@ -241,7 +241,7 @@ export function useOpenChangeRequestLink(
             )
           ) {
             useDiffPanelStore.getState().selectCommit(resolvedThreadRef, commit.sha, null);
-            useChatLeftPanelStore.getState().openView(resolvedThreadRef, "diff");
+            openChatDiff(resolvedThreadRef);
             useRightPanelStore.getState().markUserAction(resolvedThreadRef);
             return;
           }

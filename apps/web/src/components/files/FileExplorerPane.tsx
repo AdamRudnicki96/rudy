@@ -85,6 +85,7 @@ export function FileExplorerPane({
         };
       }}
       aria-label={gt`File explorer`}
+      data-island-split={islandGutter ? "" : undefined}
       {...(resizable ? { [PANEL_WIDTH_ATTRIBUTE]: "" } : {})}
       className={cn(
         "relative flex min-h-0 min-w-0 shrink-0 bg-background",

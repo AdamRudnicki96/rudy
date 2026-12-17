@@ -14,6 +14,7 @@ import type { ChatPreviewSurface } from "~/chatPreviewStore";
 import { cn } from "~/lib/utils";
 import { Sheet, SheetHeader, SheetPopup, SheetTitle } from "~/components/ui/sheet";
 import type { AttachPreviewFile } from "../media/mediaContent";
+import { WorkspaceInset } from "./WorkspaceInset";
 import { FileSurfaceAction } from "../files/fileSurfaceChrome";
 import type { ChatFileAttachment } from "~/types";
 
@@ -21,6 +22,8 @@ const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
 
 export interface ChatPreviewPaneProps {
   readonly surface: ChatPreviewSurface;
+  /** Receives the element the diff panel renders into while the surface is the diff. */
+  readonly onDiffContentSlot: (slot: HTMLElement | null) => void;
   readonly threadRef: ScopedThreadRef;
   readonly environmentId: EnvironmentId;
   readonly cwd: string;
@@ -51,26 +54,22 @@ export interface ChatPreviewPaneProps {
   readonly onToggleMaximized: () => void;
 }
 
-export function ChatPreviewPane(props: ChatPreviewPaneProps) {
+/** The maximize and close buttons every preview surface ends its header with. */
+export function ChatPreviewPaneControls(
+  props: Pick<
+    ChatPreviewPaneProps,
+    "headerControls" | "maximized" | "onToggleMaximized" | "onClose"
+  >,
+) {
   const gt = useGT();
-  const {
-    surface,
-    maximized,
-    collapsed = false,
-    islandGapBefore = false,
-    sheet = false,
-    headerControls,
-  } = props;
-  const attachment: ChatFileAttachment | undefined =
-    surface.kind === "attachment" ? surface.attachment : undefined;
-  const controls: ReactNode = (
+  return (
     <>
-      {headerControls}
+      {props.headerControls}
       <FileSurfaceAction
-        label={maximized ? gt`Restore preview` : gt`Maximize preview`}
+        label={props.maximized ? gt`Restore preview` : gt`Maximize preview`}
         onPress={props.onToggleMaximized}
       >
-        {maximized ? (
+        {props.maximized ? (
           <Minimize2Icon className="size-3.5" />
         ) : (
           <Maximize2Icon className="size-3.5" />
@@ -81,35 +80,52 @@ export function ChatPreviewPane(props: ChatPreviewPaneProps) {
       </FileSurfaceAction>
     </>
   );
-  const body = (
-    <Suspense fallback={null}>
-      <FilePreviewPanel
-        key={`${props.environmentId}:${attachment ? `attachment:${attachment.id}` : props.cwd}`}
-        environmentId={props.environmentId}
-        cwd={props.cwd}
-        projectName={props.projectName}
-        projectId={props.projectId}
-        threadRef={props.threadRef}
-        composerDraftTarget={props.composerDraftTarget}
-        keybindings={props.keybindings}
-        availableEditors={props.availableEditors}
-        openInShortcutEnabled
-        relativePath={surface.relativePath}
-        {...(attachment ? { attachment } : {})}
-        revealLine={surface.revealLine}
-        revealRequestId={surface.revealRequestId}
-        onOpenFile={props.onOpenFile}
-        onAttachFile={props.onAttachFile}
-        onNavigateFolder={props.onNavigateFolder}
-        folderTrail={surface.kind === "file" ? surface.folderTrail : undefined}
-        onPendingChange={props.onPendingChange}
-        selectedFilePending={props.selectedFilePending}
-        workspaceMutationId={props.workspaceMutationId}
-        showExplorer={false}
-        paneControls={controls}
-      />
-    </Suspense>
-  );
+}
+
+export function ChatPreviewPane(props: ChatPreviewPaneProps) {
+  const {
+    onDiffContentSlot,
+    surface,
+    maximized,
+    collapsed = false,
+    islandGapBefore = false,
+    sheet = false,
+  } = props;
+  const attachment: ChatFileAttachment | undefined =
+    surface.kind === "attachment" ? surface.attachment : undefined;
+  const controls = <ChatPreviewPaneControls {...props} />;
+  const body =
+    surface.kind === "diff" ? (
+      <div ref={onDiffContentSlot} className="flex min-h-0 flex-1 flex-col" />
+    ) : (
+      <Suspense fallback={null}>
+        <FilePreviewPanel
+          key={`${props.environmentId}:${attachment ? `attachment:${attachment.id}` : props.cwd}`}
+          environmentId={props.environmentId}
+          cwd={props.cwd}
+          projectName={props.projectName}
+          projectId={props.projectId}
+          threadRef={props.threadRef}
+          composerDraftTarget={props.composerDraftTarget}
+          keybindings={props.keybindings}
+          availableEditors={props.availableEditors}
+          openInShortcutEnabled
+          relativePath={surface.relativePath}
+          {...(attachment ? { attachment } : {})}
+          revealLine={surface.revealLine}
+          revealRequestId={surface.revealRequestId}
+          onOpenFile={props.onOpenFile}
+          onAttachFile={props.onAttachFile}
+          onNavigateFolder={props.onNavigateFolder}
+          folderTrail={surface.kind === "file" ? surface.folderTrail : undefined}
+          onPendingChange={props.onPendingChange}
+          selectedFilePending={props.selectedFilePending}
+          workspaceMutationId={props.workspaceMutationId}
+          showExplorer={false}
+          paneControls={controls}
+        />
+      </Suspense>
+    );
   if (sheet) {
     return (
       <Sheet
@@ -127,7 +143,7 @@ export function ChatPreviewPane(props: ChatPreviewPaneProps) {
           showCloseButton={false}
           keepMounted
           className={cn(
-            "min-w-0 wco:mt-(--workspace-topbar-height) wco:h-[calc(100%-var(--workspace-topbar-height))] wco:max-h-[calc(100%-var(--workspace-topbar-height))]",
+            "min-w-0 mt-(--workspace-topbar-height) h-[calc(100%-var(--workspace-topbar-height))] max-h-[calc(100%-var(--workspace-topbar-height))]",
             maximized ? "w-screen max-w-none" : "w-[min(94vw,40rem)]",
           )}
         >
@@ -141,7 +157,7 @@ export function ChatPreviewPane(props: ChatPreviewPaneProps) {
             data-chat-preview-maximized={maximized ? "true" : "false"}
             className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[inherit] bg-background"
           >
-            {body}
+            <WorkspaceInset>{body}</WorkspaceInset>
           </div>
         </SheetPopup>
       </Sheet>
@@ -151,10 +167,11 @@ export function ChatPreviewPane(props: ChatPreviewPaneProps) {
     <div
       data-chat-preview-pane
       data-chat-preview-maximized={maximized ? "true" : "false"}
-      data-panel-min-width={!collapsed && !maximized ? "320" : undefined}
+      data-panel-min-width={!collapsed && !maximized ? "280" : undefined}
+      data-island-split={!collapsed && !maximized ? "" : undefined}
       inert={collapsed}
       className={cn(
-        "relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-background",
+        "@container/preview-pane relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-background",
         collapsed
           ? "pointer-events-none w-0 flex-none border-r-0"
           : maximized
@@ -165,7 +182,7 @@ export function ChatPreviewPane(props: ChatPreviewPaneProps) {
           "md:group-has-data-island-split/workspace:ms-(--island-gap)",
       )}
     >
-      {body}
+      <WorkspaceInset>{body}</WorkspaceInset>
     </div>
   );
 }

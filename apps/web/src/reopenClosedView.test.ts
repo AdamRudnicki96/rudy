@@ -122,6 +122,7 @@ describe("planNextReopen", () => {
     ...known,
     leftPanelOpen: true,
     leftPanelView: "diff",
+    previewSurfaceId: "diff",
   };
 
   it.each([

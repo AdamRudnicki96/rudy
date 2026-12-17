@@ -1,6 +1,7 @@
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 
 import type { OpenPreviewMutation } from "./browser/openFileInPreview";
+import { openChatDiff } from "./chatDiff";
 import { type ChatLeftPanelView, useChatLeftPanelStore } from "./chatLeftPanelStore";
 import { useChatPreviewStore } from "./chatPreviewStore";
 import type { ClosedView, ClosedViewEntry } from "./closedViewStore";
@@ -36,7 +37,8 @@ function isClosedViewAlreadyOpen(entry: ClosedViewEntry, owner: ReopenOwnerState
     return owner.previewSurfaceId === surface.id;
   }
   if (surface.kind === "files" || surface.kind === "diff") {
-    return owner.leftPanelOpen === true && owner.leftPanelView === surface.kind;
+    const listOpen = owner.leftPanelOpen === true && owner.leftPanelView === surface.kind;
+    return listOpen && (surface.kind === "files" || owner.previewSurfaceId === surface.id);
   }
   return owner.panel.isOpen && owner.panel.surfaces.some((entry) => entry.id === surface.id);
 }
@@ -158,7 +160,7 @@ export async function reopenClosedView(
       }
       break;
     case "diff":
-      leftPanel.openView(ref, "diff");
+      openChatDiff(ref);
       break;
     case "device":
       if (surface.target) {

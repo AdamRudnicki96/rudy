@@ -157,7 +157,7 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import { hostEnvironmentIdAtom, primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { cn } from "../lib/utils";
 import { resolveRemoteOpenState, useRemoteOpenResolution } from "../remoteOpen";
-import { useChatLeftPanelStore } from "../chatLeftPanelStore";
+import { openChatDiff } from "../chatDiff";
 import { useChatPreviewStore } from "../chatPreviewStore";
 import { rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
 import { useDiffPanelStore } from "../diffPanelStore";
@@ -1072,7 +1072,7 @@ function useChatMarkdownState(
       if (found.length === 1 && path !== undefined && (path === linkPath || !truncated)) {
         return () => {
           useDiffPanelStore.getState().selectTurn(threadRef, summary.runId, path);
-          useChatLeftPanelStore.getState().openView(threadRef, "diff");
+          openChatDiff(threadRef);
           useRightPanelStore.getState().markUserAction(threadRef);
         };
       }

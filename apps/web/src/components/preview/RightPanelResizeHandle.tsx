@@ -38,7 +38,7 @@ export function RightPanelResizeHandle({
         isInGutter && "md:-left-(--island-gap) md:w-(--island-gap)",
         isInWorkspaceGutter &&
           side === "right" &&
-          "md:group-has-data-island-split/workspace:right-0 md:group-has-data-island-split/workspace:left-auto md:group-has-data-island-split/workspace:w-(--island-gap) md:group-has-data-island-split/workspace:translate-x-0",
+          "md:group-has-data-island-split/workspace:-right-(--island-gap) md:group-has-data-island-split/workspace:left-auto md:group-has-data-island-split/workspace:w-(--island-gap) md:group-has-data-island-split/workspace:translate-x-0",
         className,
       )}
       {...handlers}

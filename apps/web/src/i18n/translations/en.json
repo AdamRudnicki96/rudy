@@ -6877,20 +6877,6 @@
   "8b9b279bf2affa77": ["Change comparison target. Currently ", ["base"]],
   "cc12394d7d358d10": ["Use remote version of ", ["ref"]],
   "16a6f79120a3515c": "Remote only",
-  "8188ab76f4bf694c": "Refreshing diff",
-  "3858a2a5c20c7612": "Refresh diff",
-  "465febf92b6bed6c": "Refreshing diff…",
-  "a815cf9061406c28": "Expand all files",
-  "b0d9a093a0157f79": "Collapse all files",
-  "19951ac86bb7bbd7": "Diff layout",
-  "f134aa83fccea1fb": "Stacked diff view",
-  "ea5235830fac560a": "Split diff view",
-  "61fb244a5bcd94ed": "Disable diff line wrapping",
-  "e3bb0984fbe0d8db": "Enable diff line wrapping",
-  "14971f92754134f4": "Disable line wrapping",
-  "a03251d945b936ec": "Enable line wrapping",
-  "8efc1a41d8bcc24f": "Show whitespace changes",
-  "952373cdc545df22": "Hide whitespace changes",
   "f6cda4f7a8ff1ba6": "Hide test files",
   "ecbb9b90f0a72d45": [
     [
@@ -6902,8 +6888,23 @@
       }
     ]
   ],
-  "af9108e599eef9ba": "Hide file tree",
-  "58087f17fa326f0f": "Show file tree",
+  "a815cf9061406c28": "Expand all files",
+  "b0d9a093a0157f79": "Collapse all files",
+  "19951ac86bb7bbd7": "Diff layout",
+  "f134aa83fccea1fb": "Stacked diff view",
+  "ea5235830fac560a": "Split diff view",
+  "61fb244a5bcd94ed": "Disable diff line wrapping",
+  "e3bb0984fbe0d8db": "Enable diff line wrapping",
+  "14971f92754134f4": "Disable line wrapping",
+  "a03251d945b936ec": "Enable line wrapping",
+  "8efc1a41d8bcc24f": "Show whitespace changes",
+  "952373cdc545df22": "Hide whitespace changes",
+  "86baff2955934c9e": "No net changes in this selection.",
+  "0c034466ee848dbd": "No patch available for this selection.",
+  "8188ab76f4bf694c": "Refreshing diff",
+  "3858a2a5c20c7612": "Refresh diff",
+  "465febf92b6bed6c": "Refreshing diff…",
+  "9223c987b1aa4fd1": [["section"], " files"],
   "0940e342864b9ff4": "Showing tracked changes. Untracked changes could not be loaded. Refresh to retry.",
   "528d326efd26ea0b": "Showing tracked changes. Checking untracked files...",
   "6655640e377adfe6": "This preview exceeds the size limit. Changes shown are incomplete. Totals include all changes.",
@@ -6916,8 +6917,6 @@
     " of them."
   ],
   "89a9b0978998f956": "Empty content.",
-  "86baff2955934c9e": "No net changes in this selection.",
-  "0c034466ee848dbd": "No patch available for this selection.",
   "3305c46717f8dac4": [
     [
       "count",
@@ -6929,8 +6928,6 @@
     ]
   ],
   "311f529785cd0043": "Show test files",
-  "5b7b7366f302e12a": "Resize Changes files",
-  "9223c987b1aa4fd1": [["section"], " files"],
   "3e9ddb26c2c59bcc": "Changes",
   "d293587abc871e7c": "Uncommitted",
   "8f3906e1adcda127": "Latest turn",
@@ -10359,9 +10356,8 @@
   "767a05d136c8f38e": ["Toggle terminal drawer (", ["shortcut"], ")"],
   "9d058a18b3bf4322": "Toggle terminal drawer",
   "69605e01d600b453": "Terminal drawer is unavailable",
-  "152a56734dd11c0c": ["Toggle files panel (", ["shortcut"], ")"],
   "07f5b072fbf6446d": "Toggle files panel",
-  "10d9f2a3b1fd7dd3": "Files panel is unavailable",
+  "aad9a59d7be9f4b8": "Toggle changes panel",
   "c8931991393ed6ef": ["Toggle right panel (", ["shortcut"], ")"],
   "b2ee4206eda4da66": "Toggle right panel",
   "43d344f85cc9b2ba": "Right panel is unavailable",
@@ -12573,9 +12569,6 @@
   "d3712f31ab236465": "This file is unavailable.",
   "7cf00bd57f039338": "File",
   "d78cfeb7477ba03b": "This connection cannot read host files.",
-  "9fff0b93f46f5dc7": "Open file in preview browser",
-  "66d2a0e6e11d4d16": "Hide file explorer",
-  "7d27e8133c7cd702": "Show file explorer",
   "9e2ee18abaf3ec2a": [
     [
       "count",
@@ -12586,6 +12579,9 @@
       }
     ]
   ],
+  "9fff0b93f46f5dc7": "Open file in preview browser",
+  "66d2a0e6e11d4d16": "Hide file explorer",
+  "7d27e8133c7cd702": "Show file explorer",
   "ae286e68c57057fb": "Could not read file",
   "ef170ae189520528": "Unable to load file preview.",
   "bc03e11dd5872fd5": "Unable to load workspace image.",
@@ -13980,6 +13976,8 @@
   "c9ad21889a59a7f5": "Some of this diff was not shown",
   "8a52f98a7c002b34": "Line comments are written from the whole change",
   "e92e5e418cebaf3e": "Diff options",
+  "af9108e599eef9ba": "Hide file tree",
+  "58087f17fa326f0f": "Show file tree",
   "e6aa7d6cb8c10fb1": [
     "Loading ",
     [

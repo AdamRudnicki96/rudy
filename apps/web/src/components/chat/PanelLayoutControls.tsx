@@ -1,4 +1,5 @@
 import {
+  GitBranchIcon,
   PanelRightIcon,
   SquareMenuIcon,
   SquareTerminalIcon,
@@ -13,6 +14,7 @@ import { useOwnerWindow } from "~/lib/ownerWindow";
 import { FilesTreeIcon } from "~/components/Icons";
 import { requestWorkspaceContentFocus } from "~/lib/workspaceFocus";
 
+import type { ChatLeftPanelView } from "../../chatLeftPanelStore";
 import type { ThreadPanelPresentation } from "../../rightPanelLayout";
 import { PopoverCreateHandle, PopoverTrigger } from "../ui/popover";
 import { useMobileSidebarSheetMounted } from "../ui/sidebar";
@@ -24,7 +26,7 @@ export interface PanelLayoutControlsProps {
   showThreadPanelControl?: boolean;
   showTerminalControl?: boolean;
   showRightPanelControl?: boolean;
-  showLeftPanelControl?: boolean;
+  showLeftPanelControls?: boolean;
   /** Renders the terminal toggle ahead of the thread details toggle. */
   terminalFirst?: boolean;
   terminalAvailable: boolean;
@@ -42,8 +44,10 @@ export interface PanelLayoutControlsProps {
   rightPanelUnavailableLabel?: string;
   leftPanelAvailable?: boolean;
   leftPanelOpen?: boolean;
+  leftPanelView?: ChatLeftPanelView;
   leftPanelShortcutLabel?: string | null;
-  onToggleLeftPanel?: () => void;
+  diffShortcutLabel?: string | null;
+  onToggleLeftPanelView?: (view: ChatLeftPanelView) => void;
   onToggleTerminal: () => void;
   onToggleThreadPanel: () => void;
   onToggleRightPanel: () => void;
@@ -53,7 +57,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   showThreadPanelControl = true,
   showTerminalControl = true,
   showRightPanelControl = true,
-  showLeftPanelControl = true,
+  showLeftPanelControls = false,
   terminalFirst = false,
   terminalAvailable,
   terminalOpen,
@@ -69,8 +73,10 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   rightPanelUnavailableLabel,
   leftPanelAvailable = false,
   leftPanelOpen = false,
+  leftPanelView = "files",
   leftPanelShortcutLabel = null,
-  onToggleLeftPanel,
+  diffShortcutLabel = null,
+  onToggleLeftPanelView,
   onToggleTerminal,
   onToggleThreadPanel,
   onToggleRightPanel,
@@ -142,40 +148,54 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
     </SharedTooltipTrigger>
   ) : null;
 
-  const leftPanelControl =
-    showLeftPanelControl && onToggleLeftPanel ? (
-      <SharedTooltipTrigger
-        render={<span className="flex shrink-0" />}
-        label={
-          leftPanelAvailable
-            ? leftPanelShortcutLabel
-              ? gt`Toggle files panel (${{ shortcut: leftPanelShortcutLabel }})`
-              : gt`Toggle files panel`
-            : gt`Files panel is unavailable`
-        }
-        side="bottom"
-      >
-        <Toggle
-          className="shrink-0 [-webkit-app-region:no-drag]"
-          pressed={leftPanelOpen}
-          onPressedChange={onToggleLeftPanel}
-          aria-label={gt`Toggle files panel`}
-          data-left-panel-toggle
-          variant="ghost"
-          size="sm"
-          disabled={!leftPanelAvailable}
-        >
-          <FilesTreeIcon className="size-4" />
-        </Toggle>
-      </SharedTooltipTrigger>
-    ) : null;
+  const leftPanelToggles = [
+    {
+      view: "files",
+      label: gt`Toggle files panel`,
+      shortcut: leftPanelShortcutLabel,
+      icon: FilesTreeIcon,
+    },
+    {
+      view: "diff",
+      label: gt`Toggle changes panel`,
+      shortcut: diffShortcutLabel,
+      icon: GitBranchIcon,
+    },
+  ] as const;
+  const leftPanelControls =
+    showLeftPanelControls && onToggleLeftPanelView
+      ? leftPanelToggles.map(({ view, label, shortcut, icon: ViewIcon }) => {
+          const pressed = leftPanelOpen && leftPanelView === view;
+          return (
+            <SharedTooltipTrigger
+              key={view}
+              render={<span className="flex shrink-0" />}
+              label={shortcut ? `${label} (${shortcut})` : label}
+              side="bottom"
+            >
+              <Toggle
+                className="shrink-0 [-webkit-app-region:no-drag]"
+                pressed={pressed}
+                onPressedChange={() => onToggleLeftPanelView(view)}
+                aria-label={label}
+                data-left-panel-toggle={view}
+                variant="ghost"
+                size="sm"
+                disabled={!leftPanelAvailable}
+              >
+                <ViewIcon className={cn("size-4", pressed && "text-update-foreground")} />
+              </Toggle>
+            </SharedTooltipTrigger>
+          );
+        })
+      : null;
 
   return (
     <div
       className="flex h-full shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
       data-panel-layout-controls
     >
-      {leftPanelControl}
+      {leftPanelControls}
       {terminalFirst ? terminalControl : null}
       {showThreadPanelControl ? threadPanelControl : null}
       {terminalFirst ? null : terminalControl}
@@ -260,7 +280,7 @@ export const RightPanelMaximizeControl = memo(function RightPanelMaximizeControl
 });
 
 /**
- * The terminal and thread panel toggles at the end of the chat header, so they stay inside the
+ * The files, changes, terminal and thread panel toggles at the end of the chat header, so they stay inside the
  * chat. Below `md` there is no window title bar and the right panel toggle shares this row.
  */
 export function ThreadPanelHeaderControl(props: PanelLayoutControlsProps) {
@@ -268,7 +288,7 @@ export function ThreadPanelHeaderControl(props: PanelLayoutControlsProps) {
   return (
     <div
       className={cn(
-        "absolute top-[var(--workspace-controls-top)] right-[calc(var(--workspace-controls-right)+2rem)] z-50 flex md:right-[calc(env(safe-area-inset-right)+0.75rem)] h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]",
+        "absolute top-[var(--workspace-controls-top)] right-[calc(var(--workspace-controls-right)+2rem)] z-40 flex md:right-[calc(env(safe-area-inset-right)+0.75rem)] h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]",
         mobileSidebarSheetMounted && "hidden",
       )}
       data-workspace-titlebar-controls
@@ -276,7 +296,7 @@ export function ThreadPanelHeaderControl(props: PanelLayoutControlsProps) {
       <PanelLayoutControls
         {...props}
         showRightPanelControl={false}
-        showLeftPanelControl={false}
+        showLeftPanelControls
         terminalFirst
       />
     </div>

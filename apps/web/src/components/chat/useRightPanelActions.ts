@@ -23,6 +23,7 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
+import { openChatDiff } from "../../chatDiff";
 import { selectThreadChatLeftPanelState, useChatLeftPanelStore } from "../../chatLeftPanelStore";
 import { useChatPreviewStore } from "../../chatPreviewStore";
 import { useDiffPanelStore } from "../../diffPanelStore";
@@ -178,7 +179,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const addDiffSurface = () => {
     if (!activeThreadRef || !diffAvailable) return;
     useDiffPanelStore.getState().selectDefaultScope(activeThreadRef);
-    useChatLeftPanelStore.getState().openView(activeThreadRef, "diff");
+    openChatDiff(activeThreadRef);
     useRightPanelStore.getState().markUserAction(activeThreadRef);
     onDiffPanelOpen?.();
   };
@@ -348,7 +349,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const onOpenToolDiffStable = useStableCallback((target: ToolCallDiffTarget) => {
     if (!isServerThread || !activeThreadRef) return;
     useDiffPanelStore.getState().selectToolCall(activeThreadRef, target);
-    useChatLeftPanelStore.getState().openView(activeThreadRef, "diff");
+    openChatDiff(activeThreadRef);
     useRightPanelStore.getState().markUserAction(activeThreadRef);
     onDiffPanelOpen?.();
   });

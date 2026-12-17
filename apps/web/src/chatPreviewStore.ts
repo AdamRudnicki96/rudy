@@ -33,9 +33,18 @@ export type ChatPreviewAttachmentSurface = {
   revealRequestId: 0;
 };
 
-export type ChatPreviewSurface = ChatPreviewFileSurface | ChatPreviewAttachmentSurface;
+/** The diff of the scope the left Changes list shows. */
+export type ChatPreviewDiffSurface = { id: "diff"; kind: "diff" };
 
-export type ChatPreviewPanelSurface = Extract<RightPanelSurface, { kind: "file" | "files" }>;
+export type ChatPreviewSurface =
+  | ChatPreviewFileSurface
+  | ChatPreviewAttachmentSurface
+  | ChatPreviewDiffSurface;
+
+export type ChatPreviewPanelSurface = Extract<
+  RightPanelSurface,
+  { kind: "file" | "files" | "diff" }
+>;
 
 export interface ThreadChatPreviewState {
   surface: ChatPreviewSurface | null;
@@ -54,6 +63,7 @@ interface ChatPreviewStoreState {
     tabMode?: "preview" | "kept",
   ) => void;
   openAttachment: (ref: ScopedThreadRef, attachment: ChatFileAttachment) => void;
+  openDiff: (ref: ScopedThreadRef) => void;
   keepFile: (ref: ScopedThreadRef, relativePath: string) => void;
   navigateFolder: (
     ref: ScopedThreadRef,
@@ -72,6 +82,7 @@ interface ChatPreviewStoreState {
 const CHAT_PREVIEW_STORAGE_KEY = "t3code:chat-preview-state:v1";
 const CHAT_PREVIEW_STORAGE_VERSION = 1;
 const EMPTY_THREAD_STATE: ThreadChatPreviewState = { surface: null };
+const DIFF_SURFACE: ChatPreviewDiffSurface = { id: "diff", kind: "diff" };
 
 // One counter for every file preview, so a reopened preview never reuses a request a viewer already handled.
 let lastFileRevealRequestId = 0;
@@ -118,6 +129,7 @@ function attachmentSurface(attachment: ChatFileAttachment): ChatPreviewAttachmen
 
 /** The right-panel surface shape a preview surface reopens, copies, and closes as. */
 export function previewSurfaceAsPanelSurface(surface: ChatPreviewSurface): ChatPreviewPanelSurface {
+  if (surface.kind === "diff") return surface;
   if (surface.kind === "attachment") {
     return {
       id: surface.id,
@@ -157,6 +169,7 @@ function decodeChatPreviewSurface(value: unknown): ChatPreviewSurface | null {
     if (typeof surface.relativePath !== "string") return null;
     return attachmentSurface(surface.attachment);
   }
+  if (surface.kind === "diff") return DIFF_SURFACE;
   if (surface.kind !== "file") return null;
   const relativePath =
     surface.relativePath === null
@@ -289,6 +302,12 @@ export const useChatPreviewStore = create<ChatPreviewStoreState>()(
             surface: attachmentSurface(attachment),
           })),
         ),
+      openDiff: (ref) =>
+        set((state) =>
+          userActionOnThread(state, scopedThreadKey(rightPanelHostRef(ref)), (current) =>
+            current.surface?.kind === "diff" ? current : { ...current, surface: DIFF_SURFACE },
+          ),
+        ),
       keepFile: (ref, requestedPath) =>
         set((state) => {
           const threadKey = scopedThreadKey(rightPanelHostRef(ref));
@@ -321,7 +340,7 @@ export const useChatPreviewStore = create<ChatPreviewStoreState>()(
             surface: fileSurface(
               relativePath === "" ? null : relativePath,
               null,
-              current.surface?.revealRequestId ?? 0,
+              current.surface?.kind === "file" ? current.surface.revealRequestId : 0,
               undefined,
               trail,
             ),

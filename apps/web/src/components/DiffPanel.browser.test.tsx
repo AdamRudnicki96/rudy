@@ -167,12 +167,33 @@ vi.mock(import("~/assets/assetUrls"), async (original) => ({
 vi.mock("./diffs/DiffFileTree", () => ({ DiffFileTree: () => null }));
 vi.mock("./DiffFilePathCopyButton", () => ({ DiffFilePathCopyButton: () => null }));
 
-import DiffPanel from "./DiffPanel";
+import { type ComponentProps, useState } from "react";
+
+import DiffPanelSlots from "./DiffPanel";
 import { selectThreadChatPreviewState, useChatPreviewStore } from "~/chatPreviewStore";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { useDiffPanelSessionStore, useDiffPanelStore } from "~/diffPanelStore";
 
 const cwd = "/project-worktree";
+
+function DiffPanel(
+  props: Omit<ComponentProps<typeof DiffPanelSlots>, "listSlot" | "contentSlot" | "onShowContent">,
+) {
+  const [listSlot, setListSlot] = useState<HTMLElement | null>(null);
+  const [contentSlot, setContentSlot] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <div ref={setListSlot} />
+      <div ref={setContentSlot} className="flex min-h-0 flex-1 flex-col" />
+      <DiffPanelSlots
+        {...props}
+        listSlot={listSlot}
+        contentSlot={contentSlot}
+        onShowContent={() => {}}
+      />
+    </>
+  );
+}
 const errorMessage = "Could not find a common commit between 'origin/orphan' and HEAD.";
 
 function preview(): ReviewDiffPreviewResult {
