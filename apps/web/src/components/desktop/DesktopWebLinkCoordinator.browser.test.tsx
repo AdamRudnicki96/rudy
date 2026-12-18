@@ -103,7 +103,8 @@ vi.mock(import("../../state/use-atom-command"), async (original) => {
 import { AppAtomRegistryProvider, appAtomRegistry } from "../../rpc/atomRegistry";
 import { allReachableShellsLiveAtom } from "../../state/shell";
 import { selectThreadDiffPanelSelection, useDiffPanelStore } from "../../diffPanelStore";
-import { selectActiveRightPanel, useRightPanelStore } from "../../rightPanelStore";
+import { selectThreadChatPreviewState, useChatPreviewStore } from "../../chatPreviewStore";
+import { useRightPanelStore } from "../../rightPanelStore";
 import { DesktopWebLinkCoordinator } from "./DesktopWebLinkCoordinator";
 
 const discoverySettled = allReachableShellsLiveAtom as Atom.Writable<boolean>;
@@ -152,6 +153,7 @@ function setup() {
     .mockResolvedValue(AsyncResult.success({ sources: [{ kind: "commit", headRef: sha }] }));
   useDiffPanelStore.setState({ byThreadKey: {}, branchBaseRefByThreadKey: {} });
   useRightPanelStore.setState({ byThreadKey: {}, userActionRevisionByThreadKey: {} });
+  useChatPreviewStore.setState({ byThreadKey: {} });
   appAtomRegistry.set(discoverySettled, false);
 }
 
@@ -205,7 +207,7 @@ const sha = "a".repeat(40);
 const threadRef = scopeThreadRef(environmentId, ThreadId.make("thread"));
 
 it.each([["github.com", "pull/9339/commits"]])(
-  "opens a %s/%s commit in the active thread's Diff pane after discovery",
+  "opens a %s/%s commit's diff beside the active thread's chat after discovery",
   async (host, path) => {
     setup();
     state.routeParams = { environmentId: "local", threadId: "thread" };
@@ -227,9 +229,10 @@ it.each([["github.com", "pull/9339/commits"]])(
     ];
     await act(async () => appAtomRegistry.set(discoverySettled, true));
     await vi.waitFor(() => {
-      expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, threadRef)).toBe(
-        "diff",
-      );
+      expect(
+        selectThreadChatPreviewState(useChatPreviewStore.getState().byThreadKey, threadRef).surface
+          ?.kind,
+      ).toBe("diff");
     });
     expect(selectThreadDiffPanelSelection(useDiffPanelStore.getState(), threadRef)).toMatchObject({
       kind: "commit",
