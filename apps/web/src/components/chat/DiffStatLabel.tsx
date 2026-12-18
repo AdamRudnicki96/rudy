@@ -21,21 +21,15 @@ export const DiffStatLabel = memo(function DiffStatLabel(props: {
   additions: number;
   deletions: number;
   className?: string;
-  layout?: "aligned" | "inline";
 }) {
-  const { additions, deletions, className, layout = "aligned" } = props;
+  const { additions, deletions, className } = props;
   const gt = useGT();
   const decimal = new Intl.NumberFormat(useFormattingLocale(), { maximumFractionDigits: 1 });
   return (
     <span
       role="group"
       aria-label={gt`${{ additions }} additions, ${{ deletions }} deletions`}
-      className={cn(
-        layout === "inline"
-          ? "inline-flex items-center gap-1 tabular-nums align-middle"
-          : "inline-grid grid-cols-[4ch_4ch] gap-2 text-right tabular-nums align-middle",
-        className,
-      )}
+      className={cn("inline-flex items-center gap-3 tabular-nums align-middle", className)}
     >
       <span aria-hidden="true" className="font-mono text-diff-addition-foreground">
         +{formatCompactDiffCount(additions, decimal)}
