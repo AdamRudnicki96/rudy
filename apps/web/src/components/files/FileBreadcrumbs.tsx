@@ -57,6 +57,7 @@ function BreadcrumbLabel(props: {
 }) {
   return (
     <SharedTooltipTrigger
+      onlyWhenCutOff
       render={
         <span
           className={cn(
@@ -167,6 +168,7 @@ function BreadcrumbMenuContent(props: {
                 <>
                   <PierreEntryIcon pathValue={entry.path} kind={entry.kind} theme={resolvedTheme} />
                   <SharedTooltipTrigger
+                    onlyWhenCutOff
                     render={
                       <span
                         className={cn(
@@ -255,6 +257,7 @@ function FolderContentsMenu(
   return (
     <Menu open={open} onOpenChange={handleOpenChange}>
       <SharedTooltipTrigger
+        onlyWhenCutOff
         render={
           <MenuTrigger
             render={
@@ -306,6 +309,7 @@ function FolderBreadcrumb(props: {
 }) {
   return (
     <SharedTooltipTrigger
+      onlyWhenCutOff
       render={
         <button
           type="button"

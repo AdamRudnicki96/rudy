@@ -403,13 +403,24 @@ export interface SharedTooltipTriggerProps {
   onPointerDown: (event: PointerEvent<HTMLElement>) => void;
 }
 
+/** Whether the trigger, or a label inside it, ends in an ellipsis right now. */
+function isTextCutOff(trigger: Element): boolean {
+  return [trigger, ...trigger.querySelectorAll("*")].some(
+    (element) =>
+      element.scrollWidth > element.clientWidth &&
+      getComputedStyle(element).textOverflow === "ellipsis",
+  );
+}
+
 /**
  * Props that show `content` on the shared tooltip, or null outside a SharedTooltipProvider.
  * A disabled trigger opens nothing, and closes the tooltip if it was showing.
+ * `onlyWhenCutOff` is measured as the tooltip opens, so fitting text costs no observer.
  */
 export function useSharedTooltip(
   ownContent: SharedTooltipContent,
   enabled = true,
+  onlyWhenCutOff = false,
 ): SharedTooltipTriggerProps | null {
   const api = use(SharedTooltipContext);
   const scrollTracker = useTooltipScrollTracker();
@@ -440,6 +451,7 @@ export function useSharedTooltip(
     onPointerEnter: (event) => {
       if (event.pointerType === "touch" || !enabled || isDragging()) return;
       const trigger = event.currentTarget;
+      if (onlyWhenCutOff && !isTextCutOff(trigger)) return;
       anchorRef.current = trigger;
       // Scrolling the timeline closes it, as it does a TooltipTrigger's.
       api.hover(trigger, content, () =>
@@ -458,6 +470,7 @@ export function useSharedTooltip(
     onFocus: (event) => {
       // A wrapper's handler sees focus bubble from the control inside it, so check the focused element.
       const focused = event.target instanceof Element ? event.target : event.currentTarget;
+      if (onlyWhenCutOff && !isTextCutOff(event.currentTarget)) return;
       if (enabled && focused.matches(":focus-visible")) {
         anchorRef.current = event.currentTarget;
         api.show(event.currentTarget, content, true);
@@ -514,6 +527,7 @@ export function SharedTooltipTrigger({
   variant,
   className,
   disabled,
+  onlyWhenCutOff = false,
 }: {
   render: ReactElement;
   children?: ReactNode;
@@ -525,6 +539,8 @@ export function SharedTooltipTrigger({
   variant?: SharedTooltipContent["variant"];
   className?: SharedTooltipContent["className"];
   disabled?: boolean | undefined;
+  /** For a label that only repeats the trigger's own text: shows it while that text is cut off. */
+  onlyWhenCutOff?: boolean;
 }) {
   const inactive = disabled ?? renderedDisabled(render);
   const tooltip = useSharedTooltip(
@@ -539,10 +555,18 @@ export function SharedTooltipTrigger({
       ...(className ? { className } : {}),
     },
     !inactive,
+    onlyWhenCutOff,
   );
   if (tooltip) return withSharedTooltip(render, tooltip, children);
   return (
-    <Tooltip disabled={inactive}>
+    <Tooltip
+      disabled={inactive}
+      onOpenChange={(open, details) => {
+        if (open && onlyWhenCutOff && details.trigger && !isTextCutOff(details.trigger)) {
+          details.cancel();
+        }
+      }}
+    >
       <TooltipTrigger render={render}>{children}</TooltipTrigger>
       <TooltipPopup
         side={side}
