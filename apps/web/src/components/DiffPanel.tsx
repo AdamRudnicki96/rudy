@@ -1762,7 +1762,7 @@ export default function DiffPanel({
           <DiffStatLabel
             additions={diffLineStat.additions}
             deletions={diffLineStat.deletions}
-            className="ms-1 gap-2 @max-xs/preview-pane:hidden"
+            className="ms-1 gap-3 @max-xs/preview-pane:hidden"
             layout="inline"
           />
         ) : null}
