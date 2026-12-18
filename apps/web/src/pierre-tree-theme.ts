@@ -44,8 +44,14 @@ export const PIERRE_TREE_UNSAFE_CSS = `
   [data-type='item'][data-context-menu-hover]:not([data-item-selected='true']) {
     background-color: var(--trees-bg-muted);
   }
-  /* The library nudges guides by a quarter pixel; half puts the 1px line on whole pixels. */
-  [data-item-section='spacing-item'] { opacity: 1; transform: translateX(-0.5px); }
+  /* The library lays guides out at half pixels and nudges them with a transform, which the pinned
+     folders' own compositing layer rounds differently. Moving the half pixel from the left to the
+     right padding keeps the 1px line on whole pixels everywhere. */
+  [data-item-section='spacing-item'] { opacity: 1; transform: none; }
+  [data-item-section='spacing']:not(:empty) {
+    padding-left: calc(var(--trees-icon-width) / 2 - 1px);
+    padding-right: 0.5px;
+  }
   /* Outside the scroller, so the last row and the scrollbar both stop short of the rounded corner. */
   [data-file-tree-virtualized-root='true'] { box-sizing: border-box; padding-block-end: var(--corner-inset); }
   [data-truncate-content='visible'] { overflow: hidden; text-overflow: ellipsis; }
