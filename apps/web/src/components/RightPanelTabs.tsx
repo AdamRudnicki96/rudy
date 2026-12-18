@@ -535,7 +535,7 @@ function RightPanelEmptyState(props: {
       }
       className={cn(
         "scrollbar-gutter-both flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 outline-none",
-        "pb-(--workspace-topbar-height)",
+        "pb-(--workspace-header-height)",
       )}
     >
       <div className="w-full max-w-xs py-6">
@@ -1688,8 +1688,10 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     >
       <div
         className={cn(
-          "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center gap-1 pl-2",
-          props.mode === "inline" && !props.layoutControls ? "pr-28" : "pr-3",
+          "flex h-(--workspace-header-height) min-h-(--workspace-header-height) shrink-0 items-center gap-1 pl-2",
+          props.mode === "inline" && !props.layoutControls
+            ? "pr-(--workspace-panel-controls-reserve)"
+            : "pr-2",
           ownsDesktopTitleBar && "drag-region",
           ownsDesktopTitleBar && "wco:pr-(--workspace-native-controls-inset)",
           props.mode === "inline" && props.maximized && COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
@@ -1777,7 +1779,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                           <Button
                             aria-label={gt`Add panel surface`}
                             className="shrink-0"
-                            size="icon-xs"
+                            // With no tabs before it, this is the panel's corner control.
+                            size={props.surfaces.length === 0 ? "icon" : "icon-xs"}
                             variant="ghost-muted"
                           />
                         }

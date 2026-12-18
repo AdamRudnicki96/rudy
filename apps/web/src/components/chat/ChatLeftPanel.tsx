@@ -63,7 +63,7 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
     },
   ];
   const body = (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[inherit] bg-background p-1">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[inherit] bg-background">
       {/* A sheet covers the chat header, so it brings its own tabs; inline, the toggles head the column. */}
       {props.sheet ? (
         <div className={WORKSPACE_ISLAND_HEADER_CLASS}>
@@ -130,7 +130,7 @@ function ChatLeftPanelContent(props: ChatLeftPanelProps) {
           side="left"
           showCloseButton={false}
           keepMounted
-          className="w-[min(88vw,24rem)] min-w-0 mt-(--workspace-topbar-height) h-[calc(100%-var(--workspace-topbar-height))] max-h-[calc(100%-var(--workspace-topbar-height))]"
+          className="[--workspace-header-height:calc(2rem+2*var(--corner-inset))] w-[min(88vw,24rem)] min-w-0 mt-(--workspace-topbar-height) h-[calc(100%-var(--workspace-topbar-height))] max-h-[calc(100%-var(--workspace-topbar-height))]"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>

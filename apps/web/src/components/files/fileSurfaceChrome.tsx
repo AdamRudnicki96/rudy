@@ -71,6 +71,8 @@ export const FILE_LINK_REVEAL_UNSAFE_CSS = `
 export function FileSurfaceAction(props: {
   readonly label: string;
   readonly pressed?: boolean;
+  /** Sits in a corner of the chat surface instead of in a card's toolbar. */
+  readonly corner?: boolean;
   readonly disabled?: boolean;
   /** Keeps a disabled button focusable, so pressing it does not drop keyboard focus. */
   readonly focusableWhenDisabled?: boolean;
@@ -92,7 +94,7 @@ export function FileSurfaceAction(props: {
             onClick={focusable ? undefined : props.onPress}
             aria-label={props.label}
             variant="ghost"
-            size="icon-sm"
+            size={props.corner ? "icon" : "icon-xs"}
           >
             {props.children}
           </Button>
@@ -104,7 +106,7 @@ export function FileSurfaceAction(props: {
             onPressedChange={props.onPress}
             aria-label={props.label}
             variant="ghost"
-            size="sm"
+            size={props.corner ? "default" : "xs"}
           >
             {props.children}
           </Toggle>

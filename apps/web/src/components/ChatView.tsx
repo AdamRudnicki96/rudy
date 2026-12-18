@@ -4103,7 +4103,9 @@ export default function ChatView(props: ChatViewProps) {
   const threadPanelHeaderControl = (
     <ThreadPanelHeaderControl {...panelToggleControlProps} terminalInHeader={!terminalCornerFits} />
   );
-  const previewHeaderControls = <PanelLayoutControls {...panelToggleControlProps} />;
+  const previewHeaderControls = (
+    <PanelLayoutControls {...panelToggleControlProps} toggleSize="default" />
+  );
   const panelLayoutControls = (
     <WorkspaceTitlebarControls
       showMaximizeControl={!shouldUsePlanSidebarSheet}
@@ -4225,7 +4227,7 @@ export default function ChatView(props: ChatViewProps) {
               }
               style={
                 {
-                  "--chat-header-height": embedded ? "0px" : "var(--workspace-topbar-height)",
+                  "--chat-header-height": embedded ? "0px" : "var(--workspace-header-height)",
                 } as CSSProperties
               }
               inert={chatColumnHidden}
@@ -4239,12 +4241,12 @@ export default function ChatView(props: ChatViewProps) {
                     "relative bg-background",
                     isElectron
                       ? cn(
-                          "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center gap-2 px-3",
+                          "drag-region flex h-(--workspace-header-height) min-h-(--workspace-header-height) shrink-0 items-center gap-2 px-2",
                           reserveTitleBarControlInset &&
                             !inlineRightPanelOwnsTitleBar &&
                             "wco:pr-(--workspace-native-controls-inset)",
                         )
-                      : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center gap-2 pl-(--workspace-content-inset-start) pr-(--workspace-content-inset-end)",
+                      : "flex h-(--workspace-header-height) min-h-(--workspace-header-height) shrink-0 items-center gap-2 pl-(--workspace-content-inset-start) pr-(--workspace-content-inset-end)",
                     COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
                   )}
                 >

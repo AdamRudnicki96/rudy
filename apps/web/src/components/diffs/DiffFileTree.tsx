@@ -268,7 +268,7 @@ export function DiffFileTree({
       onPointerDown={speedSearch.close}
     >
       <div
-        className="flex h-8 min-h-8 shrink-0 items-center gap-1 bg-background px-2 text-xs text-muted-foreground in-data-[preview-panel-mode=inline]:mb-3 in-data-[preview-panel-mode=inline]:h-7 in-data-[preview-panel-mode=inline]:min-h-7"
+        className="flex h-8 min-h-8 shrink-0 items-center gap-1 bg-background px-3 text-xs text-muted-foreground in-data-[preview-panel-mode=inline]:mb-3 in-data-[preview-panel-mode=inline]:h-7 in-data-[preview-panel-mode=inline]:min-h-7"
         data-surface-subheader
       >
         <span className="px-1 font-medium text-foreground">

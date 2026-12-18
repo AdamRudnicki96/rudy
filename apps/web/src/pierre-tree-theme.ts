@@ -19,10 +19,10 @@ export const PIERRE_TREE_UNSAFE_CSS = `
     --trees-git-modified-color-override: var(--info-foreground);
     --trees-git-added-color-override: var(--diff-addition-foreground);
     --trees-git-untracked-color-override: var(--diff-deletion-foreground);
-    /* Rows inset like cards in an island; names line up with the header text above. */
-    --trees-padding-inline-override: 4px;
+    /* Rows and their icons line up with the corner controls above, as in the thread list. */
+    --trees-padding-inline-override: 8px;
     --trees-item-margin-x-override: 0px;
-    --trees-item-padding-x-override: 4px;
+    --trees-item-padding-x-override: 8px;
     /* Density 0.8 makes each level 18.7px wide, so guides land on different subpixels
        per row and stop lining up. 5px + 7.5px (half icon) + 6.5px gives whole 19px levels. */
     --trees-item-row-gap-override: 5px;

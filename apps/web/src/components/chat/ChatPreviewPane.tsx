@@ -70,17 +70,18 @@ export function ChatPreviewPaneControls(
         </>
       ) : null}
       <FileSurfaceAction
+        corner={props.maximized}
         label={props.maximized ? gt`Restore preview` : gt`Maximize preview`}
         onPress={props.onToggleMaximized}
       >
         {props.maximized ? (
-          <Minimize2Icon className="size-3.5" />
+          <Minimize2Icon className="size-4" />
         ) : (
           <Maximize2Icon className="size-3.5" />
         )}
       </FileSurfaceAction>
-      <FileSurfaceAction label={gt`Close preview`} onPress={props.onClose}>
-        <XIcon className="size-3.5" />
+      <FileSurfaceAction corner={props.maximized} label={gt`Close preview`} onPress={props.onClose}>
+        <XIcon className={props.maximized ? "size-4" : "size-3.5"} />
       </FileSurfaceAction>
     </>
   );
@@ -140,7 +141,7 @@ export function ChatPreviewPane(props: ChatPreviewPaneProps) {
           showCloseButton={false}
           keepMounted
           className={cn(
-            "min-w-0 mt-(--workspace-topbar-height) h-[calc(100%-var(--workspace-topbar-height))] max-h-[calc(100%-var(--workspace-topbar-height))]",
+            "[--workspace-header-height:calc(2rem+2*var(--corner-inset))] min-w-0 mt-(--workspace-topbar-height) h-[calc(100%-var(--workspace-topbar-height))] max-h-[calc(100%-var(--workspace-topbar-height))]",
             maximized ? "w-screen max-w-none" : "w-[min(94vw,40rem)]",
           )}
         >

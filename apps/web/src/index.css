@@ -112,9 +112,13 @@
   --workspace-gutter: 0.75rem;
   --workspace-gutter-start: calc(env(safe-area-inset-left) + var(--workspace-gutter));
   --workspace-gutter-end: calc(env(safe-area-inset-right) + var(--workspace-gutter));
-  /* A card's 4px inset in its island plus its 8px content inset; edges without a card match it. */
-  --workspace-content-inset-start: calc(env(safe-area-inset-left) + 0.75rem);
-  --workspace-content-inset-end: calc(env(safe-area-inset-right) + 0.75rem);
+  /* Corner controls sit this far from both edges of their surface, like the sidebar footer's. */
+  --corner-inset: 0.5rem;
+  --workspace-content-inset-start: calc(env(safe-area-inset-left) + var(--corner-inset));
+  --workspace-content-inset-end: calc(env(safe-area-inset-right) + var(--corner-inset));
+  /* A header that doubles as the window's title bar; SidebarInset shrinks both for islands. */
+  --workspace-header-height: var(--workspace-topbar-height);
+  --workspace-panel-controls-reserve: 7rem;
 
   @variant sm {
     --workspace-gutter: 1.25rem;

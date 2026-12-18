@@ -1731,7 +1731,7 @@ export default function DiffPanel({
             <Toggle
               aria-label={gt`Hide test files`}
               variant="ghost"
-              size="sm"
+              size="xs"
               pressed={hideTestFiles}
               onPressedChange={(pressed) => setHideTestFiles(Boolean(pressed))}
             />
@@ -1774,7 +1774,7 @@ export default function DiffPanel({
             render={
               <Button
                 type="button"
-                size="icon-sm"
+                size="icon-xs"
                 variant="ghost"
                 aria-label={allDiffFilesCollapsed ? gt`Expand all files` : gt`Collapse all files`}
                 onClick={toggleDiffFileCollapse}
@@ -1880,7 +1880,7 @@ export default function DiffPanel({
             render={
               <Button
                 type="button"
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 aria-label={isRefreshingDiff ? gt`Refreshing diff` : gt`Refresh diff`}
                 onClick={refreshDiffFromUserAction}

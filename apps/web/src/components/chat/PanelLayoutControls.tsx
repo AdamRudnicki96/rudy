@@ -23,6 +23,8 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { preloadThreadTerminalDrawer } from "../PersistentThreadTerminals";
 
 export interface PanelLayoutControlsProps {
+  /** "default" in a corner of the chat surface, "sm" in the window's title bar. */
+  toggleSize?: "default" | "sm";
   showThreadPanelControl?: boolean;
   showTerminalControl?: boolean;
   showRightPanelControl?: boolean;
@@ -54,6 +56,7 @@ export interface PanelLayoutControlsProps {
 }
 
 export const PanelLayoutControls = memo(function PanelLayoutControls({
+  toggleSize = "sm",
   showThreadPanelControl = true,
   showTerminalControl = true,
   showRightPanelControl = true,
@@ -91,7 +94,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       onPressedChange={threadPanelPresentation === "popover" ? undefined : onToggleThreadPanel}
       aria-label={gt`Toggle thread details panel`}
       variant="ghost"
-      size="sm"
+      size={toggleSize}
     >
       <SquareMenuIcon className="size-4" />
     </Toggle>
@@ -121,6 +124,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       terminalRunning={terminalRunning}
       terminalShortcutLabel={terminalShortcutLabel}
       onToggleTerminal={onToggleTerminal}
+      toggleSize={toggleSize}
       tooltipSide="bottom"
     />
   ) : null;
@@ -157,7 +161,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
                 aria-label={label}
                 data-left-panel-toggle={view}
                 variant="ghost"
-                size="sm"
+                size={toggleSize}
                 disabled={!leftPanelAvailable}
               >
                 <ViewIcon className={cn("size-4", pressed && "text-update-foreground")} />
@@ -209,7 +213,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             aria-label={gt`Toggle right panel`}
             data-right-panel-toggle
             variant="ghost"
-            size="sm"
+            size={toggleSize}
             disabled={!rightPanelAvailable}
           >
             <PanelRightIcon className="size-4" />
@@ -227,7 +231,7 @@ type TerminalToggleProps = Pick<
   | "terminalRunning"
   | "terminalShortcutLabel"
   | "onToggleTerminal"
-> & { readonly tooltipSide: "top" | "bottom" };
+> & { readonly toggleSize: "default" | "sm"; readonly tooltipSide: "top" | "bottom" };
 
 function TerminalToggle({
   terminalAvailable,
@@ -235,6 +239,7 @@ function TerminalToggle({
   terminalRunning = false,
   terminalShortcutLabel,
   onToggleTerminal,
+  toggleSize,
   tooltipSide,
 }: TerminalToggleProps) {
   const gt = useGT();
@@ -259,7 +264,7 @@ function TerminalToggle({
         aria-label={gt`Toggle terminal drawer`}
         data-terminal-toggle
         variant="ghost"
-        size="sm"
+        size={toggleSize}
         disabled={!terminalAvailable}
       >
         <SquareTerminalIcon
@@ -281,17 +286,17 @@ function TerminalToggle({
 export function ChatCornerTerminalControl({
   hidden,
   ...props
-}: Omit<TerminalToggleProps, "tooltipSide"> & { readonly hidden: boolean }) {
+}: Omit<TerminalToggleProps, "toggleSize" | "tooltipSide"> & { readonly hidden: boolean }) {
   return (
     <div
       className={cn(
-        "absolute right-(--workspace-content-inset-end) bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-20 flex",
+        "absolute right-(--workspace-content-inset-end) bottom-[calc(env(safe-area-inset-bottom)+var(--corner-inset))] z-20 flex",
         hidden ? "invisible" : "pointer-events-auto",
       )}
       inert={hidden}
       data-chat-corner-controls
     >
-      <TerminalToggle {...props} tooltipSide="top" />
+      <TerminalToggle {...props} toggleSize="default" tooltipSide="top" />
     </div>
   );
 }
@@ -338,6 +343,7 @@ export function ChatHeaderLeadingControls(props: PanelLayoutControlsProps) {
     <div className="flex shrink-0 items-center" data-chat-header-leading-controls>
       <PanelLayoutControls
         {...props}
+        toggleSize="default"
         showLeftPanelControls
         showThreadPanelControl={false}
         showTerminalControl={false}
@@ -360,13 +366,14 @@ export function ThreadPanelHeaderControl(
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center max-md:mr-9 [-webkit-app-region:no-drag]",
+        "flex shrink-0 items-center max-md:mr-10 [-webkit-app-region:no-drag]",
         mobileSidebarSheetMounted && "hidden",
       )}
       data-workspace-titlebar-controls
     >
       <PanelLayoutControls
         {...controls}
+        toggleSize="default"
         showRightPanelControl={false}
         showTerminalControl={terminalInHeader}
         terminalFirst
