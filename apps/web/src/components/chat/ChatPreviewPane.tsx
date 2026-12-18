@@ -14,6 +14,7 @@ import type { ChatPreviewSurface } from "~/chatPreviewStore";
 import { cn } from "~/lib/utils";
 import { Sheet, SheetHeader, SheetPopup, SheetTitle } from "~/components/ui/sheet";
 import type { AttachPreviewFile } from "../media/mediaContent";
+import { PreviewSplitPane } from "./PreviewSplitPane";
 import { WorkspaceInset } from "./WorkspaceInset";
 import { FileSurfaceAction } from "../files/fileSurfaceChrome";
 import type { ChatFileAttachment } from "~/types";
@@ -44,6 +45,8 @@ export interface ChatPreviewPaneProps {
   readonly workspaceMutationId: string | null;
   readonly maximized: boolean;
   readonly collapsed?: boolean | undefined;
+  /** The row has no room for the chat too, so the preview takes the chat's space. */
+  readonly coversChat?: boolean | undefined;
   /** Narrow layouts show the preview as a sheet instead of an inline split. */
   readonly sheet?: boolean | undefined;
   /** Layout controls shown beside maximize/close while the preview covers the chat column. */
@@ -162,17 +165,12 @@ export function ChatPreviewPane(props: ChatPreviewPaneProps) {
     );
   }
   return (
-    <div
-      data-chat-preview-pane
-      data-chat-preview-maximized={maximized ? "true" : "false"}
-      data-panel-min-width={!collapsed && !maximized ? "280" : undefined}
-      inert={collapsed}
-      className={cn(
-        "@container/preview-pane relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-background",
-        collapsed ? "pointer-events-none w-0 flex-none" : "flex-1",
-      )}
+    <PreviewSplitPane
+      fill={maximized || props.coversChat === true}
+      collapsed={collapsed}
+      maximized={maximized}
     >
       <WorkspaceInset flat={maximized}>{body}</WorkspaceInset>
-    </div>
+    </PreviewSplitPane>
   );
 }

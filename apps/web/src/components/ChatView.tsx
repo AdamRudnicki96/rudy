@@ -6,6 +6,7 @@ import {
   draftRuntimeModeLimitsInstance,
   draftSupportedRuntimeModes,
 } from "./chat/runtimeModeConfig";
+import { usePreviewNeedsFullWidth } from "../lib/previewSplit";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
@@ -939,7 +940,9 @@ export default function ChatView(props: ChatViewProps) {
   // Focusing the composer without a tap raises the on-screen keyboard on touch devices.
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
   const [workspaceLayoutElement, setWorkspaceLayoutElement] = useState<HTMLDivElement | null>(null);
+  const [workspaceRowElement, setWorkspaceRowElement] = useState<HTMLDivElement | null>(null);
   const threadPanelPopoverAnchorRef = useRef<HTMLElement | null>(null);
+  const chatHiddenPopoverAnchorRef = useRef<HTMLDivElement | null>(null);
   const [terminalUiLaunchContext, setTerminalUiLaunchContext] =
     useState<TerminalLaunchContext | null>(null);
   // Overrides chosen before a server thread's first turn; they belong to that thread only.
@@ -2131,12 +2134,18 @@ export default function ChatView(props: ChatViewProps) {
   const previewPaneMaximizedStored =
     previewPaneOpen && storedPreviewState.maximized === true && !rightPanelMaximized;
   const previewPaneMaximized = previewPaneMaximizedStored && !prefersPlanSidebarSheet;
-  const chatColumnHidden = rightPanelMaximized || previewPaneMaximized;
+  const workspaceMaximized = rightPanelMaximized || previewPaneMaximized;
+  // Without room for both, the preview takes the chat's space but leaves its list and terminal.
+  const previewCoversChat =
+    usePreviewNeedsFullWidth(workspaceRowElement, leftPanelOpen && !workspaceMaximized) &&
+    previewPaneOpen &&
+    !prefersPlanSidebarSheet;
+  const chatColumnHidden = workspaceMaximized || previewCoversChat;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a maximized panel hides the chat the terminal docks under, so it closes the drawer
   useEffect(() => {
-    if (!chatColumnHidden || !activeThreadRef || !terminalUiState.terminalOpen) return;
+    if (!workspaceMaximized || !activeThreadRef || !terminalUiState.terminalOpen) return;
     useTerminalUiStateStore.getState().setTerminalOpen(activeThreadRef, false);
-  }, [activeThreadRef, chatColumnHidden, terminalUiState.terminalOpen]);
+  }, [activeThreadRef, workspaceMaximized, terminalUiState.terminalOpen]);
   // The column always lists what the preview shows. Closing or switching the column closes the
   // preview; this covers the other way in, such as a file link in chat.
   const previewLeftPanelView = previewSurface ? leftPanelViewOfPreview(previewSurface) : null;
@@ -4059,12 +4068,12 @@ export default function ChatView(props: ChatViewProps) {
   // The files and changes toggles keep the workspace's top-left corner: the inline column's
   // first row while it is open, the chat header's start while it is not.
   const leadingPanelControls = <ChatHeaderLeadingControls {...panelToggleControlProps} />;
-  const leftPanelInline = leftPanelOpen && !chatColumnHidden && !prefersPlanSidebarSheet;
+  const leftPanelInline = leftPanelOpen && !workspaceMaximized && !prefersPlanSidebarSheet;
   // A maximized panel covers the chat column, so the left files column steps
   // aside rather than squeezing the maximized surface.
   const leftPanelElement =
     leftPanelOpen &&
-    !chatColumnHidden &&
+    !workspaceMaximized &&
     activeThreadRef &&
     activeProject &&
     activeWorkspaceRoot ? (
@@ -4118,9 +4127,10 @@ export default function ChatView(props: ChatViewProps) {
       {panelToggleControls}
     </WorkspaceTitlebarControls>
   );
+  const previewReplacesChat = previewPaneMaximized || (previewCoversChat && !rightPanelMaximized);
   const previewPaneControlProps = {
     maximized: previewPaneMaximizedStored,
-    headerControls: previewPaneMaximized && !rightPanelPresent ? previewHeaderControls : undefined,
+    headerControls: previewReplacesChat && !rightPanelPresent ? previewHeaderControls : undefined,
     onClose: closePreviewPaneStable,
     onToggleMaximized: togglePreviewPaneMaximizedStable,
   };
@@ -4150,6 +4160,7 @@ export default function ChatView(props: ChatViewProps) {
         }
         workspaceMutationId={workspaceMutationId}
         sheet={prefersPlanSidebarSheet}
+        coversChat={previewCoversChat}
         collapsed={!prefersPlanSidebarSheet && rightPanelMaximized}
         {...previewPaneControlProps}
       />
@@ -4196,6 +4207,14 @@ export default function ChatView(props: ChatViewProps) {
       )}
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden md:has-data-island-split:overflow-visible md:has-data-island-split:bg-transparent">
         {rightPanelControlsAtRoot && !embedded ? panelLayoutControls : null}
+        {/* Stands in for the chat header, which has no width while the chat is hidden. */}
+        {chatColumnHidden ? (
+          <div
+            ref={chatHiddenPopoverAnchorRef}
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-(--workspace-header-height)"
+          />
+        ) : null}
         {/* Files, preview, chat and the terminal share one surface; an open right panel is its own full-height island. */}
         <div
           className={cn(
@@ -4203,7 +4222,10 @@ export default function ChatView(props: ChatViewProps) {
             rightPanelMaximized ? "w-0 flex-none" : "flex-1 min-w-[min(360px,100%)]",
           )}
         >
-          <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          <div
+            ref={setWorkspaceRowElement}
+            className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden"
+          >
             {leftPanelElement}
             {previewPaneElement}
             {diffPanelElement}
@@ -4219,11 +4241,10 @@ export default function ChatView(props: ChatViewProps) {
               data-chat-column-maximized-away={chatColumnHidden ? "true" : "false"}
               data-chat-column
               data-panel-min-width={
-                chatColumnHidden
+                // Beside a preview the chat claims nothing: it gives way once the room runs out.
+                chatColumnHidden || (previewPaneOpen && !prefersPlanSidebarSheet)
                   ? undefined
-                  : previewPaneOpen && !prefersPlanSidebarSheet
-                    ? "280"
-                    : "360"
+                  : "360"
               }
               style={
                 {
@@ -4858,7 +4879,11 @@ export default function ChatView(props: ChatViewProps) {
                       />
 
                       <ThreadDetailsPanel
-                        anchor={threadPanelPopoverAnchorRef}
+                        anchor={
+                          chatColumnHidden
+                            ? chatHiddenPopoverAnchorRef
+                            : threadPanelPopoverAnchorRef
+                        }
                         handle={threadPanelPopoverHandle}
                         forceNewWorktree={multipleModelSelections !== null}
                         environmentId={detailsEnvironmentId}
@@ -4950,7 +4975,8 @@ export default function ChatView(props: ChatViewProps) {
               <ChatTerminalDrawers
                 activeThreadKey={activeThreadKey}
                 activeTerminalOpen={Boolean(terminalUiState.terminalOpen)}
-                composerHeight={composerReservedHeight}
+                // A hidden chat collapses to no width, where its composer wraps to a bogus height.
+                composerHeight={chatColumnHidden ? 0 : composerReservedHeight}
                 launchContext={activeTerminalLaunchContext ?? null}
                 splitShortcutLabel={splitTerminalShortcutLabel ?? undefined}
                 splitVerticalShortcutLabel={splitTerminalVerticalShortcutLabel ?? undefined}

@@ -9,6 +9,7 @@ import {
   observeReservedSiblings,
   PANEL_WIDTH_ATTRIBUTE,
 } from "~/lib/panelReserve";
+import { resizeWidthForKey } from "~/lib/resizeWidthForKey";
 import { cn } from "~/lib/utils";
 
 const MIN_WIDTH = 160;
@@ -106,24 +107,13 @@ export function FileExplorerPane({
           aria-valuemin={minWidth}
           aria-valuemax={maxWidth}
           onKeyDown={(event) => {
-            if (event.altKey || event.ctrlKey || event.metaKey) return;
-            let nextWidth: number;
-            switch (event.key) {
-              case "ArrowLeft":
-                nextWidth = side === "left" ? width - 16 : width + 16;
-                break;
-              case "ArrowRight":
-                nextWidth = side === "left" ? width + 16 : width - 16;
-                break;
-              case "Home":
-                nextWidth = minWidth;
-                break;
-              case "End":
-                nextWidth = maxWidth;
-                break;
-              default:
-                return;
-            }
+            const nextWidth = resizeWidthForKey(event, {
+              edge: side === "left" ? "right" : "left",
+              width,
+              minWidth,
+              maxWidth,
+            });
+            if (nextWidth === null) return;
             event.preventDefault();
             event.stopPropagation();
             setWidth(nextWidth);
