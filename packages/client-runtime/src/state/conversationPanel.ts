@@ -168,8 +168,11 @@ function judgeConversationPullRequests(thread: ConversationThread): PullRequestV
     (chain) => chain.layers,
   );
   const branch = thread.branchPullRequest;
+  // A linked pull request wins over the branch's only while it is open: once it is merged or
+  // closed, the branch's is the work that continues.
+  const hasOpenLink = linked.some(({ snapshot }) => snapshot === null || snapshot.state === "open");
   const candidates =
-    linked.length > 0 || branch == null
+    hasOpenLink || branch == null
       ? linked
       : [
           {

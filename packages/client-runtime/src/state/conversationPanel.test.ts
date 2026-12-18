@@ -168,6 +168,17 @@ describe("resolveConversationState", () => {
       2,
     ],
     [
+      "the branch PR once the linked one is merged",
+      {
+        pullRequests: [pr(9, { state: "merged", checksState: "failing" })],
+        branchPullRequest: { ...passing, projectId: ProjectId.make("project") },
+        branchPullRequestSnapshot: passing.snapshot,
+      },
+      {},
+      "readyToMerge",
+      1,
+    ],
+    [
       "the branch PR when none is linked",
       {
         branchPullRequest: { ...passing, projectId: ProjectId.make("project") },
