@@ -668,7 +668,6 @@ export interface ShellSnapshotOptions {
   readonly familyOf?: ThreadId;
   readonly worktreePath?: string;
   readonly threadIds?: ReadonlyArray<ThreadId>;
-  readonly groupIds?: ReadonlyArray<string>;
 }
 
 /** What a shell subscriber's trims read from an active thread, without building its shell. */
@@ -11201,7 +11200,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         familyOf,
         worktreePath,
         threadIds,
-        groupIds,
         listedOnly = false,
       }: ShellSnapshotOptions & { readonly listedOnly?: boolean } = {},
     ) =>
@@ -11434,11 +11432,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                   sql` AND CASE WHEN json_valid(t.payload_json)
                     THEN lower(rtrim(replace(trim(json_extract(t.payload_json, '$.worktreePath')), '\\', '/'), '/'))
                   END = lower(rtrim(replace(trim(${worktreePath}), '\\', '/'), '/'))`
-            }${threadIds === undefined ? sql`` : sql` AND t.thread_id IN (SELECT value FROM json_each(${encodeIdList(threadIds)}))`}${
-              groupIds === undefined
-                ? sql``
-                : sql` AND json_extract(t.payload_json, '$.group.id') IN (SELECT value FROM json_each(${encodeIdList(groupIds)}))`
-            }
+            }${threadIds === undefined ? sql`` : sql` AND t.thread_id IN (SELECT value FROM json_each(${encodeIdList(threadIds)}))`}
             ORDER BY t.updated_at ASC, t.thread_id ASC
           `;
 
