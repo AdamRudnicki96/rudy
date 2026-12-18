@@ -40,8 +40,11 @@ export function RightPanelResizeHandle({
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none absolute inset-y-0 w-px bg-transparent group-hover:bg-border group-focus-visible:bg-primary/60 group-active:bg-primary/60",
-          side === "left" ? "left-0 -translate-x-1/2" : "right-0 translate-x-1/2",
+          "pointer-events-none absolute inset-y-0 w-px bg-transparent group-focus-visible:bg-primary/60",
+          // Workspace columns have no borders, so only the cursor and keyboard focus mark their handles.
+          side === "left"
+            ? "left-0 -translate-x-1/2 group-hover:bg-border group-active:bg-primary/60"
+            : "right-1/2 translate-x-1/2",
           isInGutter && "md:hidden",
         )}
       />
