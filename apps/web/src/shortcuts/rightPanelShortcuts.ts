@@ -2,6 +2,11 @@ import type { KeybindingCommand } from "@t3tools/contracts";
 
 import { isContextMenuOpen } from "../contextMenuFallback";
 
-export function isRightPanelShortcutBlockedByContextMenu(command: KeybindingCommand | null) {
-  return (command === "rightPanel.close" || command === "rightPanel.toggle") && isContextMenuOpen();
+export function isPanelShortcutBlockedByContextMenu(command: KeybindingCommand | null) {
+  return (
+    (command === "rightPanel.close" ||
+      command === "rightPanel.toggle" ||
+      command === "leftPanel.toggle") &&
+    isContextMenuOpen()
+  );
 }

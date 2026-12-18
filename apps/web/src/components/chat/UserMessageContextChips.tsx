@@ -6,7 +6,7 @@ import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { documentChipKindForFileName } from "~/pierre-icons";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { ReadOnlySourcePreview } from "../files/AttachmentFilePreview";
-import { useRightPanelStore } from "~/rightPanelStore";
+import { useChatPreviewStore } from "~/chatPreviewStore";
 import { readThreadShell } from "~/state/entities";
 import { COMPOSER_CONTEXT_KINDS } from "@t3tools/contracts";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
@@ -153,7 +153,7 @@ function UserMessageMentionChip(props: {
           data-markdown-copy={props.copyMarkdown}
           onClick={() => {
             if (ctx.threadRef)
-              useRightPanelStore.getState().openFile(ctx.threadRef, props.record.path);
+              useChatPreviewStore.getState().openFile(ctx.threadRef, props.record.path);
           }}
         >
           <WorkspaceEntryIcon

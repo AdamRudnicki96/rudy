@@ -47,6 +47,7 @@ import {
   focusTerminal,
 } from "../../lib/terminalFocus";
 import { useTerminalUiStateStore } from "../../terminalUiStateStore";
+import { useChatPreviewStore } from "../../chatPreviewStore";
 import {
   LAST_INVOKED_SCRIPT_BY_PROJECT_KEY,
   LastInvokedScriptByProjectSchema,
@@ -142,8 +143,16 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     composerRef.current?.addTerminalContext(selection);
   };
   const addTerminalContextToDraftStable = useStableCallback(addTerminalContextToDraft);
+  // The drawer docks under the chat, which a maximized panel hides.
+  const restoreMaximizedPanels = (threadRef: ScopedThreadRef) => {
+    useRightPanelStore.getState().setMaximized(threadRef, false);
+    useChatPreviewStore.getState().setMaximized(threadRef, false);
+  };
   const setTerminalOpen = (open: boolean) => {
     if (!activeThreadRef) return;
+    if (open) {
+      restoreMaximizedPanels(activeThreadRef);
+    }
     storeSetTerminalOpen(activeThreadRef, open);
     focusActiveDrawerTerminal(activeThreadRef);
   };
@@ -158,6 +167,7 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     )
       return;
     if (nextOpen && hasTerminalWriteAccess() && terminalUiState.terminalIds.length === 0) {
+      restoreMaximizedPanels(activeThreadRef);
       // Server-created setup terminals exist before this client's drawer mounts.
       // Reuse them before allocating a shell from the still-empty UI state.
       // The server lists a closing terminal until its close finishes, which would end the reopen.

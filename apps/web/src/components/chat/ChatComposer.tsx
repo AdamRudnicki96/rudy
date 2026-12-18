@@ -18,7 +18,7 @@ import {
 } from "./runtimeModeConfig";
 import { isLocalEnvironmentDisabled } from "../../localEnvironment";
 import { usePrimaryEnvironmentId } from "../../state/environments";
-import { useRightPanelStore } from "~/rightPanelStore";
+import { useChatPreviewStore } from "~/chatPreviewStore";
 import {
   importPastedComposerText,
   type PastedComposerClipboard,
@@ -987,7 +987,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           },
         }
       : {}),
-    openMention: (path: string) => useRightPanelStore.getState().openFile(routeThreadRef, path),
+    openMention: (path: string) => useChatPreviewStore.getState().openFile(routeThreadRef, path),
     expandVideo: (fileId: string) => {
       const file = composerFiles.find((candidate) => candidate.id === fileId);
       if (file && isVideoAttachment(file)) {

@@ -54,7 +54,6 @@ function panel(
     surfaces,
     environmentId: EnvironmentId.make("environment-local"),
     activeSurfaceId: activeSurface.id,
-    pendingSurfaceIds: new Set(),
     previewSessions: {},
     desktopByTabId: {},
     terminalLabelsById: new Map(),
@@ -68,15 +67,11 @@ function panel(
     onAddBrowser: noop,
     onAddBrowserInProfile: noop,
     onAddTerminal: noop,
-    onAddDiff: noop,
-    onAddFiles: noop,
     onAddPullRequest: noop,
     onAddPullRequests: noop,
     onAddDevice: noop,
     browserAvailable: true,
     terminalAvailable: true,
-    diffAvailable: true,
-    filesAvailable: true,
     pullRequestAvailable: true,
     pullRequestsAvailable: true,
     deviceAvailable: true,
@@ -149,7 +144,7 @@ async function pressModT() {
 describe("add surface launcher", () => {
   it("keeps menu focus and surface shortcuts working when Mod+T is pressed again while the Add menu is open", async () => {
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
-    const onAddFiles = vi.fn();
+    const onAddTerminal = vi.fn();
     await using _screen = await render(
       <RightPanelTabs
         {...(panel(DIFF_SURFACE).props as RightPanelTabsProps)}
@@ -157,7 +152,7 @@ describe("add surface launcher", () => {
         surfaces={[]}
         activeSurfaceId={null}
         keybindings={DEFAULT_RESOLVED_KEYBINDINGS}
-        onAddFiles={onAddFiles}
+        onAddTerminal={onAddTerminal}
       >
         {null}
       </RightPanelTabs>,
@@ -176,69 +171,11 @@ describe("add surface launcher", () => {
       expect(menu.element().contains(document.activeElement)).toBe(true);
     });
 
-    await userEvent.keyboard("f");
+    await userEvent.keyboard("t");
     await vi.waitFor(() => {
-      expect(onAddFiles).toHaveBeenCalledTimes(1);
+      expect(onAddTerminal).toHaveBeenCalledTimes(1);
     });
     await expect.element(menu).not.toBeInTheDocument();
-  });
-});
-
-describe("preview file tab context menu", () => {
-  it("offers Keep open on preview file tabs and omits it on kept file tabs", async () => {
-    showContextMenu.mockReset();
-    const previewFile: RightPanelSurface = {
-      id: "file:src/preview.ts",
-      kind: "file",
-      relativePath: "src/preview.ts",
-      revealLine: null,
-      revealRequestId: 1,
-      tabMode: "preview",
-    };
-    const keptFile: RightPanelSurface = {
-      id: "file:src/kept.ts",
-      kind: "file",
-      relativePath: "src/kept.ts",
-      revealLine: null,
-      revealRequestId: 2,
-    };
-    const onKeepFile = vi.fn();
-    await using screen = await render(
-      <RightPanelTabs
-        {...(panel(previewFile).props as RightPanelTabsProps)}
-        surfaces={[previewFile, keptFile]}
-        activeSurfaceId={previewFile.id}
-        onKeepFile={onKeepFile}
-      >
-        {null}
-      </RightPanelTabs>,
-    );
-
-    showContextMenu.mockResolvedValueOnce("keep-open");
-    await act(async () => {
-      screen
-        .getByRole("button", { name: "preview.ts" })
-        .element()
-        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
-    });
-    await vi.waitFor(() => {
-      expect(onKeepFile).toHaveBeenCalledWith("src/preview.ts");
-    });
-    const previewItems = showContextMenu.mock.calls[0]?.[0] as Array<{ id: string; label: string }>;
-    expect(previewItems).toContainEqual({ id: "keep-open", label: "Keep open" });
-
-    showContextMenu.mockResolvedValueOnce(null);
-    await act(async () => {
-      screen
-        .getByRole("button", { name: "kept.ts" })
-        .element()
-        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
-    });
-    await vi.waitFor(() => {
-      expect(showContextMenu).toHaveBeenCalledTimes(2);
-    });
-    const keptItems = showContextMenu.mock.calls[1]?.[0] as Array<{ id: string; label: string }>;
-    expect(keptItems.some((item) => item.id === "keep-open")).toBe(false);
   });
 });
 

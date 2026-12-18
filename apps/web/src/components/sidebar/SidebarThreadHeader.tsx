@@ -165,7 +165,7 @@ function SidebarHeaderIconButton({
           type="button"
           aria-label={label}
           {...rest}
-          className={cn("relative size-7 shrink-0 not-pointer-fine:overflow-visible", className)}
+          className={cn("relative shrink-0 not-pointer-fine:overflow-visible", className)}
         />
       }
       label={tooltip}

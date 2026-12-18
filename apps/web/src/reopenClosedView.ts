@@ -1,12 +1,13 @@
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 
 import type { OpenPreviewMutation } from "./browser/openFileInPreview";
+import { closeUnlistedPreview, openChatDiff } from "./chatDiff";
+import { type ChatLeftPanelView, useChatLeftPanelStore } from "./chatLeftPanelStore";
+import { useChatPreviewStore } from "./chatPreviewStore";
 import type { ClosedView, ClosedViewEntry } from "./closedViewStore";
 import { openPreviewSession } from "./components/preview/openPreviewSession";
 import {
-  rightPanelHostRef,
   type RightPanelSurface,
-  selectThreadRightPanelState,
   type ThreadRightPanelState,
   useRightPanelStore,
 } from "./rightPanelStore";
@@ -19,6 +20,27 @@ export interface ReopenOwnerState {
   sideChatExists: boolean;
   shellLive: boolean;
   panel: ThreadRightPanelState;
+  /** The chat preview pane's open surface id, when the owner shows one. */
+  previewSurfaceId?: string | null | undefined;
+  leftPanelOpen?: boolean | undefined;
+  leftPanelView?: ChatLeftPanelView | null | undefined;
+}
+
+function isClosedViewAlreadyOpen(entry: ClosedViewEntry, owner: ReopenOwnerState): boolean {
+  if (entry.kind === "browser") {
+    return owner.panel.surfaces.some(
+      (surface) => surface.kind === "preview" && surface.resourceId === entry.snapshot.tabId,
+    );
+  }
+  const surface = entry.surface;
+  if (surface.kind === "file") {
+    return owner.previewSurfaceId === surface.id;
+  }
+  if (surface.kind === "files" || surface.kind === "diff") {
+    const listOpen = owner.leftPanelOpen === true && owner.leftPanelView === surface.kind;
+    return listOpen && (surface.kind === "files" || owner.previewSurfaceId === surface.id);
+  }
+  return owner.panel.isOpen && owner.panel.surfaces.some((entry) => entry.id === surface.id);
 }
 
 export function planNextReopen(
@@ -37,13 +59,7 @@ export function planNextReopen(
       if (owner.shellLive) continue;
       break;
     }
-    const alreadyOpen =
-      entry.kind === "panel-tab"
-        ? owner.panel.isOpen && owner.panel.surfaces.some((s) => s.id === entry.surface.id)
-        : owner.panel.surfaces.some(
-            (s) => s.kind === "preview" && s.resourceId === entry.snapshot.tabId,
-          );
-    if (alreadyOpen) {
+    if (isClosedViewAlreadyOpen(entry, owner)) {
       drop.push(entry);
       continue;
     }
@@ -95,6 +111,8 @@ export async function reopenClosedView(
   },
 ): Promise<boolean> {
   const panels = useRightPanelStore.getState();
+  const previews = useChatPreviewStore.getState();
+  const leftPanel = useChatLeftPanelStore.getState();
   const ref = view.threadRef;
 
   if (view.kind === "browser") {
@@ -126,25 +144,26 @@ export async function reopenClosedView(
       panels.openBrowser(ref, null);
       break;
     case "file":
-      if (surface.attachment) panels.openAttachment(ref, surface.attachment);
+      if (surface.attachment) previews.openAttachment(ref, surface.attachment);
       else {
-        panels.openFile(ref, surface.relativePath, surface.revealLine ?? undefined);
+        previews.openFile(ref, surface.relativePath, surface.revealLine ?? undefined);
         if (typeof surface.folderTrail === "string") {
-          panels.navigateFolder(ref, surface.id, surface.relativePath, surface.folderTrail);
+          previews.navigateFolder(ref, surface.relativePath, surface.folderTrail);
         }
       }
       break;
-    case "files": {
-      const rootAlreadyExists = selectThreadRightPanelState(
-        panels.byThreadKey,
-        rightPanelHostRef(ref),
-      ).surfaces.some((current) => current.kind === "files");
-      panels.open(ref, "files");
-      if (!rootAlreadyExists && typeof surface.folderTrail === "string") {
-        panels.navigateFolder(ref, surface.id, "", surface.folderTrail);
+    case "files":
+      leftPanel.openView(ref, "files");
+      if (typeof surface.folderTrail === "string") {
+        previews.openFile(ref, surface.folderTrail);
+        previews.navigateFolder(ref, "", surface.folderTrail);
+      } else {
+        closeUnlistedPreview(ref);
       }
       break;
-    }
+    case "diff":
+      openChatDiff(ref);
+      break;
     case "device":
       if (surface.target) {
         panels.openDevice(ref, surface.target);

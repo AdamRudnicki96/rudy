@@ -771,6 +771,10 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
         "relative flex min-w-0 w-full flex-1 flex-col bg-background surface-grain",
         "md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-2 md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm/5",
         "md:peer-data-[variant=islands]:mt-(--workspace-topbar-height) md:peer-data-[variant=islands]:mb-(--island-gap) md:peer-data-[variant=islands]:me-(--island-edge-end) md:peer-data-[variant=islands]:peer-data-[state=collapsed]:ms-(--island-gap) md:peer-data-[variant=islands]:h-[calc(100dvh-var(--workspace-topbar-height)-var(--island-gap))] md:peer-data-[variant=islands]:max-h-[calc(100dvh-var(--workspace-topbar-height)-var(--island-gap))] md:peer-data-[variant=islands]:overflow-hidden md:peer-data-[variant=islands]:rounded-(--island-radius) md:peer-data-[variant=islands]:bg-clip-padding md:peer-data-[variant=islands]:island-ring",
+        // The title bar is above the islands, so their headers fit one 2rem control plus its corner inset.
+        "md:peer-data-[variant=islands]:[--workspace-header-height:calc(2rem+2*var(--corner-inset))] md:peer-data-[variant=islands]:[--workspace-panel-controls-reserve:var(--corner-inset)]",
+        // The sidebar toggle lives in that title bar too, so a collapsed sidebar needs no room here.
+        "md:peer-data-[variant=islands]:[--workspace-titlebar-content-left:var(--corner-inset)] md:peer-data-[variant=islands]:**:data-workspace-page-header:[--workspace-titlebar-content-left:var(--workspace-gutter-start)]",
         // Split islands clip themselves; clipping here would cut their outer rings at the window edges.
         "md:peer-data-[variant=islands]:has-data-island-split:rounded-none md:peer-data-[variant=islands]:has-data-island-split:bg-transparent md:peer-data-[variant=islands]:has-data-island-split:bg-none md:peer-data-[variant=islands]:has-data-island-split:shadow-none md:peer-data-[variant=islands]:has-data-island-split:overflow-visible",
         className,
@@ -855,10 +859,21 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
+function SidebarMenu({
+  className,
+  orientation = "vertical",
+  ...props
+}: React.ComponentProps<"ul"> & {
+  /** "horizontal" lays icon buttons out as a toolbar. */
+  orientation?: "horizontal" | "vertical";
+}) {
   return (
     <ul
-      className={cn("flex w-full min-w-0 flex-col gap-1", className)}
+      className={cn(
+        "flex w-full min-w-0",
+        orientation === "horizontal" ? "flex-row items-center gap-0.5" : "flex-col gap-1",
+        className,
+      )}
       data-sidebar="menu"
       data-slot="sidebar-menu"
       {...props}

@@ -30,7 +30,6 @@ import {
 } from "@t3tools/shared/keybindings";
 import {
   lazy,
-  type ReactNode,
   Suspense,
   useEffect,
   useEffectEvent,
@@ -68,6 +67,7 @@ const HTML_RENDER_SHORTCUT_COMMANDS: ReadonlySet<KeybindingCommand> = new Set([
   "sidebar.toggle",
   "rightPanel.toggle",
   "rightPanel.toggleMaximized",
+  "leftPanel.toggle",
   "threadPanel.toggle",
   "terminal.toggle",
   "preview.toggle",
@@ -91,7 +91,6 @@ function PdfDocument(props: {
   documentKey: string;
   isLocalFile: boolean;
   threadRef: ScopedThreadRef | undefined;
-  actions?: ReactNode;
 }) {
   const [view, setView] = useState<PdfViewState>({ page: 0, offset: 0, zoom: null, left: 0 });
   return (
@@ -104,7 +103,6 @@ function PdfDocument(props: {
       initialView={view}
       onViewChange={setView}
       threadRef={props.threadRef}
-      actions={props.actions}
     />
   );
 }
@@ -118,7 +116,6 @@ function PdfDocumentRevision(props: {
   initialView: PdfViewState;
   onViewChange: (view: PdfViewState) => void;
   threadRef: ScopedThreadRef | undefined;
-  actions?: ReactNode;
 }) {
   const [src] = useState(props.src);
   const openLink = useOpenLink(props.threadRef);
@@ -149,7 +146,6 @@ function PdfDocumentRevision(props: {
         onOpenLink={(url, event) => {
           void openLink(url, { event }).catch((cause: unknown) => console.error(cause));
         }}
-        actions={props.actions}
       />
     </Suspense>
   );
@@ -170,8 +166,6 @@ export function BrowserDocumentFrame(props: {
   readonly documentKey?: string | undefined;
   /** Resource identity without its revision, so PDF reloads can retain the reading position. */
   readonly documentId?: string | undefined;
-  /** Toolbar actions for the in-app PDF viewer; Chromium's own viewer brings its own. */
-  readonly pdfActions?: ReactNode;
 }) {
   const key = props.documentKey ?? props.src;
   return props.pdf ? (
@@ -182,7 +176,6 @@ export function BrowserDocumentFrame(props: {
       src={props.src}
       title={props.title}
       threadRef={props.threadRef}
-      actions={props.pdfActions}
     />
   ) : props.htmlRender ? (
     <HtmlRenderDocument
