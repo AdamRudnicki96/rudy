@@ -46,6 +46,8 @@ export const PIERRE_TREE_UNSAFE_CSS = `
   }
   /* The library nudges guides by a quarter pixel; half puts the 1px line on whole pixels. */
   [data-item-section='spacing-item'] { opacity: 1; transform: translateX(-0.5px); }
+  /* Outside the scroller, so the last row and the scrollbar both stop short of the rounded corner. */
+  [data-file-tree-virtualized-root='true'] { box-sizing: border-box; padding-block-end: var(--corner-inset); }
   [data-truncate-content='visible'] { overflow: hidden; text-overflow: ellipsis; }
   [data-truncate-marker] { display: none; }
   button[data-type='item'], button[data-type='item']::before { border-radius: max(2px, calc(var(--radius) - 3px)); }
