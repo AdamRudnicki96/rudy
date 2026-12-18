@@ -1755,15 +1755,14 @@ export default function DiffPanel({
   );
   const contentToolbar = (
     <div className={WORKSPACE_ISLAND_HEADER_CLASS} data-surface-subheader>
-      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-xs">
-        <span className="min-w-0 truncate font-medium" dir={textDirection(selectedScopeLabel)}>
-          {selectedScopeLabel}
-        </span>
+      {/* The list beside it names the scope; here only a screen reader needs it again. */}
+      <div className="flex min-w-0 flex-1 items-center overflow-hidden text-xs">
+        <span className="sr-only">{selectedScopeLabel}</span>
         {codeViewFiles.length > 0 || (isGitSelection && selectedGitSource?.files?.length) ? (
           <DiffStatLabel
             additions={diffLineStat.additions}
             deletions={diffLineStat.deletions}
-            className="text-2xs @max-md/preview-pane:hidden"
+            className="ms-1 gap-2 @max-xs/preview-pane:hidden"
             layout="inline"
           />
         ) : null}
