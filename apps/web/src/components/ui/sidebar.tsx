@@ -871,7 +871,7 @@ function SidebarMenu({
     <ul
       className={cn(
         "flex w-full min-w-0",
-        orientation === "horizontal" ? "flex-row items-center gap-px" : "flex-col gap-1",
+        orientation === "horizontal" ? "flex-row items-center gap-0.5" : "flex-col gap-1",
         className,
       )}
       data-sidebar="menu"

@@ -174,7 +174,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
 
   return (
     <div
-      className="flex h-full shrink-0 items-center gap-px [-webkit-app-region:no-drag]"
+      className="flex h-full shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]"
       data-panel-layout-controls
     >
       {leftPanelControls}
@@ -396,7 +396,7 @@ export function WorkspaceTitlebarControls(props: {
   return (
     <div
       className={cn(
-        "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-topbar-height)] items-center gap-px [-webkit-app-region:no-drag]",
+        "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-topbar-height)] items-center gap-0.5 [-webkit-app-region:no-drag]",
         mobileSidebarSheetMounted && "hidden",
       )}
       data-workspace-titlebar-controls
@@ -408,7 +408,7 @@ export function WorkspaceTitlebarControls(props: {
             "flex shrink-0",
             props.rightPanelOpen
               ? "pointer-events-auto opacity-100"
-              : "pointer-events-none absolute right-full mr-px opacity-0",
+              : "pointer-events-none absolute right-full mr-0.5 opacity-0",
           )}
           inert={!props.rightPanelOpen}
         >

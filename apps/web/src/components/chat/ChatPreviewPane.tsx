@@ -64,7 +64,7 @@ export function ChatPreviewPaneControls(
 ) {
   const gt = useGT();
   return (
-    <div className="flex shrink-0 items-center gap-px">
+    <div className="flex shrink-0 items-center gap-0.5">
       {props.headerControls ? (
         <>
           <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />

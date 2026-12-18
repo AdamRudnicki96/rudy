@@ -5005,7 +5005,7 @@ export default function ChatView(props: ChatViewProps) {
             maximized={rightPanelMaximized}
             layoutControls={
               rightPanelOpen ? (
-                <div className="mr-px flex items-center gap-px">
+                <div className="mr-px flex items-center gap-0.5">
                   <RightPanelMaximizeControl
                     maximized={rightPanelMaximized}
                     onToggle={toggleRightPanelMaximizedStable}

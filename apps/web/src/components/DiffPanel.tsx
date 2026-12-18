@@ -1768,7 +1768,7 @@ export default function DiffPanel({
           />
         ) : null}
       </div>
-      <div className="flex shrink-0 items-center gap-px">
+      <div className="flex shrink-0 items-center gap-0.5">
         {diffFileKeys.length > 0 && (
           <SharedTooltipTrigger
             render={
@@ -1805,7 +1805,7 @@ export default function DiffPanel({
           <Toggle aria-label={gt`Stacked diff view`} value="stacked">
             <Rows3Icon className="size-3.5" />
           </Toggle>
-          <Toggle className="ms-px" aria-label={gt`Split diff view`} value="split">
+          <Toggle className="ms-0.5" aria-label={gt`Split diff view`} value="split">
             <Columns2Icon className="size-3.5" />
           </Toggle>
         </ToggleGroup>
