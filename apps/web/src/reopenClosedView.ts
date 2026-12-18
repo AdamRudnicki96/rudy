@@ -1,7 +1,7 @@
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 
 import type { OpenPreviewMutation } from "./browser/openFileInPreview";
-import { openChatDiff } from "./chatDiff";
+import { closeUnlistedPreview, openChatDiff } from "./chatDiff";
 import { type ChatLeftPanelView, useChatLeftPanelStore } from "./chatLeftPanelStore";
 import { useChatPreviewStore } from "./chatPreviewStore";
 import type { ClosedView, ClosedViewEntry } from "./closedViewStore";
@@ -157,6 +157,8 @@ export async function reopenClosedView(
       if (typeof surface.folderTrail === "string") {
         previews.openFile(ref, surface.folderTrail);
         previews.navigateFolder(ref, "", surface.folderTrail);
+      } else {
+        closeUnlistedPreview(ref);
       }
       break;
     case "diff":

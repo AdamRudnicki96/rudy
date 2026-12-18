@@ -23,7 +23,7 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { openChatDiff } from "../../chatDiff";
+import { closeUnlistedPreview, openChatDiff } from "../../chatDiff";
 import { selectThreadChatLeftPanelState, useChatLeftPanelStore } from "../../chatLeftPanelStore";
 import { useChatPreviewStore } from "../../chatPreviewStore";
 import { useDiffPanelStore } from "../../diffPanelStore";
@@ -73,6 +73,8 @@ interface RightPanelActionsInput {
   readonly browserAvailable: boolean;
   readonly canOperatePreview: boolean;
   readonly diffOpen: boolean;
+  /** The files and changes column shows as a sheet over the chat. */
+  readonly leftPanelSheet: boolean;
   readonly previewPanelOpen: boolean;
   readonly rightPanelOpen: boolean;
   readonly canMaximizeRightPanel: boolean;
@@ -116,6 +118,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     previewPanelOpen,
     rightPanelOpen,
     canMaximizeRightPanel,
+    leftPanelSheet,
     rightPanelMaximized,
     supportsPullRequests,
     pullRequestsSurfaceAvailable,
@@ -141,10 +144,16 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().markUserAction(activeThreadRef);
     if (leftPanel.isOpen && leftPanel.activeView === "diff") {
       useChatLeftPanelStore.getState().close(activeThreadRef);
+      if (!leftPanelSheet) {
+        closeUnlistedPreview(activeThreadRef);
+      }
       return true;
     }
     onDiffPanelOpen?.();
     useChatLeftPanelStore.getState().openView(activeThreadRef, "diff");
+    if (!leftPanelSheet) {
+      closeUnlistedPreview(activeThreadRef);
+    }
     return true;
   };
   const onToggleDiffStable = useStableCallback(onToggleDiff);

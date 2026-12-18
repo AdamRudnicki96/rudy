@@ -21,6 +21,7 @@ import "~/components/ChatView";
 import { DraftId, readComposerDraftPrompt, useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { useChatLeftPanelStore } from "~/chatLeftPanelStore";
+import { selectThreadChatPreviewState, useChatPreviewStore } from "~/chatPreviewStore";
 import { getRouter } from "~/router";
 import { buildAskAboutPullRequestHandoff } from "~/components/pullRequest/pullRequestDetail.logic";
 import { writeHandoffToComposer } from "~/components/pullRequest/usePullRequestActions";
@@ -962,6 +963,31 @@ it("opening the diff panel keeps the chat on screen", async () => {
     ).toBe("true"),
   );
   await expect.element(page.getByTestId("composer-editor")).toBeVisible();
+
+  // The column always lists what the preview shows, whichever of the two the user changes.
+  const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  const previewSurface = () =>
+    selectThreadChatPreviewState(useChatPreviewStore.getState().byThreadKey, threadRef).surface;
+  act(() => useChatPreviewStore.getState().openDiff(threadRef));
+  await page.getByRole("button", { name: "Toggle changes panel" }).click();
+  await expect
+    .element(page.getByRole("complementary", { name: "File explorer" }))
+    .not.toBeInTheDocument();
+  expect(previewSurface()).toBeNull();
+
+  act(() => useChatPreviewStore.getState().openDiff(threadRef));
+  await expect.element(page.getByRole("complementary", { name: "File explorer" })).toBeVisible();
+  expect(previewSurface()?.kind).toBe("diff");
+
+  await page.getByRole("button", { name: "Toggle files panel" }).click();
+  expect(previewSurface()).toBeNull();
+
+  act(() => useChatPreviewStore.getState().openDiff(threadRef));
+  await vi.waitFor(() =>
+    expect(
+      document.querySelector('[data-left-panel-toggle="diff"]')?.getAttribute("aria-pressed"),
+    ).toBe("true"),
+  );
 });
 
 it("leaves a deleted thread's link when the environment has no other threads", async () => {

@@ -220,6 +220,7 @@ import {
   selectThreadChatLeftPanelState,
   useChatLeftPanelStore,
 } from "../chatLeftPanelStore";
+import { closeUnlistedPreview, leftPanelViewOfPreview } from "../chatDiff";
 import { selectThreadChatPreviewState, useChatPreviewStore } from "../chatPreviewStore";
 import {
   selectThreadPanelOpen,
@@ -2136,6 +2137,21 @@ export default function ChatView(props: ChatViewProps) {
     if (!chatColumnHidden || !activeThreadRef || !terminalUiState.terminalOpen) return;
     useTerminalUiStateStore.getState().setTerminalOpen(activeThreadRef, false);
   }, [activeThreadRef, chatColumnHidden, terminalUiState.terminalOpen]);
+  // The column always lists what the preview shows. Closing or switching the column closes the
+  // preview; this covers the other way in, such as a file link in chat.
+  const previewLeftPanelView = previewSurface ? leftPanelViewOfPreview(previewSurface) : null;
+  const viewToShowForPreview =
+    previewPaneOpen &&
+    leftPanelAvailable &&
+    !prefersPlanSidebarSheet &&
+    !(leftPanelOpen && leftPanelView === previewLeftPanelView)
+      ? previewLeftPanelView
+      : null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- many callers open previews in the store, and only this view knows whether the column is inline or a sheet
+  useEffect(() => {
+    if (viewToShowForPreview === null || !activeThreadRef) return;
+    useChatLeftPanelStore.getState().openView(activeThreadRef, viewToShowForPreview);
+  }, [activeThreadRef, viewToShowForPreview]);
   const diffOpen = leftPanelOpen && leftPanelView === "diff";
   // One diff panel feeds two places: its file list in the left column, its diff in the preview.
   const [diffListSlot, setDiffListSlot] = useState<HTMLElement | null>(null);
@@ -2143,12 +2159,18 @@ export default function ChatView(props: ChatViewProps) {
   const toggleLeftPanel = () => {
     if (!leftPanelAvailable || !activeThreadRef) return;
     useChatLeftPanelStore.getState().toggle(activeThreadRef);
+    if (!prefersPlanSidebarSheet) {
+      closeUnlistedPreview(activeThreadRef);
+    }
     useRightPanelStore.getState().markUserAction(activeThreadRef);
   };
   const toggleLeftPanelStable = useStableCallback(toggleLeftPanel);
   const toggleLeftPanelViewStable = useStableCallback((view: ChatLeftPanelView) => {
     if (!leftPanelAvailable || !activeThreadRef) return;
     useChatLeftPanelStore.getState().toggleView(activeThreadRef, view);
+    if (!prefersPlanSidebarSheet) {
+      closeUnlistedPreview(activeThreadRef);
+    }
     useRightPanelStore.getState().markUserAction(activeThreadRef);
   });
   const closeLeftPanel = () => {
@@ -2918,6 +2940,7 @@ export default function ChatView(props: ChatViewProps) {
     toggleThreadPanelStable,
     shortcuts: rightPanelShortcuts,
   } = useRightPanelActions({
+    leftPanelSheet: prefersPlanSidebarSheet,
     activeThreadRef,
     activeProject,
     activeRightPanelSurface,
