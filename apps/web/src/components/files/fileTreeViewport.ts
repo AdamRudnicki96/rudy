@@ -20,7 +20,7 @@ interface ScrollAnchor {
   readonly visibleCount: number;
 }
 
-function treeScroller(tree: FileTree): HTMLElement | null {
+export function treeScroller(tree: FileTree): HTMLElement | null {
   return (
     tree
       .getFileTreeContainer()
@@ -28,14 +28,16 @@ function treeScroller(tree: FileTree): HTMLElement | null {
   );
 }
 
-/** The rows Pierre has rendered: those on screen and its overscan. */
+/** The rows Pierre has rendered: those on screen and its overscan, without the pinned copies. */
 export function renderedTreeRows(tree: FileTree): RenderedTreeRow[] {
   const root = tree.getFileTreeContainer()?.shadowRoot;
   if (!root) {
     return [];
   }
   return Array.from(
-    root.querySelectorAll<HTMLElement>("[data-type='item'][data-item-path]"),
+    root.querySelectorAll<HTMLElement>(
+      "[data-type='item'][data-item-path]:not([data-file-tree-sticky-row])",
+    ),
     (row) => ({
       path: row.dataset.itemPath ?? "",
       isExpanded: row.getAttribute("aria-expanded") === "true",

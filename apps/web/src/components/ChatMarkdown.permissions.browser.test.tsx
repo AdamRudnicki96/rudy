@@ -12,7 +12,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../test/render";
-import { useRightPanelStore } from "../rightPanelStore";
+import { useChatPreviewStore } from "../chatPreviewStore";
 
 const state = vi.hoisted(() => ({
   allowed: true,
@@ -170,9 +170,9 @@ function setup() {
   state.openExternal.mockReset().mockResolvedValue(undefined);
   state.copy.mockReset().mockResolvedValue(undefined);
   state.download.mockReset();
-  const { openFile } = useRightPanelStore.getState();
-  useRightPanelStore.setState({ openFile: state.openFile });
-  stack.defer(() => useRightPanelStore.setState({ openFile }));
+  const { openFile } = useChatPreviewStore.getState();
+  useChatPreviewStore.setState({ openFile: state.openFile });
+  stack.defer(() => useChatPreviewStore.setState({ openFile }));
   stack.use(vi.spyOn(navigator.clipboard, "writeText").mockImplementation(state.copy));
   stack.use(
     vi.spyOn(navigator.clipboard, "write").mockImplementation(async (items) => {

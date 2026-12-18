@@ -11,6 +11,14 @@ import { AsyncResult, type AtomRegistry } from "effect/reactivity";
 import { useMessages } from "gt-react";
 import { useContext } from "react";
 
+import { selectThreadChatLeftPanelState, useChatLeftPanelStore } from "../chatLeftPanelStore";
+import {
+  previewSurfaceAsPanelSurface,
+  selectThreadChatPreviewState,
+  useChatPreviewStore,
+  type ChatPreviewSurface,
+} from "../chatPreviewStore";
+import { rightPanelHostRef } from "../panelHosts";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { selectThreadDiffPanelSelection, useDiffPanelStore } from "../diffPanelStore";
 import { m, type MessageResolver } from "../i18n/messages";
@@ -26,6 +34,7 @@ import {
 import {
   ISSUES_PANEL_REF,
   PULL_REQUESTS_PANEL_REF,
+  type RightPanelSurface,
   selectActiveRightPanelSurface,
   useRightPanelStore,
 } from "../rightPanelStore";
@@ -66,6 +75,24 @@ function isSentinelPanelEnvironmentId(environmentId: EnvironmentId): boolean {
 }
 
 /**
+ * The surface `thread.copyReference` resolves against: the right panel's active
+ * tab first, then the chat's open preview pane, then the left Files/Changes
+ * column, so the most specific open surface wins.
+ */
+export function resolveCopyReferenceSurface(input: {
+  readonly rightPanelSurface: RightPanelSurface | null;
+  readonly previewSurface: ChatPreviewSurface | null;
+  readonly leftPanel: { readonly isOpen: boolean; readonly activeView: string };
+}): RightPanelSurface | null {
+  if (input.rightPanelSurface !== null) return input.rightPanelSurface;
+  if (input.previewSurface !== null) return previewSurfaceAsPanelSurface(input.previewSurface);
+  if (!input.leftPanel.isOpen) return null;
+  return input.leftPanel.activeView === "files"
+    ? { id: "files", kind: "files" }
+    : { id: "diff", kind: "diff" };
+}
+
+/**
  * Synchronously reads the active `thread.copyReference` target on demand without subscribing
  * the caller to right-panel, preview, diff, or query updates.
  */
@@ -79,10 +106,23 @@ function readActiveCopyReferenceTarget(
   const registry = options?.registry ?? appAtomRegistry;
   const resolve = options?.resolve ?? m;
   const { panelRef, fallbackEnvironmentId, fallbackIssueUrl, workspaceRoot, thread } = input;
-  const activeSurface = selectActiveRightPanelSurface(
+  const rightActiveSurface = selectActiveRightPanelSurface(
     useRightPanelStore.getState().byThreadKey,
     panelRef,
   );
+  const leftPanel = selectThreadChatLeftPanelState(
+    useChatLeftPanelStore.getState().byThreadKey,
+    panelRef,
+  );
+  const previewSurface = selectThreadChatPreviewState(
+    useChatPreviewStore.getState().byThreadKey,
+    panelRef === null ? null : rightPanelHostRef(panelRef),
+  ).surface;
+  const activeSurface: RightPanelSurface | null = resolveCopyReferenceSurface({
+    rightPanelSurface: rightActiveSurface,
+    previewSurface,
+    leftPanel,
+  });
   const panelEnvironmentId =
     panelRef && !isSentinelPanelEnvironmentId(panelRef.environmentId)
       ? panelRef.environmentId
@@ -190,9 +230,24 @@ export function useActiveCopyReferenceTarget(
 ): ActiveReferenceCopyTarget | null {
   const messages = useMessages();
   const { panelRef, fallbackEnvironmentId, fallbackIssueUrl, workspaceRoot, thread } = input;
-  const activeSurface = useRightPanelStore((state) =>
+  const rightActiveSurface = useRightPanelStore((state) =>
     selectActiveRightPanelSurface(state.byThreadKey, panelRef),
   );
+  const leftPanel = useChatLeftPanelStore((state) =>
+    selectThreadChatLeftPanelState(state.byThreadKey, panelRef),
+  );
+  const previewSurface = useChatPreviewStore(
+    (state) =>
+      selectThreadChatPreviewState(
+        state.byThreadKey,
+        panelRef === null ? null : rightPanelHostRef(panelRef),
+      ).surface,
+  );
+  const activeSurface: RightPanelSurface | null = resolveCopyReferenceSurface({
+    rightPanelSurface: rightActiveSurface,
+    previewSurface,
+    leftPanel,
+  });
   const previewState = useThreadPreviewState(activeSurface?.kind === "preview" ? panelRef : null);
   const openPanelPullRequestUrl = useOpenPanelPullRequestUrl(
     activeSurface?.kind === "pull-request" ? panelRef : null,

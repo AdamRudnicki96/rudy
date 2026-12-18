@@ -21,7 +21,6 @@ import {
   ChevronDownIcon,
   Columns2Icon,
   FlaskConicalOffIcon,
-  FolderTreeIcon,
   PilcrowIcon,
   Rows3Icon,
   TextWrapIcon,
@@ -29,8 +28,16 @@ import {
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
 } from "lucide-react";
-import * as Schema from "effect/Schema";
-import { memo, type MouseEvent, useContext, useEffect, useRef, useState } from "react";
+import {
+  memo,
+  type MouseEvent,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import { useCodeViewFileReveal } from "./diffs/useCodeViewFileReveal";
 import { useCodeViewScrollRestore } from "./diffs/useCodeViewScrollRestore";
 import { useFilesystemReadAccess } from "~/state/filesystem";
@@ -60,7 +67,6 @@ import {
   useDiffPanelSessionStore,
   useDiffPanelStore,
 } from "../diffPanelStore";
-import { useLocalStorage } from "../hooks/useLocalStorage";
 import { isTestChangedFile } from "@t3tools/shared/changedFileKind";
 import { workspaceRelativeFilePath } from "@t3tools/shared/path";
 import { isWorkspaceImagePreviewPath } from "@t3tools/shared/mediaPreview";
@@ -94,12 +100,12 @@ import {
 import { useClientSettings, updateClientSettings } from "../hooks/useSettings";
 import { formatRelativeTimeLabel, formatShortTimestamp } from "../timestampFormat";
 import { DiffFilePathCopyButton } from "./DiffFilePathCopyButton";
-import { DiffPanelLoadingState, DiffPanelShell, type DiffPanelMode } from "./DiffPanelShell";
+import { DiffPanelLoadingState } from "./DiffPanelShell";
 import { useDiffWorkerPool, useDiffWorkerPoolReady } from "./DiffWorkerPoolProvider";
 import { DiffStatLabel } from "./chat/DiffStatLabel";
+import { WORKSPACE_ISLAND_HEADER_CLASS } from "./chat/WorkspaceInset";
 import { AnnotatableCodeView, type AnnotatableCodeViewHandle } from "./diffs/AnnotatableCodeView";
 import { DiffFileTree } from "./diffs/DiffFileTree";
-import { FileExplorerPane } from "./files/FileExplorerPane";
 import { diffFileTreeEntries } from "./diffs/diffFileTree.logic";
 import { getDiffHeaderClickAction } from "./diffs/diffHeaderClick";
 import { Button, InlineButton } from "./ui/button";
@@ -157,8 +163,6 @@ const ALL_REPOSITORIES = "__all_repositories__";
 const THREAD_FOLDER = "__thread_folder__";
 const NO_GIT_REPOSITORIES: ReturnType<typeof threadChangedRepositories> = Object.freeze([]);
 const NO_TURN_DIFF_SECTIONS: ReadonlyArray<TurnDiffSection> = [];
-const EMPTY_FILE_TREE_ENTRIES: ReturnType<typeof diffFileTreeEntries> = [];
-const DIFF_FILE_TREE_STORAGE_KEY = "t3code.diffFileTreeOpen";
 
 const EMPTY_COLLAPSED_DIFF_FILE_KEYS: ReadonlySet<string> = new Set();
 
@@ -271,7 +275,14 @@ function useRetainedScopedValue<T>(
 }
 
 interface DiffPanelProps {
-  mode?: DiffPanelMode;
+  /** Where the changed-file list renders; null while the left column shows something else. */
+  listSlot: HTMLElement | null;
+  /** Where the diff renders; null while the preview pane shows something else. */
+  contentSlot: HTMLElement | null;
+  /** The preview pane's own buttons, at the end of the diff toolbar. */
+  contentControls?: ReactNode;
+  /** A file was picked in the list, so the diff has to be on screen. */
+  onShowContent: () => void;
   /**
    * The thread whose checkout is diffed; null for a new thread, whose draft names it. The chat
    * passes its own thread: the route names the main window's, and a thread pop-out is off it.
@@ -283,7 +294,10 @@ interface DiffPanelProps {
 }
 
 export default function DiffPanel({
-  mode = "inline",
+  listSlot,
+  contentSlot,
+  contentControls,
+  onShowContent,
   threadRef,
   composerDraftTarget,
   workspaceMutationId,
@@ -305,11 +319,6 @@ export default function DiffPanel({
   const wordWrap = wordWrapOverride ?? settings.wordWrap;
   const diffIgnoreWhitespace =
     useDiffPanelSessionStore((state) => state.ignoreWhitespace) ?? settings.diffIgnoreWhitespace;
-  const [fileTreeOpen, setFileTreeOpen] = useLocalStorage(
-    DIFF_FILE_TREE_STORAGE_KEY,
-    false,
-    Schema.Boolean,
-  );
   const [hideTestFiles, setHideTestFiles] = useHideTestFiles();
   const [baseRefQuery, setBaseRefQuery] = useState("");
   const [baseRefPickerOpen, setBaseRefPickerOpen] = useState(false);
@@ -1043,9 +1052,7 @@ export default function DiffPanel({
   );
   const allDiffFilesCollapsed = areAllDiffFilesCollapsed(shownFileKeys, collapsedDiffFileKeys);
   const diffLineStat = sourceLineStat ?? getDiffLineStat(renderableFiles);
-  const fileTreeEntries = fileTreeOpen
-    ? diffFileTreeEntries(shownFileEntries.map((entry) => entry.fileDiff))
-    : EMPTY_FILE_TREE_ENTRIES;
+  const fileTreeEntries = diffFileTreeEntries(shownFileEntries.map((entry) => entry.fileDiff));
   const codeViewReveal = useCodeViewFileReveal();
   // Lazy files that sat above the saved position load again only when asked for.
   const codeViewScroll = useCodeViewScrollRestore(
@@ -1298,472 +1305,474 @@ export default function DiffPanel({
     }
   };
 
-  // Two pickers leave no room for these in a phone-width panel, where a split view cannot fit anyway.
-  const narrowHeaderHidden =
-    repositorySections.length > 0 ? "@max-[30rem]/diff-header:hidden" : undefined;
-  const headerRow = (
-    <>
-      <div className="@container/diff-refs flex min-w-0 flex-1 items-center gap-3 [-webkit-app-region:no-drag]">
-        <DropdownMenu
-          onOpenChange={(open) => {
-            setScopeMenuOpen(open);
-            if (!open) setOpenCommitMenu(null);
-          }}
+  const scopeRow = (
+    <div className="@container/diff-refs flex min-w-0 flex-1 items-center gap-3 [-webkit-app-region:no-drag]">
+      <DropdownMenu
+        onOpenChange={(open) => {
+          setScopeMenuOpen(open);
+          if (!open) setOpenCommitMenu(null);
+        }}
+      >
+        <DropdownMenuTrigger
+          render={<Button size="xs" variant="secondary" />}
+          className={cn(
+            "max-w-full shrink-0",
+            headerCommitSha !== null && "min-w-0 shrink",
+            repositorySections.length > 0 && "min-w-14 shrink",
+          )}
+          aria-label={gt`Diff scope: ${{ scope: selectedScopeLabel }}`}
+          data-workspace-focus-default
         >
-          <DropdownMenuTrigger
-            render={<Button size="xs" variant="secondary" />}
-            className={cn(
-              "max-w-full",
-              headerCommitSha !== null && "min-w-0 shrink",
-              repositorySections.length > 0 && "min-w-14 shrink",
-            )}
-            aria-label={gt`Diff scope: ${{ scope: selectedScopeLabel }}`}
-            data-workspace-focus-default
-          >
-            <span className="truncate" dir={textDirection(selectedScopeLabel)}>
-              {selectedScopeLabel}
+          <span className="truncate" dir={textDirection(selectedScopeLabel)}>
+            {selectedScopeLabel}
+          </span>
+          <ChevronDownIcon className="size-3.5 shrink-0 opacity-70" />
+        </DropdownMenuTrigger>
+        {headerCommitSha !== null ? (
+          selectedCommitUrl ? (
+            <SharedTooltipTrigger
+              render={
+                <a
+                  href={selectedCommitUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 font-mono text-xs text-muted-foreground underline underline-offset-4"
+                  onClick={(event) => openCommitUrl(event, selectedCommitUrl)}
+                />
+              }
+              label={selectedCommitUrl}
+            >
+              {headerCommitSha.slice(0, 7)}
+            </SharedTooltipTrigger>
+          ) : (
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+              {headerCommitSha.slice(0, 7)}
             </span>
-            <ChevronDownIcon className="size-3.5 shrink-0 opacity-70" />
-          </DropdownMenuTrigger>
-          {headerCommitSha !== null ? (
-            selectedCommitUrl ? (
-              <SharedTooltipTrigger
-                render={
-                  <a
-                    href={selectedCommitUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 font-mono text-xs text-muted-foreground underline underline-offset-4"
-                    onClick={(event) => openCommitUrl(event, selectedCommitUrl)}
-                  />
-                }
-                label={selectedCommitUrl}
-              >
-                {headerCommitSha.slice(0, 7)}
-              </SharedTooltipTrigger>
-            ) : (
-              <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                {headerCommitSha.slice(0, 7)}
-              </span>
-            )
-          ) : null}
-          <DropdownMenuContent align="start">
-            <DropdownMenuRadioGroup value={selectedScopeValue} onValueChange={selectScopeValue}>
-              {turnDiffsOnly ? null : (
-                <>
-                  <DropdownMenuRadioItem value="branch" closeOnClick>
-                    <span>
-                      <T>Changes</T>
-                    </span>
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="unstaged" closeOnClick>
-                    <span>
-                      <T>Uncommitted</T>
-                    </span>
-                  </DropdownMenuRadioItem>
-                </>
-              )}
-              <DropdownMenuRadioItem value="latest" closeOnClick>
-                <span>
-                  <T>Latest turn</T>
-                </span>
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-            {orderedTurnDiffSummaries.length > 0 ? (
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <T context="agent turn">Turn</T>
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  <DropdownMenuRadioGroup
-                    value={selectedTurnValue}
-                    onValueChange={selectScopeValue}
-                  >
-                    {orderedTurnDiffSummaries.map((summary) => {
-                      const turnCount = summary.checkpointTurnCount;
-                      return (
-                        <DropdownMenuRadioItem
-                          key={summary.runId}
-                          value={`turn:${summary.runId}`}
-                          closeOnClick
-                        >
-                          <span className="flex items-center gap-2">
-                            <span>
-                              <T>
-                                Turn <Var>{turnCount}</Var>
-                              </T>
-                            </span>
-                            <span className="ml-auto text-xs tabular-nums text-muted-foreground">
-                              {formatShortTimestamp(summary.completedAt, settings.timestampFormat)}
-                            </span>
-                          </span>
-                        </DropdownMenuRadioItem>
-                      );
-                    })}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            ) : null}
+          )
+        ) : null}
+        <DropdownMenuContent align="start">
+          <DropdownMenuRadioGroup value={selectedScopeValue} onValueChange={selectScopeValue}>
             {turnDiffsOnly ? null : (
-              <DropdownMenuSub
-                onOpenChange={(open) => {
-                  setOpenCommitMenu(open ? (branchCommitsQuery.data ?? null) : null);
-                  if (!open || branchCommitsQuery.isPending) return;
-                  // The menu keeps the list it opened with; the refreshed one shows next time.
-                  branchCommitsQuery.refresh();
-                }}
-              >
-                <DropdownMenuSubTrigger>
-                  <T>Commits</T>
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="max-h-80 w-96">
-                  <DropdownMenuRadioGroup
-                    value={selectedCommitValue}
-                    onValueChange={selectScopeValue}
-                  >
-                    {branchCommits?.commits.map((commit) => {
-                      const commitUrl = projectCommitUrl(commitLinkIdentity, commit.sha);
-                      return (
-                        <div
-                          key={commit.sha}
-                          className={cn(
-                            "flex items-center rounded-sm hover:bg-accent has-data-highlighted:bg-accent has-focus-visible:bg-accent [&_[data-checked]]:bg-transparent [&_[data-highlighted]]:bg-transparent",
-                            selectedCommitSha === commit.sha && "bg-foreground/[0.08]",
-                          )}
-                        >
-                          <SharedTooltipTrigger
-                            render={
-                              <DropdownMenuRadioItem
-                                className="min-w-0 flex-1"
-                                value={`commit:${commit.sha}`}
-                                closeOnClick
-                              />
-                            }
-                            label={<div dir={textDirection(commit.subject)}>{commit.subject}</div>}
-                            side="right"
-                            className="max-w-80"
-                          >
-                            <span className="flex items-center gap-3">
-                              <span
-                                className="min-w-0 flex-1 truncate"
-                                dir={textDirection(commit.subject)}
-                              >
-                                {commit.subject}
-                              </span>
-                              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                                {formatRelativeTimeLabel(commit.committedAt, undefined, messages)}
-                              </span>
-                            </span>
-                          </SharedTooltipTrigger>
-                          {commitUrl ? (
-                            <DropdownMenuItem
-                              className="shrink-0"
-                              render={
-                                <a
-                                  href={commitUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  aria-label={gt`Open commit ${{ sha: commit.sha.slice(0, 7) }}`}
-                                />
-                              }
-                              onClick={(event) => openCommitUrl(event, commitUrl)}
-                            >
-                              <span className="font-mono text-xs text-muted-foreground underline underline-offset-4">
-                                {commit.sha.slice(0, 7)}
-                              </span>
-                            </DropdownMenuItem>
-                          ) : (
-                            <span className="shrink-0 px-2 font-mono text-xs text-muted-foreground">
-                              {commit.sha.slice(0, 7)}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </DropdownMenuRadioGroup>
-                  {branchCommitsQuery.error ? (
-                    <DropdownMenuItem disabled>{branchCommitsQuery.error}</DropdownMenuItem>
-                  ) : !canReadFiles ? (
-                    <DropdownMenuItem disabled>
-                      {fileAccess.isPending
-                        ? gt`Checking file access...`
-                        : (fileAccess.error ?? gt`This connection cannot read local diffs.`)}
-                    </DropdownMenuItem>
-                  ) : branchCommits === null ? (
-                    <DropdownMenuItem disabled>
-                      <T>Loading commits...</T>
-                    </DropdownMenuItem>
-                  ) : branchCommits.commits.length === 0 ? (
-                    <DropdownMenuItem disabled>
-                      <T>No commits on this branch.</T>
-                    </DropdownMenuItem>
-                  ) : branchCommits.truncated ? (
-                    <DropdownMenuItem disabled>
-                      {gt`${plural(
-                        { count: branchCommits.commits.length },
-                        {
-                          one: part`Showing latest ${{ count: branchCommits.commits.length }} commits`,
-                          other: part`Showing latest ${{ count: branchCommits.commits.length }} commits`,
-                        },
-                      )}`}
-                    </DropdownMenuItem>
-                  ) : null}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {isGitSelection && gitRepositories.length > 0 && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button size="xs" variant="ghost-muted" />}
-              className="min-w-14 max-w-48 shrink"
-              aria-label={gt`Repository: ${{ name: gitRepository?.name ?? threadFolderName }}`}
-            >
-              <span className="truncate">{gitRepository?.name ?? threadFolderName}</span>
-              <ChevronDownIcon className="size-3.5 shrink-0 opacity-70" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-80 max-w-72">
-              <DropdownMenuRadioGroup
-                value={gitRepository?.repositoryPath ?? THREAD_FOLDER}
-                onValueChange={selectGitRepository}
-              >
-                {threadFolderIsRepo ? (
-                  <DropdownMenuRadioItem value={THREAD_FOLDER} closeOnClick>
-                    <span className="min-w-0 truncate">{threadFolderName}</span>
-                  </DropdownMenuRadioItem>
-                ) : null}
-                {gitRepositories.map((repository) => (
-                  <DropdownMenuRadioItem
-                    key={repository.repositoryPath}
-                    value={repository.repositoryPath}
-                    closeOnClick
-                  >
-                    <span className="min-w-0 truncate">{repository.name}</span>
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        {repositorySections.length > 0 && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button size="xs" variant="ghost-muted" />}
-              className="min-w-14 max-w-48 shrink"
-              aria-label={gt`Repository: ${{ name: selectedSection?.name ?? gt`All repositories` }}`}
-            >
-              <span className="truncate">{selectedSection?.name ?? gt`All repositories`}</span>
-              <ChevronDownIcon className="size-3.5 shrink-0 opacity-70" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-80 max-w-72">
-              <DropdownMenuRadioGroup
-                value={selectedSection?.key ?? ALL_REPOSITORIES}
-                onValueChange={selectRepository}
-              >
-                <DropdownMenuRadioItem value={ALL_REPOSITORIES} closeOnClick>
+              <>
+                <DropdownMenuRadioItem value="branch" closeOnClick>
                   <span>
-                    <T>All repositories</T>
+                    <T>Changes</T>
                   </span>
                 </DropdownMenuRadioItem>
-                {repositorySections.map((section) => (
-                  <DropdownMenuRadioItem key={section.key} value={section.key} closeOnClick>
-                    <span className="flex min-w-0 items-center gap-3">
-                      <span className="min-w-0 truncate">{section.name}</span>
-                      {section.relativePath !== "" && section.relativePath !== section.name ? (
-                        <span className="ml-auto min-w-0 truncate text-xs text-muted-foreground">
-                          {section.relativePath}
-                        </span>
-                      ) : null}
-                    </span>
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        {canSelectBranchBase && (
-          <div
-            className="flex min-w-0 max-w-full items-center gap-2 overflow-hidden text-xs text-muted-foreground"
-            aria-label={gt`Comparing ${{ head: comparisonHeadRef }} against ${{ base: comparisonBaseRef }}`}
-          >
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  // Too narrow for both refs, keep the target readable and drop the head, which
-                  // is the thread's own branch.
-                  <span className="flex min-w-[min(3rem,calc(100%-2.75rem))] items-center gap-2 overflow-hidden @max-[20rem]/diff-refs:hidden" />
-                }
-              >
-                <span className="min-w-0 max-w-48 truncate">{comparisonHeadRef}</span>
-                <ArrowRightIcon className="size-3.5 shrink-0 opacity-70" />
-              </TooltipTrigger>
-              <TooltipPopup side="top">
-                {`${comparisonHeadRef} → ${comparisonBaseRef}`}
-              </TooltipPopup>
-            </Tooltip>
-            <SharedTooltipTrigger
-              render={<span aria-hidden className="hidden @max-[20rem]/diff-refs:inline" />}
-              label={`${comparisonHeadRef} → ${comparisonBaseRef}`}
-            >
-              <T>vs</T>
-            </SharedTooltipTrigger>
-            <Combobox
-              items={baseRefItems}
-              filteredItems={filteredBaseRefItems}
-              value={selectedBaseRef ?? AUTOMATIC_BASE_REF}
-              onOpenChange={(open) => {
-                setBaseRefPickerOpen(open);
-                if (!open) setBaseRefQuery("");
-              }}
-              onValueChange={(value) => {
-                if (!value) return;
-                selectBranchBaseRef(value === AUTOMATIC_BASE_REF ? null : value);
-              }}
-              autoHighlight
-            >
-              <ComboboxTrigger
-                render={<Button variant="ghost-muted" size="xs" />}
-                className="min-w-9 max-w-48 shrink-0"
-                aria-label={gt`Change comparison target. Currently ${{ base: comparisonBaseRef }}`}
-              >
-                <span className="min-w-0 truncate">{comparisonBaseRef}</span>
-                <ChevronDownIcon className="size-3.5 shrink-0 opacity-70" />
-              </ComboboxTrigger>
-              <ComboboxPopup
-                align="start"
-                className="w-72 min-w-0 max-w-[calc(100vw-1rem)] overflow-hidden"
-              >
-                <ComboboxSearchInput
-                  placeholder={gt`Search refs...`}
-                  value={baseRefQuery}
-                  onChange={(event) => setBaseRefQuery(event.target.value)}
-                />
-                <div className="grid shrink-0 grid-cols-[1rem_minmax(0,1fr)] items-center gap-2 border-b border-border/70 ps-3 pe-6.5 pt-2 pb-1.5 font-medium text-3xs text-muted-foreground uppercase tracking-wide">
-                  <span aria-hidden="true" />
-                  <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_2rem] items-center">
-                    <span>
-                      <T context="git branch">Branch</T>
-                    </span>
-                    <span className="text-right">
-                      <T context="git remote">Remote</T>
-                    </span>
-                  </div>
-                </div>
-                <ComboboxEmpty>
-                  <T>No matching refs.</T>
-                </ComboboxEmpty>
-                <ComboboxList className="min-w-0 overflow-x-hidden" scrollAreaClassName="max-h-64">
-                  {(item: string) => {
-                    if (item === AUTOMATIC_BASE_REF) {
-                      return (
-                        <ComboboxItem
-                          key={AUTOMATIC_BASE_REF}
-                          className="w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)]"
-                          value={AUTOMATIC_BASE_REF}
-                        >
-                          <span className="block min-w-0 truncate">
-                            <T context="compare against the default base ref">Automatic</T>
+                <DropdownMenuRadioItem value="unstaged" closeOnClick>
+                  <span>
+                    <T>Uncommitted</T>
+                  </span>
+                </DropdownMenuRadioItem>
+              </>
+            )}
+            <DropdownMenuRadioItem value="latest" closeOnClick>
+              <span>
+                <T>Latest turn</T>
+              </span>
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+          {orderedTurnDiffSummaries.length > 0 ? (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <T context="agent turn">Turn</T>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup value={selectedTurnValue} onValueChange={selectScopeValue}>
+                  {orderedTurnDiffSummaries.map((summary) => {
+                    const turnCount = summary.checkpointTurnCount;
+                    return (
+                      <DropdownMenuRadioItem
+                        key={summary.runId}
+                        value={`turn:${summary.runId}`}
+                        closeOnClick
+                      >
+                        <span className="flex items-center gap-2">
+                          <span>
+                            <T>
+                              Turn <Var>{turnCount}</Var>
+                            </T>
                           </span>
-                        </ComboboxItem>
-                      );
-                    }
-                    const choice = baseRefChoiceByItem.get(item);
-                    if (!choice) return null;
-                    const hasBoth = choice.local !== null && choice.remote !== null;
-                    const useRemote = choice.remote?.name === item;
+                          <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+                            {formatShortTimestamp(summary.completedAt, settings.timestampFormat)}
+                          </span>
+                        </span>
+                      </DropdownMenuRadioItem>
+                    );
+                  })}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          ) : null}
+          {turnDiffsOnly ? null : (
+            <DropdownMenuSub
+              onOpenChange={(open) => {
+                setOpenCommitMenu(open ? (branchCommitsQuery.data ?? null) : null);
+                if (!open || branchCommitsQuery.isPending) return;
+                // The menu keeps the list it opened with; the refreshed one shows next time.
+                branchCommitsQuery.refresh();
+              }}
+            >
+              <DropdownMenuSubTrigger>
+                <T>Commits</T>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="max-h-80 w-96">
+                <DropdownMenuRadioGroup
+                  value={selectedCommitValue}
+                  onValueChange={selectScopeValue}
+                >
+                  {branchCommits?.commits.map((commit) => {
+                    const commitUrl = projectCommitUrl(commitLinkIdentity, commit.sha);
+                    return (
+                      <div
+                        key={commit.sha}
+                        className={cn(
+                          "flex items-center rounded-sm hover:bg-accent has-data-highlighted:bg-accent has-focus-visible:bg-accent [&_[data-checked]]:bg-transparent [&_[data-highlighted]]:bg-transparent",
+                          selectedCommitSha === commit.sha && "bg-foreground/[0.08]",
+                        )}
+                      >
+                        <SharedTooltipTrigger
+                          render={
+                            <DropdownMenuRadioItem
+                              className="min-w-0 flex-1"
+                              value={`commit:${commit.sha}`}
+                              closeOnClick
+                            />
+                          }
+                          label={<div dir={textDirection(commit.subject)}>{commit.subject}</div>}
+                          side="right"
+                          className="max-w-80"
+                        >
+                          <span className="flex items-center gap-3">
+                            <span
+                              className="min-w-0 flex-1 truncate"
+                              dir={textDirection(commit.subject)}
+                            >
+                              {commit.subject}
+                            </span>
+                            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                              {formatRelativeTimeLabel(commit.committedAt, undefined, messages)}
+                            </span>
+                          </span>
+                        </SharedTooltipTrigger>
+                        {commitUrl ? (
+                          <DropdownMenuItem
+                            className="shrink-0"
+                            render={
+                              <a
+                                href={commitUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={gt`Open commit ${{ sha: commit.sha.slice(0, 7) }}`}
+                              />
+                            }
+                            onClick={(event) => openCommitUrl(event, commitUrl)}
+                          >
+                            <span className="font-mono text-xs text-muted-foreground underline underline-offset-4">
+                              {commit.sha.slice(0, 7)}
+                            </span>
+                          </DropdownMenuItem>
+                        ) : (
+                          <span className="shrink-0 px-2 font-mono text-xs text-muted-foreground">
+                            {commit.sha.slice(0, 7)}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </DropdownMenuRadioGroup>
+                {branchCommitsQuery.error ? (
+                  <DropdownMenuItem disabled>{branchCommitsQuery.error}</DropdownMenuItem>
+                ) : !canReadFiles ? (
+                  <DropdownMenuItem disabled>
+                    {fileAccess.isPending
+                      ? gt`Checking file access...`
+                      : (fileAccess.error ?? gt`This connection cannot read local diffs.`)}
+                  </DropdownMenuItem>
+                ) : branchCommits === null ? (
+                  <DropdownMenuItem disabled>
+                    <T>Loading commits...</T>
+                  </DropdownMenuItem>
+                ) : branchCommits.commits.length === 0 ? (
+                  <DropdownMenuItem disabled>
+                    <T>No commits on this branch.</T>
+                  </DropdownMenuItem>
+                ) : branchCommits.truncated ? (
+                  <DropdownMenuItem disabled>
+                    {gt`${plural(
+                      { count: branchCommits.commits.length },
+                      {
+                        one: part`Showing latest ${{ count: branchCommits.commits.length }} commits`,
+                        other: part`Showing latest ${{ count: branchCommits.commits.length }} commits`,
+                      },
+                    )}`}
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {isGitSelection && gitRepositories.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Button size="xs" variant="ghost-muted" />}
+            className="min-w-14 max-w-48 shrink"
+            aria-label={gt`Repository: ${{ name: gitRepository?.name ?? threadFolderName }}`}
+          >
+            <span className="truncate">{gitRepository?.name ?? threadFolderName}</span>
+            <ChevronDownIcon className="size-3.5 shrink-0 opacity-70" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-h-80 max-w-72">
+            <DropdownMenuRadioGroup
+              value={gitRepository?.repositoryPath ?? THREAD_FOLDER}
+              onValueChange={selectGitRepository}
+            >
+              {threadFolderIsRepo ? (
+                <DropdownMenuRadioItem value={THREAD_FOLDER} closeOnClick>
+                  <span className="min-w-0 truncate">{threadFolderName}</span>
+                </DropdownMenuRadioItem>
+              ) : null}
+              {gitRepositories.map((repository) => (
+                <DropdownMenuRadioItem
+                  key={repository.repositoryPath}
+                  value={repository.repositoryPath}
+                  closeOnClick
+                >
+                  <span className="min-w-0 truncate">{repository.name}</span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {repositorySections.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Button size="xs" variant="ghost-muted" />}
+            className="min-w-14 max-w-48 shrink"
+            aria-label={gt`Repository: ${{ name: selectedSection?.name ?? gt`All repositories` }}`}
+          >
+            <span className="truncate">{selectedSection?.name ?? gt`All repositories`}</span>
+            <ChevronDownIcon className="size-3.5 shrink-0 opacity-70" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-h-80 max-w-72">
+            <DropdownMenuRadioGroup
+              value={selectedSection?.key ?? ALL_REPOSITORIES}
+              onValueChange={selectRepository}
+            >
+              <DropdownMenuRadioItem value={ALL_REPOSITORIES} closeOnClick>
+                <span>
+                  <T>All repositories</T>
+                </span>
+              </DropdownMenuRadioItem>
+              {repositorySections.map((section) => (
+                <DropdownMenuRadioItem key={section.key} value={section.key} closeOnClick>
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="min-w-0 truncate">{section.name}</span>
+                    {section.relativePath !== "" && section.relativePath !== section.name ? (
+                      <span className="ml-auto min-w-0 truncate text-xs text-muted-foreground">
+                        {section.relativePath}
+                      </span>
+                    ) : null}
+                  </span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {canSelectBranchBase && (
+        <div
+          className="flex min-w-0 max-w-full items-center gap-2 overflow-hidden text-xs text-muted-foreground"
+          aria-label={gt`Comparing ${{ head: comparisonHeadRef }} against ${{ base: comparisonBaseRef }}`}
+        >
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                // Too narrow for both refs, keep the target readable and drop the head, which
+                // is the thread's own branch.
+                <span className="flex min-w-[min(3rem,calc(100%-2.75rem))] items-center gap-2 overflow-hidden @max-[20rem]/diff-refs:hidden" />
+              }
+            >
+              <span className="min-w-0 max-w-48 truncate">{comparisonHeadRef}</span>
+              <ArrowRightIcon className="size-3.5 shrink-0 opacity-70" />
+            </TooltipTrigger>
+            <TooltipPopup side="top">{`${comparisonHeadRef} → ${comparisonBaseRef}`}</TooltipPopup>
+          </Tooltip>
+          <SharedTooltipTrigger
+            render={<span aria-hidden className="hidden @max-[20rem]/diff-refs:inline" />}
+            label={`${comparisonHeadRef} → ${comparisonBaseRef}`}
+          >
+            <T>vs</T>
+          </SharedTooltipTrigger>
+          <Combobox
+            items={baseRefItems}
+            filteredItems={filteredBaseRefItems}
+            value={selectedBaseRef ?? AUTOMATIC_BASE_REF}
+            onOpenChange={(open) => {
+              setBaseRefPickerOpen(open);
+              if (!open) setBaseRefQuery("");
+            }}
+            onValueChange={(value) => {
+              if (!value) return;
+              selectBranchBaseRef(value === AUTOMATIC_BASE_REF ? null : value);
+            }}
+            autoHighlight
+          >
+            <ComboboxTrigger
+              render={<Button variant="ghost-muted" size="xs" />}
+              className="min-w-9 max-w-48 shrink"
+              aria-label={gt`Change comparison target. Currently ${{ base: comparisonBaseRef }}`}
+            >
+              <span className="min-w-0 truncate">{comparisonBaseRef}</span>
+              <ChevronDownIcon className="size-3.5 shrink-0 opacity-70" />
+            </ComboboxTrigger>
+            <ComboboxPopup
+              align="start"
+              className="w-72 min-w-0 max-w-[calc(100vw-1rem)] overflow-hidden"
+            >
+              <ComboboxSearchInput
+                placeholder={gt`Search refs...`}
+                value={baseRefQuery}
+                onChange={(event) => setBaseRefQuery(event.target.value)}
+              />
+              <div className="grid shrink-0 grid-cols-[1rem_minmax(0,1fr)] items-center gap-2 border-b border-border/70 ps-3 pe-6.5 pt-2 pb-1.5 font-medium text-3xs text-muted-foreground uppercase tracking-wide">
+                <span aria-hidden="true" />
+                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_2rem] items-center">
+                  <span>
+                    <T context="git branch">Branch</T>
+                  </span>
+                  <span className="text-right">
+                    <T context="git remote">Remote</T>
+                  </span>
+                </div>
+              </div>
+              <ComboboxEmpty>
+                <T>No matching refs.</T>
+              </ComboboxEmpty>
+              <ComboboxList className="min-w-0 overflow-x-hidden" scrollAreaClassName="max-h-64">
+                {(item: string) => {
+                  if (item === AUTOMATIC_BASE_REF) {
                     return (
                       <ComboboxItem
-                        key={choice.id}
+                        key={AUTOMATIC_BASE_REF}
                         className="w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)]"
-                        value={item}
+                        value={AUTOMATIC_BASE_REF}
                       >
-                        <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem] items-center overflow-hidden">
-                          <span className="block min-w-0 truncate pe-2">{choice.label}</span>
-                          {hasBoth ? (
-                            <div
-                              className="flex justify-end"
-                              onClick={(event) => event.stopPropagation()}
-                              onPointerDown={(event) => event.stopPropagation()}
-                            >
-                              <Switch
-                                aria-label={gt`Use remote version of ${{ ref: choice.label }}`}
-                                checked={useRemote}
-                                className="[--thumb-size:--spacing(3)]"
-                                onCheckedChange={(checked) => {
-                                  const nextRef = checked
-                                    ? choice.remote?.name
-                                    : choice.local?.name;
-                                  if (nextRef) selectBranchBaseRef(nextRef);
-                                }}
-                              />
-                            </div>
-                          ) : choice.remote ? (
-                            <SharedTooltipTrigger
-                              render={
-                                <span className="flex justify-end text-muted-foreground">
-                                  <CheckIcon
-                                    role="img"
-                                    aria-label={gt`Remote only`}
-                                    className="size-3"
-                                  />
-                                </span>
-                              }
-                              label={
-                                <>
-                                  <T>Remote only</T>
-                                </>
-                              }
-                            />
-                          ) : null}
-                        </div>
+                        <span className="block min-w-0 truncate">
+                          <T context="compare against the default base ref">Automatic</T>
+                        </span>
                       </ComboboxItem>
                     );
-                  }}
-                </ComboboxList>
-              </ComboboxPopup>
-            </Combobox>
-          </div>
-        )}
-      </div>
-      <div
-        className={cn(
-          "flex shrink-0 items-center gap-1 [-webkit-app-region:no-drag]",
-          headerCommitSha !== null && "gap-0",
-        )}
-      >
-        {codeViewFiles.length > 0 || (isGitSelection && selectedGitSource?.files?.length) ? (
-          <span className={cn("contents", narrowHeaderHidden)}>
-            <DiffStatLabel
-              additions={diffLineStat.additions}
-              deletions={diffLineStat.deletions}
-              className="mr-1 text-2xs"
-              layout="inline"
+                  }
+                  const choice = baseRefChoiceByItem.get(item);
+                  if (!choice) return null;
+                  const hasBoth = choice.local !== null && choice.remote !== null;
+                  const useRemote = choice.remote?.name === item;
+                  return (
+                    <ComboboxItem
+                      key={choice.id}
+                      className="w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)]"
+                      value={item}
+                    >
+                      <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem] items-center overflow-hidden">
+                        <span className="block min-w-0 truncate pe-2">{choice.label}</span>
+                        {hasBoth ? (
+                          <div
+                            className="flex justify-end"
+                            onClick={(event) => event.stopPropagation()}
+                            onPointerDown={(event) => event.stopPropagation()}
+                          >
+                            <Switch
+                              aria-label={gt`Use remote version of ${{ ref: choice.label }}`}
+                              checked={useRemote}
+                              className="[--thumb-size:--spacing(3)]"
+                              onCheckedChange={(checked) => {
+                                const nextRef = checked ? choice.remote?.name : choice.local?.name;
+                                if (nextRef) selectBranchBaseRef(nextRef);
+                              }}
+                            />
+                          </div>
+                        ) : choice.remote ? (
+                          <SharedTooltipTrigger
+                            render={
+                              <span className="flex justify-end text-muted-foreground">
+                                <CheckIcon
+                                  role="img"
+                                  aria-label={gt`Remote only`}
+                                  className="size-3"
+                                />
+                              </span>
+                            }
+                            label={
+                              <>
+                                <T>Remote only</T>
+                              </>
+                            }
+                          />
+                        ) : null}
+                      </div>
+                    </ComboboxItem>
+                  );
+                }}
+              </ComboboxList>
+            </ComboboxPopup>
+          </Combobox>
+        </div>
+      )}
+    </div>
+  );
+  const hideTestsToggle = (
+    <>
+      {testFileCount > 0 && (
+        <SharedTooltipTrigger
+          render={
+            <Toggle
+              aria-label={gt`Hide test files`}
+              variant="ghost"
+              size="xs"
+              pressed={hideTestFiles}
+              onPressedChange={(pressed) => setHideTestFiles(Boolean(pressed))}
             />
-          </span>
+          }
+          label={
+            hideTestFiles
+              ? gt`${plural(
+                  { count: testFileCount },
+                  {
+                    one: part`Show ${{ count: testFileCount }} hidden test file`,
+                    other: part`Show ${{ count: testFileCount }} hidden test files`,
+                  },
+                )}`
+              : gt`Hide test files`
+          }
+        >
+          <FlaskConicalOffIcon className="size-3.5" />
+        </SharedTooltipTrigger>
+      )}
+    </>
+  );
+  const contentToolbar = (
+    <div className={WORKSPACE_ISLAND_HEADER_CLASS} data-surface-subheader>
+      {/* The list beside it names the scope; here only a screen reader needs it again. */}
+      <div className="flex min-w-0 flex-1 items-center overflow-hidden text-xs">
+        <span className="sr-only">{selectedScopeLabel}</span>
+        {codeViewFiles.length > 0 || (isGitSelection && selectedGitSource?.files?.length) ? (
+          <DiffStatLabel
+            additions={diffLineStat.additions}
+            deletions={diffLineStat.deletions}
+            className="ms-1 @max-xs/preview-pane:hidden"
+          />
         ) : null}
-        {canRefreshGitDiff && (
-          <SharedTooltipTrigger
-            render={
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label={isRefreshingDiff ? gt`Refreshing diff` : gt`Refresh diff`}
-                onClick={refreshDiffFromUserAction}
-              />
-            }
-            label={isRefreshingDiff ? gt`Refreshing diff…` : gt`Refresh diff`}
-          >
-            <RefreshIcon size="sm" refreshing={isRefreshingDiff} />
-          </SharedTooltipTrigger>
-        )}
+      </div>
+      <div className="flex shrink-0 items-center gap-0.5">
         {diffFileKeys.length > 0 && (
           <SharedTooltipTrigger
             render={
               <Button
                 type="button"
-                size="icon-sm"
+                size="icon-xs"
                 variant="ghost"
                 aria-label={allDiffFilesCollapsed ? gt`Expand all files` : gt`Collapse all files`}
                 onClick={toggleDiffFileCollapse}
@@ -1778,33 +1787,32 @@ export default function DiffPanel({
             )}
           </SharedTooltipTrigger>
         )}
-        <span className={cn("contents", narrowHeaderHidden)}>
-          <ToggleGroup
-            aria-label={gt`Diff layout`}
-            className="shrink-0"
-            variant="segmented"
-            value={[diffLayout]}
-            onValueChange={(value) => {
-              const next = value[0];
-              if (next === "stacked" || next === "split") {
-                updateClientSettings({ diffLayout: next });
-              }
-            }}
-          >
-            <Toggle aria-label={gt`Stacked diff view`} value="stacked">
-              <Rows3Icon className="size-3.5" />
-            </Toggle>
-            <Toggle aria-label={gt`Split diff view`} value="split">
-              <Columns2Icon className="size-3.5" />
-            </Toggle>
-          </ToggleGroup>
-        </span>
+        <ToggleGroup
+          aria-label={gt`Diff layout`}
+          className="shrink-0 @max-sm/preview-pane:hidden"
+          variant="ghost"
+          size="xs"
+          value={[diffLayout]}
+          onValueChange={(value) => {
+            const next = value[0];
+            if (next === "stacked" || next === "split") {
+              updateClientSettings({ diffLayout: next });
+            }
+          }}
+        >
+          <Toggle aria-label={gt`Stacked diff view`} value="stacked">
+            <Rows3Icon className="size-3.5" />
+          </Toggle>
+          <Toggle className="ms-0.5" aria-label={gt`Split diff view`} value="split">
+            <Columns2Icon className="size-3.5" />
+          </Toggle>
+        </ToggleGroup>
         <SharedTooltipTrigger
           render={
             <Toggle
               aria-label={wordWrap ? gt`Disable diff line wrapping` : gt`Enable diff line wrapping`}
               variant="ghost"
-              size="sm"
+              size="xs"
               pressed={wordWrap}
               onPressedChange={(pressed) => {
                 setWordWrapOverride(Boolean(pressed));
@@ -1822,7 +1830,7 @@ export default function DiffPanel({
                 diffIgnoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`
               }
               variant="ghost"
-              size="sm"
+              size="xs"
               pressed={diffIgnoreWhitespace}
               onPressedChange={(pressed) => {
                 useDiffPanelSessionStore.getState().setIgnoreWhitespace(Boolean(pressed));
@@ -1833,306 +1841,291 @@ export default function DiffPanel({
         >
           <PilcrowIcon className="size-3.5" />
         </SharedTooltipTrigger>
-        {testFileCount > 0 && (
+        {contentControls}
+      </div>
+    </div>
+  );
+
+  const unavailable = !activeThread ? (
+    <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-subtle-foreground">
+      <T>Select a thread to inspect turn diffs.</T>
+    </div>
+  ) : !isGitRepo && !hasRepositoryChanges && !toolCallSelection ? (
+    <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-subtle-foreground">
+      <T>Turn diffs are unavailable because this project is not a git repository.</T>
+    </div>
+  ) : selectedRunId !== null && orderedTurnDiffSummaries.length === 0 ? (
+    <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-subtle-foreground">
+      <T>No completed turns yet.</T>
+    </div>
+  ) : isGitSelection && !canReadFiles ? (
+    fileAccess.isPending ? (
+      <DiffPanelLoadingState label={gt`Checking file access...`} />
+    ) : (
+      <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-subtle-foreground">
+        {fileAccess.error ?? gt`This connection cannot read local diffs.`}
+      </div>
+    )
+  ) : null;
+  const emptySelectionLabel = hasNoNetChanges
+    ? gt`No net changes in this selection.`
+    : gt`No patch available for this selection.`;
+  const list = (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className={cn(WORKSPACE_ISLAND_HEADER_CLASS, "gap-1")} data-surface-subheader>
+        {scopeRow}
+        {canRefreshGitDiff && (
           <SharedTooltipTrigger
             render={
-              <Toggle
-                aria-label={gt`Hide test files`}
+              <Button
+                type="button"
+                size="icon"
                 variant="ghost"
-                size="sm"
-                pressed={hideTestFiles}
-                onPressedChange={(pressed) => setHideTestFiles(Boolean(pressed))}
+                aria-label={isRefreshingDiff ? gt`Refreshing diff` : gt`Refresh diff`}
+                onClick={refreshDiffFromUserAction}
               />
             }
-            label={
-              hideTestFiles
-                ? gt`${plural(
-                    { count: testFileCount },
-                    {
-                      one: part`Show ${{ count: testFileCount }} hidden test file`,
-                      other: part`Show ${{ count: testFileCount }} hidden test files`,
-                    },
-                  )}`
-                : gt`Hide test files`
-            }
+            label={isRefreshingDiff ? gt`Refreshing diff…` : gt`Refresh diff`}
           >
-            <FlaskConicalOffIcon className="size-3.5" />
-          </SharedTooltipTrigger>
-        )}
-        {diffFileKeys.length > 0 && (
-          <SharedTooltipTrigger
-            render={
-              <Toggle
-                aria-label={fileTreeOpen ? gt`Hide file tree` : gt`Show file tree`}
-                variant="ghost"
-                size="sm"
-                pressed={fileTreeOpen}
-                onPressedChange={(pressed) => setFileTreeOpen(Boolean(pressed))}
-              />
-            }
-            label={fileTreeOpen ? gt`Hide file tree` : gt`Show file tree`}
-          >
-            <FolderTreeIcon className="size-3.5" />
+            <RefreshIcon size="sm" refreshing={isRefreshingDiff} />
           </SharedTooltipTrigger>
         )}
       </div>
-    </>
-  );
-
-  return (
-    <DiffPanelShell mode={mode} header={headerRow}>
-      {!activeThread ? (
-        <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-subtle-foreground">
-          <T>Select a thread to inspect turn diffs.</T>
-        </div>
-      ) : !isGitRepo && !hasRepositoryChanges && !toolCallSelection ? (
-        <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-subtle-foreground">
-          <T>Turn diffs are unavailable because this project is not a git repository.</T>
-        </div>
-      ) : selectedRunId !== null && orderedTurnDiffSummaries.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-subtle-foreground">
-          <T>No completed turns yet.</T>
-        </div>
-      ) : isGitSelection && !canReadFiles ? (
-        fileAccess.isPending ? (
-          <DiffPanelLoadingState label={gt`Checking file access...`} />
+      {unavailable ??
+        (fileTreeEntries.length > 0 || testFileCount > 0 ? (
+          <DiffFileTree
+            ariaLabel={gt`${{ section: reviewSectionTitle }} files`}
+            entries={fileTreeEntries}
+            selectedPath={selectedFilePath}
+            revealRequestId={selectedFileRevealRequestId}
+            onSelectFile={(filePath) => {
+              onShowContent();
+              revealDiffFile(filePath);
+            }}
+            headerAccessory={hideTestsToggle}
+          />
+        ) : isLoadingSelectedPatch ? (
+          <DiffPanelLoadingState label={selectedPatchLoadingLabel} />
         ) : (
-          <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-subtle-foreground">
-            {fileAccess.error ?? gt`This connection cannot read local diffs.`}
+          <p className="px-3 py-4 text-xs text-muted-foreground">
+            {selectedPatchError ?? emptySelectionLabel}
+          </p>
+        ))}
+    </div>
+  );
+  const content = (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+      {preview?.incomplete && (selectedPatchError || !isLoadingSelectedPatch) && (
+        <p className="shrink-0 border-b border-border/70 bg-muted/40 px-3 py-1.5 text-2xs text-muted-foreground">
+          {selectedPatchError
+            ? gt`Showing tracked changes. Untracked changes could not be loaded. Refresh to retry.`
+            : gt`Showing tracked changes. Checking untracked files...`}
+        </p>
+      )}
+      {isSelectedPatchTruncated && !lazySource && (
+        <p className="shrink-0 border-b border-border/70 bg-muted/40 px-3 py-1.5 text-2xs text-muted-foreground">
+          {isGitSelection && selectedGitSource?.files && !preview?.incomplete
+            ? gt`This preview exceeds the size limit. Changes shown are incomplete. Totals include all changes.`
+            : gt`This preview exceeds the size limit. Changes shown are incomplete.`}
+        </p>
+      )}
+      {omittedToolCallFiles > 0 && (
+        <p className="shrink-0 border-b border-border/70 bg-muted/40 px-3 py-1.5 text-2xs text-muted-foreground">
+          {gt`This tool call changed ${{ recorded: recordedToolCallFileCount }} files. The recorded patch omits ${{ omitted: omittedToolCallFiles }} of them.`}
+        </p>
+      )}
+      {selectedPatchError && !renderablePatch && (
+        <div className="px-3">
+          <p className="mb-2 text-2xs text-error-foreground">{selectedPatchError}</p>
+        </div>
+      )}
+      {!renderablePatch && toolCallPreview && toolCallPreview.content.length > 0 ? (
+        <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3 text-xs">
+          <p className="text-muted-foreground">
+            <T>The provider recorded file content without a diff.</T>
+          </p>
+          {toolCallPreview.content.map(({ label, text }) => (
+            <div key={label} className="space-y-1">
+              <p className="text-muted-foreground">{label}</p>
+              <pre
+                className={cn(
+                  "overflow-auto font-mono text-2xs",
+                  wordWrap && "whitespace-pre-wrap wrap-break-word",
+                )}
+              >
+                {text === "" ? gt`Empty content.` : text}
+              </pre>
+            </div>
+          ))}
+        </div>
+      ) : !renderablePatch && !lazySource ? (
+        isLoadingSelectedPatch ? (
+          <DiffPanelLoadingState label={selectedPatchLoadingLabel} />
+        ) : (
+          <div className="flex h-full items-center justify-center px-3 py-2 text-xs text-subtle-foreground">
+            <p>{emptySelectionLabel}</p>
           </div>
         )
-      ) : (
-        <>
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-            {preview?.incomplete && (selectedPatchError || !isLoadingSelectedPatch) && (
-              <p className="shrink-0 border-b border-border/70 bg-muted/40 px-3 py-1.5 text-2xs text-muted-foreground">
-                {selectedPatchError
-                  ? gt`Showing tracked changes. Untracked changes could not be loaded. Refresh to retry.`
-                  : gt`Showing tracked changes. Checking untracked files...`}
-              </p>
-            )}
-            {isSelectedPatchTruncated && !lazySource && (
-              <p className="shrink-0 border-b border-border/70 bg-muted/40 px-3 py-1.5 text-2xs text-muted-foreground">
-                {isGitSelection && selectedGitSource?.files && !preview?.incomplete
-                  ? gt`This preview exceeds the size limit. Changes shown are incomplete. Totals include all changes.`
-                  : gt`This preview exceeds the size limit. Changes shown are incomplete.`}
-              </p>
-            )}
-            {omittedToolCallFiles > 0 && (
-              <p className="shrink-0 border-b border-border/70 bg-muted/40 px-3 py-1.5 text-2xs text-muted-foreground">
-                {gt`This tool call changed ${{ recorded: recordedToolCallFileCount }} files. The recorded patch omits ${{ omitted: omittedToolCallFiles }} of them.`}
-              </p>
-            )}
-            {selectedPatchError && !renderablePatch && (
-              <div className="px-3">
-                <p className="mb-2 text-2xs text-error-foreground">{selectedPatchError}</p>
-              </div>
-            )}
-            {!renderablePatch && toolCallPreview && toolCallPreview.content.length > 0 ? (
-              <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3 text-xs">
-                <p className="text-muted-foreground">
-                  <T>The provider recorded file content without a diff.</T>
-                </p>
-                {toolCallPreview.content.map(({ label, text }) => (
-                  <div key={label} className="space-y-1">
-                    <p className="text-muted-foreground">{label}</p>
-                    <pre
-                      className={cn(
-                        "overflow-auto font-mono text-2xs",
-                        wordWrap && "whitespace-pre-wrap wrap-break-word",
-                      )}
-                    >
-                      {text === "" ? gt`Empty content.` : text}
-                    </pre>
-                  </div>
-                ))}
-              </div>
-            ) : !renderablePatch && !lazySource ? (
-              isLoadingSelectedPatch ? (
-                <DiffPanelLoadingState label={selectedPatchLoadingLabel} />
-              ) : (
-                <div className="flex h-full items-center justify-center px-3 py-2 text-xs text-subtle-foreground">
-                  <p>
-                    {hasNoNetChanges
-                      ? gt`No net changes in this selection.`
-                      : gt`No patch available for this selection.`}
-                  </p>
-                </div>
-              )
-            ) : shownFileEntries.length === 0 && testFileCount > 0 ? (
-              <div className="flex h-full flex-wrap items-center justify-center gap-2 px-3 py-2 text-xs text-subtle-foreground">
-                <p>
-                  {gt`${plural(
-                    { count: testFileCount },
-                    {
-                      one: part`${{ count: testFileCount }} test file hidden`,
-                      other: part`${{ count: testFileCount }} test files hidden`,
+      ) : shownFileEntries.length === 0 && testFileCount > 0 ? (
+        <div className="flex h-full flex-wrap items-center justify-center gap-2 px-3 py-2 text-xs text-subtle-foreground">
+          <p>
+            {gt`${plural(
+              { count: testFileCount },
+              {
+                one: part`${{ count: testFileCount }} test file hidden`,
+                other: part`${{ count: testFileCount }} test files hidden`,
+              },
+            )}`}
+          </p>
+          <InlineButton onClick={() => setHideTestFiles(false)}>{gt`Show test files`}</InlineButton>
+        </div>
+      ) : (lazySource || renderablePatch?.kind === "files") && !workerPoolReady ? (
+        <DiffPanelLoadingState label={selectedPatchLoadingLabel} />
+      ) : lazySource || renderablePatch?.kind === "files" ? (
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <div
+            className="min-h-0 min-w-0 flex-1"
+            aria-keyshortcuts="Space Shift+Space"
+            onWheelCapture={codeViewReveal.cancel}
+            onTouchStartCapture={codeViewReveal.cancel}
+            onPointerDownCapture={codeViewReveal.cancel}
+            onKeyDownCapture={codeViewReveal.cancel}
+            onClickCapture={(event) => {
+              const action = getDiffHeaderClickAction(event.nativeEvent);
+              if (action?.type === "open") openDiffFile(action.filePath);
+              else if (action?.type === "toggle") toggleDiffFileCollapsed(action.fileKey);
+            }}
+            onContextMenuCapture={(event) => {
+              const composedPath = event.nativeEvent.composedPath?.() ?? [];
+              const title = composedPath.find(
+                (node): node is HTMLElement =>
+                  node instanceof HTMLElement && node.hasAttribute("data-title"),
+              );
+              const filePath = title?.textContent;
+              if (!filePath) return;
+              event.preventDefault();
+              const repositoryFile = repositoryFileTarget(filePath);
+              onFileContextMenu(
+                repositoryFile?.cwd === undefined
+                  ? {
+                      environmentId: activeThread?.environmentId ?? null,
+                      filePath,
+                      workspaceRoot: activeCwd,
+                      repositoryRoot: repositoryFile ? undefined : diffPathRepositoryRoot,
+                    }
+                  : {
+                      environmentId: activeThread?.environmentId ?? null,
+                      filePath: repositoryFile.path,
+                      workspaceRoot: repositoryFile.cwd,
                     },
-                  )}`}
-                </p>
-                <InlineButton onClick={() => setHideTestFiles(false)}>
-                  {gt`Show test files`}
-                </InlineButton>
-              </div>
-            ) : (lazySource || renderablePatch?.kind === "files") && !workerPoolReady ? (
-              <DiffPanelLoadingState label={selectedPatchLoadingLabel} />
-            ) : lazySource || renderablePatch?.kind === "files" ? (
-              <div className="flex min-h-0 flex-1 overflow-hidden">
-                <div
-                  className="min-h-0 min-w-0 flex-1"
-                  aria-keyshortcuts="Space Shift+Space"
-                  onWheelCapture={codeViewReveal.cancel}
-                  onTouchStartCapture={codeViewReveal.cancel}
-                  onPointerDownCapture={codeViewReveal.cancel}
-                  onKeyDownCapture={codeViewReveal.cancel}
-                  onClickCapture={(event) => {
-                    const action = getDiffHeaderClickAction(event.nativeEvent);
-                    if (action?.type === "open") openDiffFile(action.filePath);
-                    else if (action?.type === "toggle") toggleDiffFileCollapsed(action.fileKey);
-                  }}
-                  onContextMenuCapture={(event) => {
-                    const composedPath = event.nativeEvent.composedPath?.() ?? [];
-                    const title = composedPath.find(
-                      (node): node is HTMLElement =>
-                        node instanceof HTMLElement && node.hasAttribute("data-title"),
-                    );
-                    const filePath = title?.textContent;
-                    if (!filePath) return;
-                    event.preventDefault();
-                    const repositoryFile = repositoryFileTarget(filePath);
-                    onFileContextMenu(
-                      repositoryFile?.cwd === undefined
-                        ? {
-                            environmentId: activeThread?.environmentId ?? null,
-                            filePath,
-                            workspaceRoot: activeCwd,
-                            repositoryRoot: repositoryFile ? undefined : diffPathRepositoryRoot,
-                          }
-                        : {
-                            environmentId: activeThread?.environmentId ?? null,
-                            filePath: repositoryFile.path,
-                            workspaceRoot: repositoryFile.cwd,
-                          },
-                      event,
-                    );
-                  }}
-                >
-                  <AnnotatableCodeView
-                    key={collapseScopeKey ?? reviewSectionId}
-                    environmentId={activeThread?.environmentId}
-                    projectId={activeThread?.projectId}
-                    viewerRef={attachCodeView}
-                    onScroll={codeViewScroll.onScroll}
-                    codeViewKey={codeViewMountKey}
-                    className="h-full min-h-0 overflow-auto"
-                    files={codeViewFiles}
-                    pendingFiles={pendingFiles}
-                    renderCodeViewFooter={renderLoadingBoundary}
-                    sectionId={reviewSectionId}
-                    sectionTitle={reviewSectionTitle}
-                    composerDraftTarget={composerDraftTarget}
-                    renderHeaderFilenameSuffix={(fileDiff) => {
-                      const path = resolveFileDiffPath(fileDiff);
-                      const state = fileStates.get(path);
-                      return (
-                        <DiffFileHeaderSuffix
-                          filePath={path}
-                          workspaceRoot={activeCwd}
-                          hasStat={fileStats.has(path)}
-                          error={state?.error ?? false}
-                          truncated={state?.truncated ?? false}
-                          onRetry={retry}
-                        />
-                      );
-                    }}
-                    {...(lazySource
-                      ? {
-                          unsafeCSSExtra:
-                            "[data-additions-count], [data-deletions-count] { display: none; }",
-                          renderHeaderMetadata: (fileDiff: FileDiffMetadata) => {
-                            const path = resolveFileDiffPath(fileDiff);
-                            const stat = repeatedStatPaths.has(path)
-                              ? undefined
-                              : fileStats.get(path);
-                            return stat ? (
-                              <DiffStatLabel
-                                additions={stat.additions}
-                                deletions={stat.deletions}
-                              />
-                            ) : null;
-                          },
-                        }
-                      : {})}
-                    onFileCollapsedChange={setDiffFileCollapsed}
-                    imagePreviewPath={imagePreviewPath}
-                    renderImagePreview={renderImagePreview}
-                    renderHeaderPrefix={(fileDiff, fileKey, collapsed) => {
-                      return (
-                        <DiffFileCollapseToggle
-                          filePath={resolveFileDiffPath(fileDiff)}
-                          fileKey={fileKey}
-                          collapsed={collapsed}
-                          needsLoad={Boolean(
-                            fileDiff.cacheKey?.endsWith(":pending") &&
-                            !collapsedDiffFileKeys.has(fileKey),
-                          )}
-                          onToggle={toggleDiffFileCollapsed}
-                          onLoadFile={requestFile}
-                        />
-                      );
-                    }}
-                    options={{
-                      diffStyle: diffLayout === "split" ? "split" : "unified",
-                      lineDiffType: "none",
-                      overflow: wordWrap ? "wrap" : "scroll",
-                      theme: diffThemeName,
-                      preferredHighlighter: PREFERRED_HIGHLIGHTER,
-                      themeType: resolvedTheme as DiffThemeType,
-                      stickyHeaders: true,
-                      onPostRender: flushCodeView,
-                      ...(currentLoadDiffFiles ? { loadDiffFiles } : {}),
-                    }}
+                event,
+              );
+            }}
+          >
+            <AnnotatableCodeView
+              key={collapseScopeKey ?? reviewSectionId}
+              environmentId={activeThread?.environmentId}
+              projectId={activeThread?.projectId}
+              viewerRef={attachCodeView}
+              onScroll={codeViewScroll.onScroll}
+              codeViewKey={codeViewMountKey}
+              className="h-full min-h-0 overflow-auto"
+              files={codeViewFiles}
+              pendingFiles={pendingFiles}
+              renderCodeViewFooter={renderLoadingBoundary}
+              sectionId={reviewSectionId}
+              sectionTitle={reviewSectionTitle}
+              composerDraftTarget={composerDraftTarget}
+              renderHeaderFilenameSuffix={(fileDiff) => {
+                const path = resolveFileDiffPath(fileDiff);
+                const state = fileStates.get(path);
+                return (
+                  <DiffFileHeaderSuffix
+                    filePath={path}
+                    workspaceRoot={activeCwd}
+                    hasStat={fileStats.has(path)}
+                    error={state?.error ?? false}
+                    truncated={state?.truncated ?? false}
+                    onRetry={retry}
                   />
-                </div>
-                {fileTreeOpen ? (
-                  <FileExplorerPane
-                    resizable
-                    storageKey="t3code:diff-file-tree-width"
-                    defaultWidthFraction={0.4}
-                    resizeLabel={gt`Resize Changes files`}
-                  >
-                    <DiffFileTree
-                      ariaLabel={gt`${{ section: reviewSectionTitle }} files`}
-                      entries={fileTreeEntries}
-                      selectedPath={selectedFilePath}
-                      revealRequestId={selectedFileRevealRequestId}
-                      onSelectFile={revealDiffFile}
-                    />
-                  </FileExplorerPane>
-                ) : null}
-              </div>
-            ) : (
-              <div className="min-h-0 flex-1 overflow-auto p-2">
-                <div className="space-y-2">
-                  <p className="text-2xs text-muted-foreground">
-                    {renderablePatch?.kind === "raw" ? renderablePatch.reason : null}
-                  </p>
-                  <pre
-                    className={cn(
-                      "max-h-[72vh] rounded-md border border-border/70 bg-background/70 p-3 font-mono text-2xs leading-relaxed text-muted-foreground",
-                      wordWrap
-                        ? "overflow-auto whitespace-pre-wrap wrap-break-word"
-                        : "overflow-auto",
+                );
+              }}
+              {...(lazySource
+                ? {
+                    unsafeCSSExtra:
+                      "[data-additions-count], [data-deletions-count] { display: none; }",
+                    renderHeaderMetadata: (fileDiff: FileDiffMetadata) => {
+                      const path = resolveFileDiffPath(fileDiff);
+                      const stat = repeatedStatPaths.has(path) ? undefined : fileStats.get(path);
+                      return stat ? (
+                        <DiffStatLabel additions={stat.additions} deletions={stat.deletions} />
+                      ) : null;
+                    },
+                  }
+                : {})}
+              onFileCollapsedChange={setDiffFileCollapsed}
+              imagePreviewPath={imagePreviewPath}
+              renderImagePreview={renderImagePreview}
+              renderHeaderPrefix={(fileDiff, fileKey, collapsed) => {
+                return (
+                  <DiffFileCollapseToggle
+                    filePath={resolveFileDiffPath(fileDiff)}
+                    fileKey={fileKey}
+                    collapsed={collapsed}
+                    needsLoad={Boolean(
+                      fileDiff.cacheKey?.endsWith(":pending") &&
+                      !collapsedDiffFileKeys.has(fileKey),
                     )}
-                  >
-                    {renderablePatch?.kind === "raw" ? renderablePatch.text : null}
-                  </pre>
-                </div>
-              </div>
-            )}
+                    onToggle={toggleDiffFileCollapsed}
+                    onLoadFile={requestFile}
+                  />
+                );
+              }}
+              options={{
+                diffStyle: diffLayout === "split" ? "split" : "unified",
+                lineDiffType: "none",
+                overflow: wordWrap ? "wrap" : "scroll",
+                theme: diffThemeName,
+                preferredHighlighter: PREFERRED_HIGHLIGHTER,
+                themeType: resolvedTheme as DiffThemeType,
+                stickyHeaders: true,
+                onPostRender: flushCodeView,
+                ...(currentLoadDiffFiles ? { loadDiffFiles } : {}),
+              }}
+            />
           </div>
-        </>
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto p-2">
+          <div className="space-y-2">
+            <p className="text-2xs text-muted-foreground">
+              {renderablePatch?.kind === "raw" ? renderablePatch.reason : null}
+            </p>
+            <pre
+              className={cn(
+                "max-h-[72vh] rounded-md border border-border/70 bg-background/70 p-3 font-mono text-2xs leading-relaxed text-muted-foreground",
+                wordWrap ? "overflow-auto whitespace-pre-wrap wrap-break-word" : "overflow-auto",
+              )}
+            >
+              {renderablePatch?.kind === "raw" ? renderablePatch.text : null}
+            </pre>
+          </div>
+        </div>
       )}
-    </DiffPanelShell>
+    </div>
+  );
+  return (
+    <>
+      {listSlot ? createPortal(list, listSlot) : null}
+      {contentSlot
+        ? createPortal(
+            <>
+              {contentToolbar}
+              {unavailable ?? content}
+            </>,
+            contentSlot,
+          )
+        : null}
+    </>
   );
 }

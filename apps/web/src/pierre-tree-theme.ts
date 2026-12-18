@@ -7,7 +7,8 @@ export const FILE_TREE_SPEED_SEARCH_HIGHLIGHT = "t3-file-tree-speed-search";
 
 export const PIERRE_TREE_UNSAFE_CSS = `
   :host {
-    --trees-bg-override: transparent;
+    /* Opaque, because folders pinned while scrolling cover the rows below them. */
+    --trees-bg-override: var(--background);
     --trees-bg-muted-override: color-mix(in srgb, currentColor 7%, transparent);
     --trees-selected-bg-override: color-mix(in srgb, currentColor 12%, transparent);
     --trees-selected-focused-border-color-override: transparent;
@@ -18,9 +19,14 @@ export const PIERRE_TREE_UNSAFE_CSS = `
     --trees-git-modified-color-override: var(--info-foreground);
     --trees-git-added-color-override: var(--diff-addition-foreground);
     --trees-git-untracked-color-override: var(--diff-deletion-foreground);
-    --trees-padding-inline-override: 0px;
+    /* Rows and their icons line up with the corner controls above, as in the thread list. */
+    --trees-padding-inline-override: 8px;
     --trees-item-margin-x-override: 0px;
-    --trees-item-padding-x-override: 12px;
+    --trees-item-padding-x-override: 8px;
+    /* Density 0.8 makes each level 18.7px wide, so guides land on different subpixels
+       per row and stop lining up. 5px + 7.5px (half icon) + 6.5px gives whole 19px levels. */
+    --trees-item-row-gap-override: 5px;
+    --trees-level-gap-override: 6.5px;
     --trees-border-radius-override: 0px;
     --trees-font-family-override: var(--font-sans);
     --trees-font-size-override: 0.75rem;
@@ -38,10 +44,19 @@ export const PIERRE_TREE_UNSAFE_CSS = `
   [data-type='item'][data-context-menu-hover]:not([data-item-selected='true']) {
     background-color: var(--trees-bg-muted);
   }
-  [data-item-section='spacing-item'] { opacity: 1; }
+  /* The library lays guides out at half pixels and nudges them with a transform, which the pinned
+     folders' own compositing layer rounds differently. Moving the half pixel from the left to the
+     right padding keeps the 1px line on whole pixels everywhere. */
+  [data-item-section='spacing-item'] { opacity: 1; transform: none; }
+  [data-item-section='spacing']:not(:empty) {
+    padding-left: calc(var(--trees-icon-width) / 2 - 1px);
+    padding-right: 0.5px;
+  }
+  /* Outside the scroller, so the last row and the scrollbar both stop short of the rounded corner. */
+  [data-file-tree-virtualized-root='true'] { box-sizing: border-box; padding-block-end: var(--corner-inset); }
   [data-truncate-content='visible'] { overflow: hidden; text-overflow: ellipsis; }
   [data-truncate-marker] { display: none; }
-  button[data-type='item'], button[data-type='item']::before { border-radius: var(--radius-md); }
+  button[data-type='item'], button[data-type='item']::before { border-radius: max(2px, calc(var(--radius) - 3px)); }
   svg[data-icon-name='t3-tree-icon-loading'] { opacity: 0.6; }
   @media (forced-colors: active) {
     :host {

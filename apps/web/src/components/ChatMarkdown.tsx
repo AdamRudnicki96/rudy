@@ -157,6 +157,8 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import { hostEnvironmentIdAtom, primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { cn } from "../lib/utils";
 import { resolveRemoteOpenState, useRemoteOpenResolution } from "../remoteOpen";
+import { openChatDiff } from "../chatDiff";
+import { useChatPreviewStore } from "../chatPreviewStore";
 import { rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
 import { useDiffPanelStore } from "../diffPanelStore";
 import { repositoryFilePath } from "@t3tools/client-runtime/state/thread-repositories";
@@ -704,7 +706,7 @@ function useChatMarkdownState(
         environmentId === null ? undefined : readPreparedConnection(environmentId)?.httpBaseUrl,
       createAssetUrl,
       onOpenFile: threadRef
-        ? (path) => useRightPanelStore.getState().openFile(threadRef, path)
+        ? (path) => useChatPreviewStore.getState().openFile(threadRef, path)
         : undefined,
     }).then(
       (preview) => {
@@ -1010,7 +1012,7 @@ function useChatMarkdownState(
     // checkout of its repository, which can be another folder.
     const panelRoot = threadPanelRoot(threadRef);
     const openAt = (path: string) =>
-      useRightPanelStore
+      useChatPreviewStore
         .getState()
         .openFile(
           threadRef,
@@ -1030,12 +1032,12 @@ function useChatMarkdownState(
     // Anything the user opens in this panel meanwhile, such as a file from the picker, wins.
     const panelRef = rightPanelHostRef(threadRef);
     const panelKey = scopedThreadKey(panelRef);
-    const userActionRevision = useRightPanelStore.getState().markUserAction(panelRef);
+    const userActionRevision = useChatPreviewStore.getState().markUserAction(panelRef);
     void (async () => {
       const match = await findWorkspaceFileMatch(fileLinkMeta);
       if (
         scopedThreadKey(rightPanelHostRef(threadRef)) !== panelKey ||
-        useRightPanelStore.getState().getUserActionRevision(panelRef) !== userActionRevision
+        useChatPreviewStore.getState().getUserActionRevision(panelRef) !== userActionRevision
       )
         return;
       openAt(match ?? panelPath);
@@ -1070,7 +1072,8 @@ function useChatMarkdownState(
       if (found.length === 1 && path !== undefined && (path === linkPath || !truncated)) {
         return () => {
           useDiffPanelStore.getState().selectTurn(threadRef, summary.runId, path);
-          useRightPanelStore.getState().open(threadRef, "diff");
+          openChatDiff(threadRef);
+          useRightPanelStore.getState().markUserAction(threadRef);
         };
       }
       // Never fall back to an older turn past an ambiguous or incomplete one.
@@ -1876,7 +1879,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
                   threadId: threadRef.threadId,
                   path: filePath,
                 },
-                onOpen: () => useRightPanelStore.getState().openFile(threadRef, filePath),
+                onOpen: () => useChatPreviewStore.getState().openFile(threadRef, filePath),
                 workspaceMutationId,
               }
             : imageSource._tag === "Direct"

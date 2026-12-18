@@ -7,7 +7,7 @@ import { useState, type ReactNode } from "react";
 import { useActiveProjectTarget, type ActiveProjectTarget } from "~/hooks/useActiveProjectTarget";
 import { useRenderedAppearance, useTheme } from "~/hooks/useTheme";
 import { cn } from "~/lib/utils";
-import { useRightPanelStore } from "~/rightPanelStore";
+import { useChatPreviewStore } from "~/chatPreviewStore";
 import { useProjectContentSearch } from "~/state/queries";
 import { readEnvironmentScope } from "~/state/session";
 
@@ -168,7 +168,7 @@ function OpenContentSearchDialog(props: {
       return;
     }
     props.onOpenChange(false);
-    useRightPanelStore.getState().openFile(target.threadRef, match.path, match.lineNumber);
+    useChatPreviewStore.getState().openFile(target.threadRef, match.path, match.lineNumber);
   };
   const fileCount = matchCounts.size;
   const showSearchStatus =

@@ -190,6 +190,7 @@ function PreviewPanelShellFrame(
       }
       data-preview-panel-mode={props.mode}
       data-island-split={isIsland ? "" : undefined}
+      data-panel-width={isInline ? "" : undefined}
       data-preview-panel-maximized={maximized ? "true" : "false"}
     >
       {isInline && !maximized ? (

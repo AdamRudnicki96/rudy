@@ -42,7 +42,7 @@ vi.mock(import("../../state/projects"), async (original) => {
 });
 
 import { render } from "../../../test/render";
-import { useRightPanelStore } from "../../rightPanelStore";
+import { useChatPreviewStore } from "../../chatPreviewStore";
 import { ProjectFilePicker } from "./ProjectFilePicker";
 
 function searchAtom(query: string) {
@@ -82,7 +82,7 @@ describe("useProjectFilePickerQuery", () => {
       { router: false },
     );
     using openFile = vi
-      .spyOn(useRightPanelStore.getState(), "openFile")
+      .spyOn(useChatPreviewStore.getState(), "openFile")
       .mockImplementation(() => {});
 
     await vi.waitFor(() => expect(searches.requested).toContain(""));

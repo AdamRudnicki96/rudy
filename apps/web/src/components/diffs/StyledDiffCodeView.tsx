@@ -169,8 +169,10 @@ export const DIFF_VIEW_UNSAFE_CSS = `${DIFF_SURFACE_THEME_UNSAFE_CSS}
   line-height: 16px !important;
 }
 
+/* The library's own counts match DiffStatLabel, which replaces them in some views. */
 [data-diffs-header] [data-metadata] {
   align-items: center !important;
+  gap: 12px !important;
   line-height: 1 !important;
   font-variant-numeric: tabular-nums;
 }
@@ -178,7 +180,7 @@ export const DIFF_VIEW_UNSAFE_CSS = `${DIFF_SURFACE_THEME_UNSAFE_CSS}
 [data-diffs-header] [data-additions-count],
 [data-diffs-header] [data-deletions-count] {
   font-family: var(--font-mono) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-variant-numeric: tabular-nums;
   line-height: 1 !important;
 }

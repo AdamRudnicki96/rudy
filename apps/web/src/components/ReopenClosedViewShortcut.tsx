@@ -18,6 +18,8 @@ import { useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef } from "react";
 
 import { isCommandPaletteOpen } from "../commandPaletteBus";
+import { selectThreadChatLeftPanelState, useChatLeftPanelStore } from "../chatLeftPanelStore";
+import { selectThreadChatPreviewState, useChatPreviewStore } from "../chatPreviewStore";
 import { useClosedViewStore } from "../closedViewStore";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { environmentCatalog } from "../connection/catalog";
@@ -36,6 +38,7 @@ import {
 import {
   ISSUES_PANEL_REF,
   PULL_REQUESTS_PANEL_REF,
+  rightPanelHostRef,
   selectActiveRightPanel,
   selectSelectedRightPanelSurface,
   selectThreadRightPanelState,
@@ -73,6 +76,7 @@ const PREVIEW_FORWARDED_COMMANDS = [
   "sidebar.toggle",
   "rightPanel.toggle",
   "rightPanel.toggleMaximized",
+  "leftPanel.toggle",
   "rightPanel.new",
   "rightPanel.close",
   "thread.copyReference",
@@ -159,12 +163,25 @@ export function ReopenClosedViewShortcut() {
     const catalog = appAtomRegistry.get(environmentCatalog.catalogValueAtom);
     const drafts = useComposerDraftStore.getState();
     const panelsByThread = useRightPanelStore.getState().byThreadKey;
+    const previewsByThread = useChatPreviewStore.getState().byThreadKey;
+    const leftPanelsByThread = useChatLeftPanelStore.getState().byThreadKey;
+    const chatViews = (ref: ScopedThreadRef) => {
+      const leftPanel = selectThreadChatLeftPanelState(leftPanelsByThread, ref);
+      return {
+        previewSurfaceId:
+          selectThreadChatPreviewState(previewsByThread, rightPanelHostRef(ref)).surface?.id ??
+          null,
+        leftPanelOpen: leftPanel.isOpen,
+        leftPanelView: leftPanel.activeView,
+      };
+    };
     const entries = useClosedViewStore
       .getState()
       .entries.filter((entry) => requested.has(entry.id));
     return planNextReopen(entries, (entry) => {
       const ref = entry.threadRef;
       const panel = selectThreadRightPanelState(panelsByThread, ref);
+      const chat = chatViews(ref);
       if (entry.kind === "panel-tab" && entry.surface.kind === "workflow-run") {
         const id = EnvironmentId.make(entry.surface.environmentId);
         return {
@@ -178,6 +195,7 @@ export function ReopenClosedViewShortcut() {
             : true,
           shellLive: appAtomRegistry.get(environmentShell.stateValueAtom(id)).status === "live",
           panel,
+          ...chat,
         };
       }
       if (isGlobalPullRequests(ref) || isGlobalIssues(ref)) {
@@ -188,6 +206,7 @@ export function ReopenClosedViewShortcut() {
           sideChatExists: true,
           shellLive: true,
           panel,
+          ...chat,
         };
       }
       const shellLive =
@@ -212,6 +231,7 @@ export function ReopenClosedViewShortcut() {
             ?.shellThreadFamilies === true,
         shellLive,
         panel,
+        ...chat,
       };
     });
   };

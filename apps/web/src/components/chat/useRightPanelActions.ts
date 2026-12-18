@@ -23,12 +23,14 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
+import { closeUnlistedPreview, openChatDiff } from "../../chatDiff";
+import { selectThreadChatLeftPanelState, useChatLeftPanelStore } from "../../chatLeftPanelStore";
+import { useChatPreviewStore } from "../../chatPreviewStore";
 import { useDiffPanelStore } from "../../diffPanelStore";
 import { type ThreadPanelPresentation } from "../../rightPanelLayout";
 import {
   selectSelectedRightPanelSurface,
   selectThreadPanelOpen,
-  selectThreadRightPanelState,
   type FileTabMode,
   type RightPanelSurface,
   useRightPanelStore,
@@ -71,6 +73,8 @@ interface RightPanelActionsInput {
   readonly browserAvailable: boolean;
   readonly canOperatePreview: boolean;
   readonly diffOpen: boolean;
+  /** The files and changes column shows as a sheet over the chat. */
+  readonly leftPanelSheet: boolean;
   readonly previewPanelOpen: boolean;
   readonly rightPanelOpen: boolean;
   readonly canMaximizeRightPanel: boolean;
@@ -114,6 +118,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     previewPanelOpen,
     rightPanelOpen,
     canMaximizeRightPanel,
+    leftPanelSheet,
     rightPanelMaximized,
     supportsPullRequests,
     pullRequestsSurfaceAvailable,
@@ -128,17 +133,28 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const openPreview = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   const onToggleDiff = () => {
     if (!activeThreadRef) return false;
-    const { byThreadKey, open, close } = useRightPanelStore.getState();
-    const { surfaces } = selectThreadRightPanelState(byThreadKey, activeThreadRef);
-    // Without a Git diff, only a retained tool-call diff still has something to show.
     const retainsToolCallDiff =
-      surfaces.some((surface) => surface.kind === "diff") &&
       useDiffPanelStore.getState().byThreadKey[scopedThreadKey(activeThreadRef)]?.kind ===
-        "tool-call";
+      "tool-call";
     if (!diffAvailable && !diffOpen && !retainsToolCallDiff) return false;
-    if (diffOpen) return close(activeThreadRef);
+    const leftPanel = selectThreadChatLeftPanelState(
+      useChatLeftPanelStore.getState().byThreadKey,
+      activeThreadRef,
+    );
+    useRightPanelStore.getState().markUserAction(activeThreadRef);
+    if (leftPanel.isOpen && leftPanel.activeView === "diff") {
+      useChatLeftPanelStore.getState().close(activeThreadRef);
+      if (!leftPanelSheet) {
+        closeUnlistedPreview(activeThreadRef);
+      }
+      return true;
+    }
     onDiffPanelOpen?.();
-    open(activeThreadRef, "diff");
+    useChatLeftPanelStore.getState().openView(activeThreadRef, "diff");
+    if (!leftPanelSheet) {
+      closeUnlistedPreview(activeThreadRef);
+    }
+    return true;
   };
   const onToggleDiffStable = useStableCallback(onToggleDiff);
   const createBrowserSurface = (profileId?: string, duplicateFrom?: PreviewSessionSnapshot) => {
@@ -172,19 +188,14 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const addDiffSurface = () => {
     if (!activeThreadRef || !diffAvailable) return;
     useDiffPanelStore.getState().selectDefaultScope(activeThreadRef);
-    useRightPanelStore.getState().open(activeThreadRef, "diff");
+    openChatDiff(activeThreadRef);
+    useRightPanelStore.getState().markUserAction(activeThreadRef);
     onDiffPanelOpen?.();
   };
-  const addDiffSurfaceStable = useStableCallback(addDiffSurface);
   const openChangesFromThreadPanel = () => {
     addDiffSurface();
   };
   const openChangesFromThreadPanelStable = useStableCallback(openChangesFromThreadPanel);
-  const addFilesSurface = () => {
-    if (!activeThreadRef || !activeProject) return;
-    useRightPanelStore.getState().open(activeThreadRef, "files");
-  };
-  const addFilesSurfaceStable = useStableCallback(addFilesSurface);
   const addPullRequestsSurface = () => {
     if (!activeThreadRef || !pullRequestsSurfaceAvailable) return;
     useRightPanelStore.getState().open(activeThreadRef, "pull-requests");
@@ -206,14 +217,9 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const addDeviceSurfaceStable = useStableCallback(addDeviceSurface);
   const openFileSurface = (relativePath: string, tabMode?: FileTabMode) => {
     if (!activeThreadRef || !activeProject) return;
-    useRightPanelStore.getState().openFile(activeThreadRef, relativePath, undefined, tabMode);
+    useChatPreviewStore.getState().openFile(activeThreadRef, relativePath, undefined, tabMode);
   };
   const openFileSurfaceStable = useStableCallback(openFileSurface);
-  const keepFileSurface = (relativePath: string) => {
-    if (!activeThreadRef) return;
-    useRightPanelStore.getState().keepFile(activeThreadRef, relativePath);
-  };
-  const keepFileSurfaceStable = useStableCallback(keepFileSurface);
   const closePreviewPanel = () => {
     if (activeThreadRef) {
       const source = panelSurfaceMiniPlayerSource(activeRightPanelSurface);
@@ -276,9 +282,6 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
             }
           : { area: "panel" },
       );
-    }
-    if (surface.kind === "diff" && !diffOpen) {
-      onDiffPanelOpen?.();
     }
   };
   const activateRightPanelSurfaceStable = useStableCallback(activateRightPanelSurface);
@@ -355,7 +358,8 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const onOpenToolDiffStable = useStableCallback((target: ToolCallDiffTarget) => {
     if (!isServerThread || !activeThreadRef) return;
     useDiffPanelStore.getState().selectToolCall(activeThreadRef, target);
-    useRightPanelStore.getState().open(activeThreadRef, "diff");
+    openChatDiff(activeThreadRef);
+    useRightPanelStore.getState().markUserAction(activeThreadRef);
     onDiffPanelOpen?.();
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the preview action bus to toggle the preview panel
@@ -382,8 +386,6 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     shortcuts,
     activateRightPanelSurfaceStable,
     addDeviceSurfaceStable,
-    addDiffSurfaceStable,
-    addFilesSurfaceStable,
     addPullRequestSurfaceStable,
     addPullRequestsSurfaceStable,
     addSubagentsSurfaceStable,
@@ -392,7 +394,6 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     createBrowserSurface,
     createBrowserSurfaceStable,
     duplicateBrowserSurfaceStable,
-    keepFileSurfaceStable,
     moveRightPanelSurfacesStable,
     onOpenToolDiffStable,
     onToggleDiffStable,

@@ -4,6 +4,12 @@ import { type CSSProperties, type ReactNode, useState } from "react";
 import { RightPanelResizeHandle } from "~/components/preview/RightPanelResizeHandle";
 import { RESIZABLE_WIDTH_PROPERTY, useResizableWidth } from "~/hooks/useResizableWidth";
 import { observeResize } from "~/lib/observeResize";
+import {
+  measureReservedSiblingWidth,
+  observeReservedSiblings,
+  PANEL_WIDTH_ATTRIBUTE,
+} from "~/lib/panelReserve";
+import { resizeWidthForKey } from "~/lib/resizeWidthForKey";
 import { cn } from "~/lib/utils";
 
 const MIN_WIDTH = 160;
@@ -22,6 +28,7 @@ export function FileExplorerPane({
   defaultWidthFraction,
   minWidth = MIN_WIDTH,
   resizeLabel,
+  side = "right",
 }: {
   resizable: boolean;
   children: ReactNode;
@@ -30,6 +37,7 @@ export function FileExplorerPane({
   defaultWidthFraction?: number;
   minWidth?: number;
   resizeLabel?: string;
+  side?: "left" | "right";
 }) {
   const gt = useGT();
   const [maxWidth, setMaxWidth] = useState(MAX_WIDTH);
@@ -39,34 +47,46 @@ export function FileExplorerPane({
     defaultWidth: responsiveDefaultWidth,
     minWidth,
     maxWidth,
-    edge: "left",
+    edge: side === "left" ? "right" : "left",
   });
 
   return (
     <aside
       ref={(host) => {
         const row = host?.parentElement;
-        if (!row || !resizable) return;
+        if (!host || !row || !resizable) return;
+        const view = host.ownerDocument.defaultView ?? window;
         const measure = () => {
           const initialWidth = Math.max(
             minWidth,
             Math.min(defaultWidth, row.clientWidth * (defaultWidthFraction ?? 1)),
           );
           // A responsive default must not shrink to make room for the content reserve.
+          // Siblings state their own claims; an unmarked row keeps the content floor.
+          const reserve = Math.max(
+            measureReservedSiblingWidth(row, host, view),
+            FILE_CONTENT_MIN_WIDTH,
+          );
           const availableWidth = Math.max(
-            row.clientWidth - FILE_CONTENT_MIN_WIDTH,
+            row.clientWidth - reserve,
             defaultWidthFraction === undefined ? minWidth : initialWidth,
           );
           setMaxWidth(Math.max(minWidth, Math.min(MAX_WIDTH, availableWidth)));
           setResponsiveDefaultWidth(initialWidth);
         };
         measure();
-        return observeResize(row, measure);
+        const stopObservingRow = observeResize(row, measure);
+        const stopObservingSiblings = observeReservedSiblings(row, host, measure);
+        return () => {
+          stopObservingRow();
+          stopObservingSiblings();
+        };
       }}
       aria-label={gt`File explorer`}
+      {...(resizable ? { [PANEL_WIDTH_ATTRIBUTE]: "" } : {})}
       className={cn(
         "relative flex min-h-0 min-w-0 shrink-0 bg-background",
-        resizable ? "border-l border-border/60" : "flex-1",
+        resizable ? side === "right" && "border-l border-border/60" : "flex-1",
       )}
       style={
         resizable
@@ -80,30 +100,20 @@ export function FileExplorerPane({
       {resizable ? (
         <RightPanelResizeHandle
           handlers={handlers}
+          side={side === "left" ? "right" : "left"}
           label={resizeLabel ?? gt`Resize file explorer`}
           tabIndex={0}
           aria-valuenow={width}
           aria-valuemin={minWidth}
           aria-valuemax={maxWidth}
           onKeyDown={(event) => {
-            if (event.altKey || event.ctrlKey || event.metaKey) return;
-            let nextWidth: number;
-            switch (event.key) {
-              case "ArrowLeft":
-                nextWidth = width + 16;
-                break;
-              case "ArrowRight":
-                nextWidth = width - 16;
-                break;
-              case "Home":
-                nextWidth = minWidth;
-                break;
-              case "End":
-                nextWidth = maxWidth;
-                break;
-              default:
-                return;
-            }
+            const nextWidth = resizeWidthForKey(event, {
+              edge: side === "left" ? "right" : "left",
+              width,
+              minWidth,
+              maxWidth,
+            });
+            if (nextWidth === null) return;
             event.preventDefault();
             event.stopPropagation();
             setWidth(nextWidth);

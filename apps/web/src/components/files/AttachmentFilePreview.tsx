@@ -498,10 +498,10 @@ export function AttachmentFilePreview(props: {
       <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
         {extension ? (
           <T>
-            Save it to open in an app that supports <Var>{extension}</Var> files.
+            Open it in an app that supports <Var>{extension}</Var> files.
           </T>
         ) : (
-          <T>Save it to open in an app that supports this format.</T>
+          <T>Open it in an app that supports this format.</T>
         )}
       </p>
       {revealLabel ? (
@@ -593,7 +593,8 @@ export function AttachmentFilePreview(props: {
           <FolderOpenIcon className="size-3.5" />
         </FileSurfaceAction>
       ) : null}
-      {url ? (
+      {/* Workspace files download from the file tree; an attachment has no other way out. */}
+      {url && assetResource === null ? (
         <FileSurfaceAction
           label={saving ? gt`Preparing file…` : gt`Save file`}
           disabled={saving}
