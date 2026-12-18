@@ -623,59 +623,6 @@ function FilledGlyphIcon({
   );
 }
 
-const DISC = <circle cx="12" cy="12" r="10" />;
-
-export const CircleCheckFilledIcon: Icon = (props) => (
-  <FilledGlyphIcon shape={DISC} glyph="m7.5 12 3 3 6-6" {...props} />
-);
-
-export const CircleAlertFilledIcon: Icon = (props) => (
-  <FilledGlyphIcon shape={DISC} glyph="M12 7v5.5M12 16.5h.01" {...props} />
-);
-
-export const CircleHelpFilledIcon: Icon = (props) => (
-  <FilledGlyphIcon
-    shape={DISC}
-    glyph="M9.1 9a3 3 0 0 1 5.82 1c0 2-2.91 3-2.91 3M12 17h.01"
-    {...props}
-  />
-);
-
-export const ShieldAlertFilledIcon: Icon = (props) => (
-  <FilledGlyphIcon
-    shape={
-      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-    }
-    glyph="M12 8v4M12 16h.01"
-    {...props}
-  />
-);
-
-export const UserAlertFilledIcon: Icon = (props) => (
-  <FilledGlyphIcon
-    shape={
-      <>
-        <circle cx="10" cy="8" r="4" />
-        <path d="M2 21a8 8 0 0 1 12-6.9V21z" />
-      </>
-    }
-    accent="M20 13v4.5M20 21h.01"
-    {...props}
-  />
-);
-
-export const UserFilledIcon: Icon = (props) => (
-  <FilledGlyphIcon
-    shape={
-      <>
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 21a8 8 0 0 1 16 0z" />
-      </>
-    }
-    {...props}
-  />
-);
-
 export const AlarmClockFilledIcon: Icon = (props) => (
   <FilledGlyphIcon
     shape={<circle cx="12" cy="13" r="8" />}

@@ -232,6 +232,7 @@ describe("snapshot destination ownership", () => {
       defaultProjectRef: projectRef,
       defaultProjectFallbackReady: true,
       handleNewThread: async () => null,
+      readActiveGroup: () => null,
       routeDraftId: routeIsDraft ? draftId : null,
       routeThreadRef: routeIsDraft ? null : threadRef,
     }));

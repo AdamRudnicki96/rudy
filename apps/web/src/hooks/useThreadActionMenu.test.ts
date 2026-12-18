@@ -38,11 +38,12 @@ function recordEffect(action: string) {
 vi.mock("../components/customSnoozeDialogStore", () => ({
   requestCustomSnooze: async () => ({ snoozedUntil: "2099-01-02T00:00:00Z" }),
 }));
-vi.mock("../components/ThreadGroupDialog", () => ({
-  joinableGroups: () => [],
-  openThreadGroupDialog: vi.fn(),
-  ungrouped: vi.fn(),
-  useSetThreadGroups: () => vi.fn(),
+vi.mock("../components/sidebar/ConversationGroupPickerHost", () => ({
+  openConversationGroupPicker: vi.fn(),
+}));
+vi.mock("../state/conversationGroups", () => ({
+  readConversationGroupName: () => null,
+  useConversationGroupActions: () => ({ assign: vi.fn() }),
 }));
 vi.mock("react", () => ({
   useCallback: (callback: unknown) => callback,
@@ -60,6 +61,7 @@ vi.mock("../state/session", () => ({
 vi.mock("../state/entities", () => ({
   readEnvironmentServerConfigLoaded: () => true,
   readEnvironmentSupportsAutoSettleOptOut: () => true,
+  readEnvironmentThreadGroupsEnabled: () => true,
   readThreadShell: () => ({
     id: "thread",
     environmentId: "secondary",

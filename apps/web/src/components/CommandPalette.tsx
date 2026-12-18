@@ -161,6 +161,7 @@ import {
   useVisibleThreadShells,
   waitForProject,
 } from "../state/entities";
+import { readDraftGroupName } from "../state/conversationGroups";
 import { visibleLinkedThreads } from "@t3tools/client-runtime/state/threads";
 import { hasAnyThreadSubagents } from "@t3tools/client-runtime/state/thread-subagents";
 import { filterSearchableThreads } from "@t3tools/client-runtime/state/thread-search";
@@ -565,8 +566,13 @@ function OpenCommandPaletteDialog(props: {
   const desktopLocalBootstraps = useDesktopLocalBootstraps();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const settingsSearchItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
-  const { activeDraftThread, activeThread, defaultProjectRef, handleNewThread } =
+  const { activeDraftThread, activeThread, defaultProjectRef, handleNewThread, readActiveGroup } =
     useHandleNewThread();
+  const { openIntent } = props;
+  const readNewThreadGroup = (): string | null =>
+    openIntent?.kind === "new-thread-in" && openIntent.group !== undefined
+      ? openIntent.group
+      : readActiveGroup();
   const paletteRouteTarget = useThreadRouteTarget();
   const projects = useProjects();
   const issuesPanelEnvironmentId =
@@ -725,11 +731,13 @@ function OpenCommandPaletteDialog(props: {
     return true;
   };
   const openProjectNewThread = (projectRef: ScopedProjectRef) => {
-    const group =
+    const draft =
       addProjectDraftId === null
-        ? undefined
-        : useComposerDraftStore.getState().getDraftSession(addProjectDraftId)?.group;
-    return group ? handleNewThread(projectRef, { group }) : handleNewThread(projectRef);
+        ? null
+        : useComposerDraftStore.getState().getDraftSession(addProjectDraftId);
+    return handleNewThread(projectRef, {
+      group: draft === null ? null : readDraftGroupName(draft),
+    });
   };
   const openSyncedProject = async (
     projectRef: ScopedProjectRef,
@@ -767,7 +775,6 @@ function OpenCommandPaletteDialog(props: {
     activeDraftThread,
     activeThread: activeThread ?? undefined,
     defaultProjectRef,
-    handleNewThread,
   });
   const projectPickerEntries = buildSidebarProjectPickerEntries({
     groups: pickableProjectGroups(projectGroups),
@@ -1126,6 +1133,7 @@ function OpenCommandPaletteDialog(props: {
             contextualProjectIsEligible
               ? contextualProjectRef
               : scopeProjectRef(project.environmentId, project.id),
+            { group: readNewThreadGroup() },
           );
         },
       });
@@ -1150,7 +1158,8 @@ function OpenCommandPaletteDialog(props: {
           title: gt`No project`,
           icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
           shortcutCommand: "chat.newWithoutProject" as const,
-          run: () => startScratchThread(scratchTargetEnvironmentId),
+          run: () =>
+            startScratchThread(scratchTargetEnvironmentId, { group: readNewThreadGroup() }),
         },
         ...projectItems.slice(noProjectIndex),
       ];
@@ -1596,6 +1605,7 @@ function OpenCommandPaletteDialog(props: {
             activeDraftThread,
             activeThread: activeThread ?? undefined,
             defaultProjectRef,
+            group: readNewThreadGroup(),
             handleNewThread,
           });
         },
@@ -1621,7 +1631,7 @@ function OpenCommandPaletteDialog(props: {
       title: gt`New thread without a project`,
       icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
       shortcutCommand: "chat.newWithoutProject",
-      run: () => startScratchThread(scratchTargetEnvironmentId),
+      run: () => startScratchThread(scratchTargetEnvironmentId, { group: readNewThreadGroup() }),
     });
   }
 

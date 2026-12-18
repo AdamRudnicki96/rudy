@@ -783,7 +783,7 @@ describe("composerDraftStore project draft thread mapping", () => {
 
   it("keeps a group draft apart from the project's ordinary draft, through a reload", () => {
     const store = useComposerDraftStore.getState();
-    const group = { id: "group-1", name: "Launch" };
+    const group = { id: "group-1", name: "launch" };
     const logicalKey = scopedProjectKey(projectRef);
     store.setProjectDraftThreadId(projectRef, draftId, { threadId });
     store.setPrompt(draftId, "ordinary draft");
@@ -796,15 +796,27 @@ describe("composerDraftStore project draft thread mapping", () => {
     const next = useComposerDraftStore.getState();
     expect(next.getDraftSessionByLogicalProjectKey(logicalKey)?.draftId).toBe(draftId);
     expect(next.getComposerDraft(draftId)?.prompt).toBe("ordinary draft");
-    expect(next.getDraftSessionByLogicalProjectKey(logicalKey, group.id)?.draftId).toBe(
+    expect(next.getDraftSessionByLogicalProjectKey(logicalKey, group.name)?.draftId).toBe(
       otherDraftId,
     );
 
     // The empty group draft keeps its group when it moves machine and when the app reloads.
     next.setDraftThreadContext(otherDraftId, { projectRef: remoteProjectRef });
     const state = useComposerDraftStore.getState();
+    const groupKey = Object.entries(state.logicalProjectDraftThreadKeyByLogicalProjectKey).find(
+      ([, mapped]) => mapped === otherDraftId,
+    )?.[0];
+    const persisted = partializeComposerDraftStoreState(state);
+    // Drafts saved by earlier versions are mapped by group id.
+    const savedById = {
+      ...persisted,
+      logicalProjectDraftThreadKeyByLogicalProjectKey: {
+        [logicalKey]: draftId,
+        [`${logicalKey}\ngroup:${group.id}`]: otherDraftId,
+      },
+    };
     const hydrated = useComposerDraftStore.persist.getOptions().merge!(
-      JSON.parse(JSON.stringify(partializeComposerDraftStoreState(state))),
+      JSON.parse(JSON.stringify(savedById)),
       useComposerDraftStore.getInitialState(),
     );
     expect(hydrated.draftThreadsByThreadKey[otherDraftId]).toMatchObject({
@@ -814,6 +826,15 @@ describe("composerDraftStore project draft thread mapping", () => {
     });
     expect(hydrated.draftThreadsByThreadKey[draftId]?.group).toBeUndefined();
     expect(hydrated.logicalProjectDraftThreadKeyByLogicalProjectKey[logicalKey]).toBe(draftId);
+    expect(hydrated.logicalProjectDraftThreadKeyByLogicalProjectKey[groupKey ?? ""]).toBe(
+      otherDraftId,
+    );
+
+    // Switching to another project keeps it too.
+    next.setLogicalProjectDraftThreadId("other-project", remoteProjectRef, otherDraftId);
+    expect(next.getDraftSessionByLogicalProjectKey("other-project", group.name)?.group).toEqual(
+      group,
+    );
   });
 
   it("rotates a failed bootstrap thread id without losing its draft", () => {

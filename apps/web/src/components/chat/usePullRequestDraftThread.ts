@@ -12,6 +12,7 @@ import {
   deriveLogicalProjectKeyFromSettings,
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
+import { draftGroupFor } from "../../state/conversationGroups";
 import { buildDraftThreadRouteParams } from "../../threadRoutes";
 import {
   type DraftCheckoutPullRequest,
@@ -29,6 +30,8 @@ interface PullRequestDraftThreadInput {
   readonly activeThreadKey: string | null;
   readonly isServerThread: boolean;
   readonly canCheckoutPullRequestIntoThread: boolean;
+  /** The group of the conversation on screen, which the draft stays in. */
+  readonly readGroupName: () => string | null;
 }
 
 /**
@@ -45,6 +48,7 @@ export function usePullRequestDraftThread(input: PullRequestDraftThreadInput) {
     activeThreadKey,
     isServerThread,
     canCheckoutPullRequestIntoThread,
+    readGroupName,
   } = input;
   const navigate = useNavigate();
   const setDraftThreadContext = useComposerDraftStore((store) => store.setDraftThreadContext);
@@ -79,7 +83,9 @@ export function usePullRequestDraftThread(input: PullRequestDraftThreadInput) {
       activeProject,
       projectGroupingSettings,
     );
-    const storedDraftSession = getDraftSessionByLogicalProjectKey(logicalProjectKey);
+    const groupName = readGroupName();
+    const group = groupName === null ? null : draftGroupFor(groupName, activeProject.environmentId);
+    const storedDraftSession = getDraftSessionByLogicalProjectKey(logicalProjectKey, group?.name);
     if (storedDraftSession) {
       setDraftThreadContext(storedDraftSession.draftId, input);
       setLogicalProjectDraftThreadId(
@@ -88,6 +94,7 @@ export function usePullRequestDraftThread(input: PullRequestDraftThreadInput) {
         storedDraftSession.draftId,
         {
           threadId: storedDraftSession.threadId,
+          group,
           ...input,
         },
       );
@@ -108,6 +115,7 @@ export function usePullRequestDraftThread(input: PullRequestDraftThreadInput) {
         createdAt: activeDraftSession.createdAt,
         runtimeMode: activeDraftSession.runtimeMode,
         interactionMode: activeDraftSession.interactionMode,
+        group,
         ...input,
       });
       return activeDraftSession.threadId;
@@ -121,6 +129,7 @@ export function usePullRequestDraftThread(input: PullRequestDraftThreadInput) {
       runtimeMode: resolveProjectSettings(settings, activeProject.id, activeProject).settings
         .defaultRuntimeMode,
       interactionMode: DEFAULT_INTERACTION_MODE,
+      group,
       ...input,
     });
     await navigate({

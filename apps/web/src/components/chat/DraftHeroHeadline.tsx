@@ -11,7 +11,7 @@ import {
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
-import { FolderPlusIcon, ListTreeIcon } from "lucide-react";
+import { FolderPlusIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 
@@ -39,8 +39,10 @@ import {
   type SidebarProjectPickerEntry,
   type SidebarProjectSnapshot,
 } from "~/sidebarProjectGrouping";
+import { readDraftGroupName } from "~/state/conversationGroups";
 import { useProjects } from "~/state/entities";
 import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
+import { DraftGroupChip } from "../conversationGroups/DraftGroupChip";
 import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { isProjectPinShortcut, ProjectPinButton } from "../ProjectPinButton";
@@ -90,11 +92,8 @@ export function DraftHeroHeadline({
   const isTriageDraftPrompt = useComposerDraftStore((store) =>
     draftId ? isTriagePrompt(store.getComposerDraft(draftId)?.prompt ?? "") : false,
   );
-  const groupName = useComposerDraftStore((store) =>
-    draftId ? (store.getDraftSession(draftId)?.group?.name ?? null) : null,
-  );
-  // A machine without thread groups starts the thread ungrouped, so the draft names no group.
-  const sendsToGroup =
+  // A machine without thread groups starts the thread ungrouped, so the draft offers no group.
+  const supportsGroups =
     environments.find((entry) => entry.environmentId === activeProjectRef?.environmentId)
       ?.serverConfig?.environment.capabilities.threadGroups === true;
   const openAddProject = () => openCommandPalette({ open: "add-project", draftId });
@@ -166,8 +165,10 @@ export function DraftHeroHeadline({
     pendingScratchRef.current = null;
     if (!moveDraftToProject(draftId, project)) {
       const projectRef = scopeProjectRef(project.environmentId, project.id);
-      const group = useComposerDraftStore.getState().getDraftSession(draftId)?.group;
-      return group ? openProjectDraft(projectRef, { group }) : openProjectDraft(projectRef);
+      const draft = useComposerDraftStore.getState().getDraftSession(draftId);
+      return openProjectDraft(projectRef, {
+        group: draft === null ? null : readDraftGroupName(draft),
+      });
     }
   };
   const startScratch = async (): Promise<boolean> => {
@@ -272,11 +273,10 @@ export function DraftHeroHeadline({
           {isScratchDraft ? projectSelector : orStartWithoutProject}
         </p>
       )}
-      {groupName === null || !sendsToGroup ? null : (
-        <p className="mt-2 flex max-w-full items-center justify-center gap-1.5 text-muted-foreground text-sm">
-          <ListTreeIcon aria-hidden className="size-4 shrink-0" />
-          <span className="min-w-0 truncate">{gt`In group ${{ name: groupName }}`}</span>
-        </p>
+      {draftId === null || !supportsGroups ? null : (
+        <div className="mt-2 flex w-full min-w-0 justify-center">
+          <DraftGroupChip draftId={draftId} />
+        </div>
       )}
     </div>
   );

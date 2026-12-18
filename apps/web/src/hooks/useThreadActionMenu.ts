@@ -1,9 +1,4 @@
-import {
-  joinableGroups,
-  openThreadGroupDialog,
-  ungrouped,
-  useSetThreadGroups,
-} from "../components/ThreadGroupDialog";
+import { openConversationGroupPicker } from "../components/sidebar/ConversationGroupPickerHost";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { requestCustomSnooze } from "../components/customSnoozeDialogStore";
@@ -50,10 +45,15 @@ import { readEnvironmentScope } from "../state/session";
 import {
   readEnvironmentServerConfigLoaded,
   readEnvironmentSupportsAutoSettleOptOut,
+  readEnvironmentThreadGroupsEnabled,
   readThreadShell,
   useProjects,
 } from "../state/entities";
 import { usePrimaryEnvironmentId } from "../state/environments";
+import {
+  readConversationGroupName,
+  useConversationGroupActions,
+} from "../state/conversationGroups";
 import { readLocalApi } from "../localApi";
 import { settleAndAdvance, snoozeAndAdvance } from "../settleAndAdvance";
 import { configuredHostedAppUrl } from "../hostedPairing";
@@ -112,7 +112,7 @@ export function useThreadActionMenu(input: {
     markThreadUnread,
     turnThreadIntoProject,
   } = useThreadActions();
-  const setThreadGroups = useSetThreadGroups();
+  const { assign: assignGroup } = useConversationGroupActions();
   const regenerateThreadTitle = useOrchestrationCommand(threadEnvironment.regenerateTitle, {
     reportFailure: false,
   });
@@ -152,7 +152,7 @@ export function useThreadActionMenu(input: {
     };
     const isRegeneratingTitle = thread.titleRegeneration != null;
     const snoozePresets = resolveSnoozePresets(now, timestampFormat, threadRef.environmentId);
-    const groups = joinableGroups([thread]);
+    const groupName = readConversationGroupName(thread);
     // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
     const wasPoppedOut = isThreadPoppedOut(threadRef);
     const items = buildThreadActionMenuItems({
@@ -163,7 +163,9 @@ export function useThreadActionMenu(input: {
       canPopout: threadPopoutsSupported && (threadPopoutWindowsEnabled || wasPoppedOut),
       isPoppedOut: wasPoppedOut,
       canRename: onStartRename !== undefined,
-      ...(groups ? { grouped: !!thread.group, groups } : {}),
+      ...(readEnvironmentThreadGroupsEnabled(threadRef.environmentId)
+        ? { grouped: groupName !== null }
+        : {}),
       branch: thread.branch ?? null,
       isPinned: thread.pinnedAt != null,
       isSettled: supports.settlement && thread.settledOverride === "settled",
@@ -185,7 +187,7 @@ export function useThreadActionMenu(input: {
       canTurnIntoProject: canTurnThreadIntoProject(threadRef),
       ...(shortcutLabel ? { shortcutLabel } : {}),
     });
-    const run = async (action: ThreadActionMenuId) => {
+    const run = async (action: ThreadActionMenuId, position?: { x: number; y: number }) => {
       const api = readLocalApi();
       if (!api) return;
       if (
@@ -217,12 +219,6 @@ export function useThreadActionMenu(input: {
         }
         return;
       }
-      if (action.startsWith("group:")) {
-        // Read again: a group can be renamed or removed while the menu is open.
-        const group = joinableGroups([thread])?.find((g) => g.id === action.slice("group:".length));
-        if (group) void setThreadGroups([{ thread, group }]);
-        return;
-      }
       const reportFailure = async (
         title: string,
         run: () => Promise<AtomCommandResult<unknown, unknown>>,
@@ -234,10 +230,15 @@ export function useThreadActionMenu(input: {
       };
       switch (action) {
         case "group":
-          openThreadGroupDialog({ kind: "add", threads: [thread] });
+          openConversationGroupPicker({
+            threads: [threadRef],
+            drafts: [],
+            value: groupName,
+            anchor: position,
+          });
           return;
         case "ungroup":
-          void setThreadGroups(ungrouped([thread]));
+          void assignGroup([threadRef], null);
           return;
         case "find":
           onFind?.(threadRef);
@@ -449,7 +450,7 @@ export function useThreadActionMenu(input: {
       }
       const clicked = await settlePromise(() => api.contextMenu.show(menu.items, position, source));
       if (clicked._tag === "Failure" || clicked.value === null) return;
-      await menu.run(clicked.value);
+      await menu.run(clicked.value, position);
     })();
   };
 

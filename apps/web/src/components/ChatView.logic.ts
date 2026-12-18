@@ -473,10 +473,14 @@ export function resolveThreadSwitchTimeline<T extends readonly unknown[]>(input:
 
 export function startNewThreadForProject(
   projectRef: ScopedProjectRef | null,
-  handleNewThread: (projectRef: ScopedProjectRef) => Promise<unknown>,
+  group: string | null,
+  handleNewThread: (
+    projectRef: ScopedProjectRef,
+    options: { group: string | null },
+  ) => Promise<unknown>,
 ): boolean {
   if (projectRef === null) return false;
-  void handleNewThread(projectRef);
+  void handleNewThread(projectRef, { group });
 
   return true;
 }

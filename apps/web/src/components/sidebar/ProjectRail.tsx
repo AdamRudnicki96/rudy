@@ -37,7 +37,7 @@ import {
 } from "./projectRail.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useProjectJumpHintsVisible } from "../Sidebar.logic";
-import { JumpHintBadge } from "./SidebarThreadRow";
+import { JumpHintBadge } from "./conversationRowLabels";
 import { ThreadPreviewList } from "./ThreadPreviewList";
 
 const RAIL_DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];

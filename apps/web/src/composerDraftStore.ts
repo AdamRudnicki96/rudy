@@ -56,6 +56,7 @@ import {
   normalizeCustomModelSlug,
   normalizeModelSlug,
 } from "@t3tools/shared/model";
+import { normalizeThreadGroupName } from "@t3tools/shared/threadGroupRegistry";
 import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
 import * as Option from "effect/Option";
 import type {
@@ -563,8 +564,9 @@ export interface DraftSessionState {
    */
   worktreeRepositories?: ReadonlyArray<string>;
   /**
-   * The thread group this draft joins when sent ("New thread in group"). A group draft is its
-   * own draft for the project: it is never the one an ordinary New thread opens.
+   * The thread group this draft joins when sent. A group draft is its own draft for the project:
+   * it is never the one an ordinary New thread opens. The group is its normalized name on every
+   * machine; the id only helps to follow a rename, so read it with `readDraftGroupName`.
    */
   group?: ThreadGroup;
   promotedTo?: ScopedThreadRef | null;
@@ -613,10 +615,10 @@ interface ComposerDraftStoreState {
   >;
   stickyActiveProvider: ProviderInstanceId | null;
   getComposerDraft: (target: ComposerThreadTarget) => ComposerThreadDraftState | null;
-  /** The project's ordinary draft, or its draft for the group `groupId`. */
+  /** The project's ordinary draft, or its draft for the group called `groupName`. */
   getDraftSessionByLogicalProjectKey: (
     logicalProjectKey: string,
-    groupId?: string,
+    groupName?: string | null,
   ) => ProjectDraftSession | null;
   getDraftThreadByProjectRef: (projectRef: ScopedProjectRef) => ProjectDraftSession | null;
   getDraftSessionByProjectRef: (projectRef: ScopedProjectRef) => ProjectDraftSession | null;
@@ -646,6 +648,8 @@ interface ComposerDraftStoreState {
       checkoutPullRequest?: DraftCheckoutPullRequest | null;
       /** Omitted keeps the draft's group. */
       group?: ThreadGroup | null;
+      /** A draft already mapped in this place stays mapped, so an open empty one is not removed. */
+      keepsMappedDraft?: boolean;
     },
   ) => void;
   setProjectDraftThreadId: (
@@ -1599,10 +1603,10 @@ const GROUP_DRAFT_KEY_SEPARATOR = "\ngroup:";
  * The key a project's draft is mapped under. A group draft has its own key, so a logical project
  * keeps one ordinary draft and one draft for each group.
  */
-function draftMappingKey(logicalProjectKey: string, groupId: string | undefined): string {
-  return groupId === undefined
+function draftMappingKey(logicalProjectKey: string, groupName: string | null | undefined): string {
+  return groupName == null
     ? logicalProjectKey
-    : `${logicalProjectKey}${GROUP_DRAFT_KEY_SEPARATOR}${groupId}`;
+    : `${logicalProjectKey}${GROUP_DRAFT_KEY_SEPARATOR}${normalizeThreadGroupName(groupName) ?? groupName}`;
 }
 
 export function composerTargetKey(target: ScopedThreadRef | DraftId): string {
@@ -2120,9 +2124,19 @@ function normalizePersistedDraftThreads(
       const projectRef = parseScopedProjectKey(logicalProjectKey);
       const parsedThreadRef = parseScopedThreadKey(threadKeyOrId);
       const threadKey = normalizeLegacyComposerStorageKey(threadKeyOrId);
+      const separator = logicalProjectKey.indexOf(GROUP_DRAFT_KEY_SEPARATOR);
+      if (separator !== -1) {
+        // Group drafts were once mapped by group id. This key is not a logical project key, so
+        // it repairs no draft.
+        const groupName = draftThreadsByThreadKey[threadKey]?.group?.name;
+        logicalProjectDraftThreadKeyByLogicalProjectKey[
+          groupName === undefined
+            ? logicalProjectKey
+            : draftMappingKey(logicalProjectKey.slice(0, separator), groupName)
+        ] = threadKey;
+        continue;
+      }
       logicalProjectDraftThreadKeyByLogicalProjectKey[logicalProjectKey] = threadKey;
-      // A group draft's key is not its logical project key, so it repairs no draft.
-      if (logicalProjectKey.includes(GROUP_DRAFT_KEY_SEPARATOR)) continue;
       const existingDraftThread = draftThreadsByThreadKey[threadKey];
       if (parsedThreadRef) {
         environmentIdByThreadId.set(parsedThreadRef.threadId, parsedThreadRef.environmentId);
@@ -2941,14 +2955,14 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
         stickyOptionsByModelByProvider: {},
         stickyActiveProvider: null,
         getComposerDraft: (target) => getComposerDraftState(get(), target),
-        getDraftSessionByLogicalProjectKey: (logicalProjectKey, groupId) => {
+        getDraftSessionByLogicalProjectKey: (logicalProjectKey, groupName) => {
           const normalizedLogicalProjectKey = logicalProjectDraftKey(logicalProjectKey);
           if (normalizedLogicalProjectKey.length === 0) {
             return null;
           }
           const draftId =
             get().logicalProjectDraftThreadKeyByLogicalProjectKey[
-              draftMappingKey(normalizedLogicalProjectKey, groupId)
+              draftMappingKey(normalizedLogicalProjectKey, groupName)
             ];
           if (!draftId) {
             return null;
@@ -3044,7 +3058,7 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
             );
             const mappingKey = draftMappingKey(
               normalizedLogicalProjectKey,
-              nextDraftThread.group?.id,
+              nextDraftThread.group?.name,
             );
             const previousThreadKeyForLogicalProject =
               state.logicalProjectDraftThreadKeyByLogicalProjectKey[mappingKey];
@@ -3069,7 +3083,13 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
                     mappedDraftId !== draftId || logicalKey === mappingKey,
                 ),
               );
-            nextLogicalProjectDraftThreadKeyByLogicalProjectKey[mappingKey] = draftId;
+            const keepsMappedDraft =
+              options?.keepsMappedDraft === true &&
+              previousThreadKeyForLogicalProject !== undefined &&
+              state.draftThreadsByThreadKey[previousThreadKeyForLogicalProject] !== undefined;
+            if (!keepsMappedDraft) {
+              nextLogicalProjectDraftThreadKeyByLogicalProjectKey[mappingKey] = draftId;
+            }
             const nextDraftThreadsByThreadKey: Record<string, DraftThreadState> = {
               ...state.draftThreadsByThreadKey,
               [draftId]: nextDraftThread,

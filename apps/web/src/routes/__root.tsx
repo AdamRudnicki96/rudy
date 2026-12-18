@@ -20,7 +20,7 @@ import { CommandPalette } from "../components/CommandPalette";
 import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
 import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
 import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
-import { ThreadGroupDialogHost } from "../components/ThreadGroupDialog";
+import { ConversationGroupPickerHost } from "../components/sidebar/ConversationGroupPickerHost";
 import { ThreadPopoutHost } from "../components/ThreadPopoutHost";
 import { GuestShareDialogHost } from "../components/chat/GuestShareControls";
 import { ThreadWorkspaceDialogHost } from "../components/chat/ThreadWorkspaceDialog";
@@ -214,7 +214,7 @@ function RootRouteBranch() {
       <WorktreeLayoutApprovalDialogHost />
       <ProjectMcpApprovalDialogHost />
       <CustomSnoozeDialogHost />
-      <ThreadGroupDialogHost />
+      <ConversationGroupPickerHost />
       <GuestShareDialogHost />
       <ThreadHandoffDialogHost />
       <ThreadWorkspaceDialogHost />

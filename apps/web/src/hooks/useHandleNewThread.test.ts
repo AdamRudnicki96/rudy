@@ -261,6 +261,11 @@ vi.mock("../state/entities", () => {
   };
 });
 vi.mock("../state/projects", () => ({ defaultProjectFallbackReadyAtom: () => true }));
+vi.mock("../state/conversationGroups", () => ({
+  draftGroupFor: (name: string) => ({ id: `${name}-id`, name }),
+  readDraftGroupName: (draft: { group?: { name: string } }) => draft.group?.name ?? null,
+  readViewedGroupName: () => null,
+}));
 vi.mock("../state/olderSettledShelf", () => ({ readUnloadedThreadCount: () => 0 }));
 vi.mock("../state/presentation", () => ({
   environmentSummaries: { connectedEnvironmentIdsAtom: "connected-environment-ids" },
@@ -278,6 +283,7 @@ vi.mock("../uiStateStore", () => ({
 }));
 vi.mock("./useSettings", () => ({ getClientSettings: () => ({}) }));
 
+import { startNewThreadFromContext } from "../lib/chatThreadActions";
 import { readPendingWorkspaceDefault } from "../lib/draftWorkspaceDefaults";
 import { resolveDefaultProjectRef, useNewThreadHandler } from "./useHandleNewThread";
 
@@ -344,32 +350,54 @@ describe("useNewThreadHandler", () => {
 
 describe("useNewThreadHandler with a thread group", () => {
   const projectRef = { environmentId: "environment-ssh", projectId: "project-remote" } as never;
-  const group = { id: "group-1", name: "Launch" };
+  const launch = { id: "launch-id", name: "launch" };
 
   it.each([
     // An ordinary New thread never takes over the group's open draft, nor the reverse.
-    { name: "an ordinary thread from a group draft", open: group, ask: undefined, reuses: false },
-    { name: "a group thread from an ordinary draft", open: undefined, ask: group, reuses: false },
+    { name: "explicitly no group from a group draft", open: launch, ask: null, reuses: false },
+    { name: "no group given from a group draft", open: launch, ask: undefined, reuses: false },
+    { name: "a group from an ordinary draft", open: undefined, ask: "launch", reuses: false },
     {
-      name: "a group thread from another group's draft",
-      open: { ...group, id: "group-2" },
-      ask: group,
+      name: "a group from another group's draft",
+      open: { id: "review-id", name: "review" },
+      ask: "launch",
       reuses: false,
     },
-    { name: "a group thread from that group's draft", open: group, ask: group, reuses: true },
+    { name: "a group from that group's draft", open: launch, ask: "launch", reuses: true },
   ])("$name reuses the open empty draft: $reuses", async ({ open, ask, reuses }) => {
     testState.reset(null);
     testState.openEmptyDraft("draft-open", open);
 
-    const opened = await useNewThreadHandler()(projectRef, ask ? { group: ask } : undefined);
+    const opened = await useNewThreadHandler()(
+      projectRef,
+      ask === undefined ? undefined : { group: ask },
+    );
 
     expect(opened?.draftId).toBe(reuses ? "draft-open" : "draft-delayed");
     expect(testState.draftStore.getDraftSessionByLogicalProjectKey).toHaveBeenLastCalledWith(
       "remote-project",
-      ask?.id,
+      ask ?? undefined,
     );
     const written = testState.draftStore.setLogicalProjectDraftThreadId.mock.lastCall?.[3];
-    expect(written?.group).toEqual(reuses ? undefined : ask);
+    expect(written?.group).toEqual(ask == null ? null : launch);
+  });
+
+  it.each([
+    { viewed: "launch", group: launch },
+    { viewed: null, group: null },
+  ])("starts a thread from the one on screen in its group: $viewed", async ({ viewed, group }) => {
+    testState.reset(null);
+
+    await startNewThreadFromContext({
+      activeDraftThread: null,
+      activeThread: projectRef,
+      defaultProjectRef: null,
+      group: viewed,
+      handleNewThread: useNewThreadHandler(),
+    });
+
+    const written = testState.draftStore.setLogicalProjectDraftThreadId.mock.lastCall?.[3];
+    expect(written?.group).toEqual(group);
   });
 });
 

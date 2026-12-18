@@ -1,9 +1,26 @@
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
 
-import { deriveProviderEntriesByEnvironment } from "../../providerInstances";
+import {
+  deriveProviderEntriesByEnvironment,
+  type ProviderInstanceEntry,
+} from "../../providerInstances";
 import { environmentPresentations } from "../../state/presentation";
-import type { SidebarProviderEntry } from "./SidebarThreadRow";
+
+// The fields thread rows show. Provider status pushes refresh `checkedAt`,
+// status and auth on every provider; leaving those out keeps each
+// environment's map, and every memoized row, stable across them.
+export type SidebarProviderEntry = Pick<
+  ProviderInstanceEntry,
+  | "instanceId"
+  | "driverKind"
+  | "enabled"
+  | "displayName"
+  | "accentColor"
+  | "acpRegistryAgentId"
+  | "acpRegistryIconUrl"
+  | "models"
+>;
 
 function sameSidebarProviderEntries(
   left: ReadonlyMap<string, SidebarProviderEntry>,
