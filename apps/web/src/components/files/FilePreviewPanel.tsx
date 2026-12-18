@@ -1,15 +1,7 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useChatPreviewStore } from "~/chatPreviewStore";
 import { type FileTabMode } from "~/rightPanelStore";
-import {
-  DownloadIcon,
-  CopyIcon,
-  CheckIcon,
-  Code2Icon,
-  EyeIcon,
-  QuoteIcon,
-  Table2Icon,
-} from "lucide-react";
+import { CopyIcon, CheckIcon, Code2Icon, EyeIcon, QuoteIcon, Table2Icon } from "lucide-react";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { m, type MessageResolver } from "~/i18n/messages";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
@@ -99,7 +91,6 @@ import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { type DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { buildFileReviewComment, type ReviewCommentContext } from "~/reviewCommentContext";
 import { assetEnvironment } from "~/state/assets";
-import { useFileDownload } from "./useFileDownload";
 import { usePreviewAvailable } from "~/browser/previewRuntime";
 import { useEnvironmentHttpBaseUrl, usePrimaryEnvironmentId } from "~/state/environments";
 import { hostEnvironmentIdAtom } from "~/state/primaryEnvironment";
@@ -416,56 +407,7 @@ export function WorkspaceBrowserPreview(props: {
       pdf={pdf}
       isLocalFile={isLocalFile}
       threadRef={props.threadRef}
-      pdfActions={
-        <WorkspacePdfSaveAction
-          environmentId={props.environmentId}
-          resource={resource}
-          name={props.title}
-        />
-      }
     />
-  );
-}
-
-function WorkspacePdfSaveAction(props: {
-  readonly environmentId: EnvironmentId;
-  readonly resource: AssetResource;
-  readonly name: string;
-}) {
-  const gt = useGT();
-  const [saving, setSaving] = useState(false);
-  const refreshAssetUrl = useAssetUrlRefresh(props.environmentId, props.resource);
-  return (
-    <FileSurfaceAction
-      label={saving ? gt`Preparing file…` : gt`Save file`}
-      disabled={saving}
-      onPress={() => {
-        setSaving(true);
-        void (async () => {
-          const url = await refreshAssetUrl();
-          if (!url) throw new Error(gt`Reconnect to the environment and try again.`);
-          const response = await fetch(url);
-          if (!response.ok) throw new Error(gt`The file could not be loaded. Try again.`);
-          // Blob downloads keep desktop's custom app scheme from navigating to an external browser.
-          const downloadUrl = URL.createObjectURL(await response.blob());
-          setTimeout(() => URL.revokeObjectURL(downloadUrl), 30_000);
-          const anchor = document.createElement("a");
-          anchor.href = downloadUrl;
-          anchor.download = props.name.split(/[\\/]/).at(-1) || props.name;
-          anchor.click();
-        })()
-          .catch((cause: unknown) =>
-            toastManager.add({
-              type: "error",
-              title: gt`Could not save file`,
-              description: thrownErrorMessage(cause, m) ?? gt`Please try again.`,
-            }),
-          )
-          .finally(() => setSaving(false));
-      }}
-    >
-      <DownloadIcon className="size-3.5" />
-    </FileSurfaceAction>
   );
 }
 
@@ -1801,13 +1743,6 @@ function FilePreviewPanelContent({
       : relativePath && attachment === undefined
         ? resolvePathLinkTarget(relativePath, cwd)
         : null;
-  const downloadFile = useFileDownload(environmentId);
-  // PDFs, large text, and binary or document files render their own Save button.
-  const rendersOwnSave = isPdf || showsLargeText || rendersDocumentPreview;
-  const handleSave =
-    downloadFile && previewPath !== null && absolutePath !== null && !rendersOwnSave
-      ? () => downloadFile(cwd, absolutePath)
-      : null;
   const positionKey = useContext(PreviewPositionKey);
   const fileLineReveal = useFileLineReveal(relativePath, positionKey, revealLine, revealRequestId);
   // Mounting the file read under the workspace mutation id refetches it after each mutation.
@@ -2302,11 +2237,8 @@ function FilePreviewPanelContent({
             </FileSurfaceAction>
           ) : null}
           {showsLargeText && absolutePath && relativePath ? (
-            <LargeFileActions
-              environmentId={environmentId}
-              threadRef={threadRef}
+            <LargeFileCopyAction
               absolutePath={absolutePath}
-              draftCwd={draft ? cwd : null}
               name={relativePath}
               copyContents={copyLargeText}
             />
@@ -2317,11 +2249,6 @@ function FilePreviewPanelContent({
               onPress={handleOpenInBrowser}
             >
               <Globe2 className="size-3.5" />
-            </FileSurfaceAction>
-          ) : null}
-          {handleSave ? (
-            <FileSurfaceAction label={gt`Save file`} onPress={handleSave}>
-              <DownloadIcon className="size-3.5" />
             </FileSurfaceAction>
           ) : null}
           {/* Document previews render their actions here instead of a second header row. */}
@@ -2371,12 +2298,9 @@ function largeFileResource(
       };
 }
 
-/** Copy and save for a file past the 1 MB preview, which the panel holds only in its viewer. */
-function LargeFileActions(props: {
-  environmentId: EnvironmentId;
-  threadRef: ScopedThreadRef;
+/** Copy for a file past the 1 MB preview, which the panel holds only in its viewer. */
+function LargeFileCopyAction(props: {
   absolutePath: string;
-  draftCwd: string | null;
   name: string;
   copyContents: RefObject<(() => Promise<string>) | null>;
 }) {
@@ -2393,11 +2317,6 @@ function LargeFileActions(props: {
       }),
   });
   const isCopied = hasCopied && copiedPath === props.absolutePath;
-  const [saving, setSaving] = useState(false);
-  const refreshAssetUrl = useAssetUrlRefresh(
-    props.environmentId,
-    largeFileResource(props.threadRef, props.absolutePath, props.draftCwd),
-  );
   const showError = (cause: unknown) => {
     toastManager.add({
       type: "error",
@@ -2406,44 +2325,19 @@ function LargeFileActions(props: {
     });
   };
   return (
-    <>
-      <FileSurfaceAction
-        label={isCopied ? gt`Copied` : gt`Copy contents`}
-        onPress={() => {
-          const copy = props.copyContents.current;
-          if (!copy) return;
-          const path = props.absolutePath;
-          void copy()
-            .then((text) => copyToClipboard(text, path))
-            .catch(showError);
-        }}
-      >
-        {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
-      </FileSurfaceAction>
-      <FileSurfaceAction
-        label={saving ? gt`Preparing file…` : gt`Save file`}
-        disabled={saving}
-        onPress={() => {
-          setSaving(true);
-          void (async () => {
-            const url = await refreshAssetUrl();
-            if (!url) throw new Error(gt`Reconnect to the environment and try again.`);
-            const response = await fetch(url);
-            if (!response.ok) throw new Error(gt`The file could not be loaded. Try again.`);
-            const downloadUrl = URL.createObjectURL(await response.blob());
-            setTimeout(() => URL.revokeObjectURL(downloadUrl), 30_000);
-            const anchor = document.createElement("a");
-            anchor.href = downloadUrl;
-            anchor.download = props.name.split(/[\\/]/).at(-1) || props.name;
-            anchor.click();
-          })()
-            .catch(showError)
-            .finally(() => setSaving(false));
-        }}
-      >
-        <DownloadIcon className="size-3.5" />
-      </FileSurfaceAction>
-    </>
+    <FileSurfaceAction
+      label={isCopied ? gt`Copied` : gt`Copy contents`}
+      onPress={() => {
+        const copy = props.copyContents.current;
+        if (!copy) return;
+        const path = props.absolutePath;
+        void copy()
+          .then((text) => copyToClipboard(text, path))
+          .catch(showError);
+      }}
+    >
+      {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+    </FileSurfaceAction>
   );
 }
 

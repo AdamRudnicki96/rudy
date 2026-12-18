@@ -175,7 +175,6 @@ export function FileSurfaceFailure(props: {
   readonly onRetry?: (() => void) | undefined;
   readonly onLoadAnyway?: (() => void) | undefined;
   readonly downloadSize?: FileDownloadSize | undefined;
-  readonly actions?: ReactNode;
 }) {
   const action = props.onLoadAnyway ?? props.onRetry;
   return (
@@ -189,15 +188,10 @@ export function FileSurfaceFailure(props: {
           <FilePreviewDownloadSize key={props.downloadSize.src} {...props.downloadSize} />
         ) : null}
       </div>
-      {action || props.actions ? (
-        <div className="flex items-center gap-1">
-          {action ? (
-            <Button type="button" size="xs" variant="outline" onClick={action}>
-              {props.onLoadAnyway ? <T>Load anyway</T> : <T>Try again</T>}
-            </Button>
-          ) : null}
-          {props.actions}
-        </div>
+      {action ? (
+        <Button type="button" size="xs" variant="outline" onClick={action}>
+          {props.onLoadAnyway ? <T>Load anyway</T> : <T>Try again</T>}
+        </Button>
       ) : null}
     </div>
   );

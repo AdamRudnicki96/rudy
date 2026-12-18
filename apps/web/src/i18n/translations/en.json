@@ -10352,14 +10352,14 @@
   "cdda050d769e26c1": "Toggle thread details panel",
   "635f510f4af6bde9": ["Toggle thread details (", ["shortcut"], ")"],
   "5dbd0ec36daececc": "Toggle thread details",
-  "767a05d136c8f38e": ["Toggle terminal drawer (", ["shortcut"], ")"],
-  "9d058a18b3bf4322": "Toggle terminal drawer",
-  "69605e01d600b453": "Terminal drawer is unavailable",
   "07f5b072fbf6446d": "Toggle files panel",
   "aad9a59d7be9f4b8": "Toggle changes panel",
   "c8931991393ed6ef": ["Toggle right panel (", ["shortcut"], ")"],
   "b2ee4206eda4da66": "Toggle right panel",
   "43d344f85cc9b2ba": "Right panel is unavailable",
+  "767a05d136c8f38e": ["Toggle terminal drawer (", ["shortcut"], ")"],
+  "9d058a18b3bf4322": "Toggle terminal drawer",
+  "69605e01d600b453": "Terminal drawer is unavailable",
   "38e8614f6df6aa4e": "Restore panel size",
   "c49793ad30124210": "Maximize panel",
   "624adfca6a962529": ["Restore panel size (", ["shortcut"], ")"],
@@ -12449,15 +12449,15 @@
   ],
   "41b6d988e2415a3f": "Preview limited to the first 1 MB. Save the file to read it in full.",
   "b6b07d6a9d9ac3d8": "No preview for this file",
-  "9511055c15c87e4c": [
-    "Save it to open in an app that supports ",
+  "de1b254a48ba62b9": [
+    "Open it in an app that supports ",
     {
       "i": 1,
       "v": "v"
     },
     " files."
   ],
-  "d3170aa2bb08efbd": "Save it to open in an app that supports this format.",
+  "570bf0bb196f48fb": "Open it in an app that supports this format.",
   "f79937298ade6b25": "Audio unavailable. Open the file or retry playback.",
   "4da9ab93c5161448": "Pause recording",
   "69ec1271f1d3fabd": "Play recording",
@@ -12619,7 +12619,7 @@
   "34b2fc1931b046b5": "The font could not be decoded.",
   "94745d08c731bde8": "The font took too long to load.",
   "07dc17c1a4e582d5": "The font is damaged or unsupported.",
-  "924d45f1b5ad9588": [["error"], " Save it to open in another app."],
+  "f43ad29a795154b3": [["error"], " Open it in another app."],
   "e26efca047ed0020": "Font preview",
   "570fc00b92df0235": "The quick brown fox jumps over the lazy dog.",
   "cc8b5716a766fe74": "The file is still loading. Try again in a moment.",
@@ -12715,9 +12715,9 @@
   "50ee53f6920ebe57": "Preview limited. Save it or open it in another app to read the full document.",
   "3c2efcf4cb50041b": "This PDF page could not render.",
   "3a6b49a55f30b585": "This PDF took too long to load. Try again.",
-  "fd18f75aef440ee9": "Preview limited to 2,000 pages. Save this PDF to read it in full.",
+  "bac46e2a1dda12e6": "Preview limited to 2,000 pages. Open it in another app to read it in full.",
   "d949cf8ebcd646f0": "Unable to open PDF.",
-  "b5c379bbfd0add79": "This PDF has too much text to search. Save it to search in another app.",
+  "c2e7a7ba6483adc9": "This PDF has too much text to search. Open it in another app to search.",
   "afb2d6c9004a4265": "Could not search this PDF.",
   "b8fcd89e68478e13": [
     [

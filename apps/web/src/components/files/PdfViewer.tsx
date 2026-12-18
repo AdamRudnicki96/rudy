@@ -9,7 +9,6 @@ import {
   useState,
   type CSSProperties,
   type MouseEvent,
-  type ReactNode,
 } from "react";
 import { PasswordResponses, TextLayer, type PDFDocumentProxy } from "pdfjs-dist";
 import { msg, useGT, plural, part } from "gt-react";
@@ -265,7 +264,6 @@ export default function PdfViewer(props: {
   initialView?: PdfViewState;
   onViewChange?: (view: PdfViewState) => void;
   onOpenLink?: (url: string, event: MouseEvent) => void;
-  actions?: ReactNode;
 }) {
   const gt = useGT();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
@@ -369,7 +367,7 @@ export default function PdfViewer(props: {
         const document = await task.promise;
         if (document.numPages > MAX_PAGES)
           throw new Error(
-            m(msg("Preview limited to 2,000 pages. Save this PDF to read it in full.")),
+            m(msg("Preview limited to 2,000 pages. Open it in another app to read it in full.")),
           );
         const first = (await document.getPage(1)).getViewport({ scale: 1 });
         const sizes = await Promise.all(
@@ -631,7 +629,7 @@ export default function PdfViewer(props: {
           size += text.length;
           if (size > MAX_FIND_TEXT)
             throw new Error(
-              m(msg("This PDF has too much text to search. Save it to search in another app.")),
+              m(msg("This PDF has too much text to search. Open it in another app to search.")),
             );
           if (!pdfFindIncludes(text, query)) continue;
           found.push(index);
@@ -747,7 +745,6 @@ export default function PdfViewer(props: {
           >
             <PlusIcon className="size-3.5" />
           </FileSurfaceAction>
-          {props.actions}
         </div>
       ) : null}
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -840,7 +837,6 @@ export default function PdfViewer(props: {
           {error ? (
             <FileSurfaceFailure
               message={error}
-              actions={showLoadAnyway ? undefined : props.actions}
               onRetry={downloadTooLarge ? undefined : retry}
               downloadSize={{ src, sizeBytes: downloadTooLarge?.sizeBytes }}
               onLoadAnyway={showLoadAnyway ? loadLargePdf : undefined}
