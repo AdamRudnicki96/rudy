@@ -297,6 +297,7 @@ import * as ResourceTelemetry from "./resourceTelemetry/ResourceTelemetry.ts";
 import * as HostResources from "./resourceTelemetry/HostResources.ts";
 import * as UsageService from "./usage/UsageService.ts";
 import * as TraceDiagnostics from "./diagnostics/TraceDiagnostics.ts";
+import * as ThreadGroupService from "./threadGroups/ThreadGroupService.ts";
 import * as TriageService from "./triage/TriageService.ts";
 import * as PullRequestService from "./pullRequest/PullRequestService.ts";
 import * as IssueService from "./issue/IssueService.ts";
@@ -1978,6 +1979,7 @@ export const layerWsRpc = (
         | ServerConfig.ServerConfig
         | ServerSettings.ServerSettingsService
         | DocumentText.DocumentText
+        | ThreadGroupService.ThreadGroupService
       >();
       const applicationEvents = yield* OrchestrationEventStore.OrchestrationEventStore;
       const projectStore = yield* ProjectStore.ProjectStoreV2;
@@ -2099,6 +2101,7 @@ export const layerWsRpc = (
       const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
       const peerClientPairing = yield* PeerClientPairing.PeerClientPairing;
       const threadHandoff = yield* ThreadHandoff.ThreadHandoff;
+      const threadGroups = yield* ThreadGroupService.ThreadGroupService;
       const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
       const workspaceEntries = yield* WorkspaceEntries.WorkspaceEntries;
       const workspaceFolders = yield* WorkspaceFolders.WorkspaceFolders;
@@ -3639,6 +3642,7 @@ export const layerWsRpc = (
             Effect.andThen(threadHandoff.adopt(threadId)),
             Effect.as({}),
           ),
+        [WS_METHODS.threadGroupsUpdate]: (input) => threadGroups.update(input),
         [WS_METHODS.threadHandoffCancel]: (input) =>
           Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
             Effect.andThen(threadHandoff.cancel(input)),

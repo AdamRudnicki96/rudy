@@ -42,6 +42,7 @@ import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
 import * as ProjectService from "../../project/ProjectService.ts";
 import * as RepositoryIdentityResolver from "../../project/RepositoryIdentityResolver.ts";
 import { forkParked } from "../../serverActivation.ts";
+import * as ThreadGroupService from "../../threadGroups/ThreadGroupService.ts";
 import * as TaskFolders from "../../workspace/TaskFolders.ts";
 import { projectFolders } from "../../workspace/WorkspaceFolders.ts";
 import * as PeerForwarding from "../PeerForwarding.ts";
@@ -190,6 +191,7 @@ const reportMessages = (summary: string, sections: ReadonlyArray<string>) => {
 const make = Effect.gen(function* () {
   const handoffs = yield* Scope.Scope;
   const threads = yield* ThreadManagement.ThreadManagementService;
+  const threadGroups = yield* ThreadGroupService.ThreadGroupService;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
   const projects = yield* ProjectService.ProjectService;
   const repositoryIdentities = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
@@ -738,7 +740,9 @@ const make = Effect.gen(function* () {
       };
       const importWith = (args: typeof importArgs & { readonly group?: ThreadGroup }) =>
         forwarding.call(scope, ProjectToolkit.tools.t3_thread_import, handoff.environmentId, args);
-      const group = thread.group;
+      const group = yield* threadGroups
+        .resolve(thread.group)
+        .pipe(Effect.orElseSucceed(() => null));
       const importThere = group
         ? importWith({ ...importArgs, group }).pipe(
             Effect.catchIf(

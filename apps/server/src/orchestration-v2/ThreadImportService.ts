@@ -22,6 +22,7 @@ import * as Hex from "effect/encoding/Hex";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
+import * as ThreadGroupService from "../threadGroups/ThreadGroupService.ts";
 import { DispatchModeLimit } from "./DispatchModeLimit.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ImportedHistory from "./importedHistory.ts";
@@ -96,6 +97,7 @@ const make = Effect.gen(function* () {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const crypto = yield* Digest.Digest;
   const imports = yield* KeyedLock.make<ThreadId>();
+  const groups = yield* ThreadGroupService.ThreadGroupService;
 
   /** The thread an import of `source` creates here, the same on every retry. */
   const importedThreadId = (source: OrchestratorMcpThreadImportInput["source"]) =>
@@ -137,6 +139,18 @@ const make = Effect.gen(function* () {
         let landed = existing;
         if (existing === null) {
           const workspace = input.workspace === undefined ? undefined : yield* input.workspace;
+          const group =
+            input.group === undefined
+              ? undefined
+              : yield* groups
+                  .register(input.group)
+                  .pipe(
+                    Effect.catch((cause) =>
+                      Effect.logWarning("Imported a thread without its group", { cause }).pipe(
+                        Effect.as(undefined),
+                      ),
+                    ),
+                  );
           const now = yield* DateTime.now;
           const thread: OrchestrationV2AppThread = {
             createdBy: "agent",
@@ -144,7 +158,7 @@ const make = Effect.gen(function* () {
             id: threadId,
             projectId: input.projectId,
             title: input.title,
-            ...(input.group ? { group: input.group } : {}),
+            ...(group === undefined ? {} : { group }),
             providerInstanceId: input.modelSelection.instanceId,
             modelSelection: input.modelSelection,
             runtimeMode: input.runtimeMode,

@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 // oxlint-disable effecttsgo/node-builtin-import -- seeds and reads attachment files synchronously to assert what intake stored
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
@@ -26,6 +27,7 @@ import {
   createPendingAttachmentId,
   resolveAttachmentPath,
 } from "../attachmentStore.ts";
+import * as ThreadGroupService from "../threadGroups/ThreadGroupService.ts";
 import * as ServerConfig from "../config.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as DocumentText from "../provider/DocumentText.ts";
@@ -52,6 +54,12 @@ const layerIntakeTest = ServerConfig.layerTest(process.cwd(), {
   prefix: "t3-question-intake-",
 }).pipe(
   Layer.provideMerge(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
+  Layer.provideMerge(
+    ThreadGroupService.layer.pipe(
+      Layer.provide(SqlitePersistence.layerMemory),
+      Layer.provide(NodeCrypto.layer),
+    ),
+  ),
   Layer.provideMerge(ServerSettings.layerTest()),
 );
 
@@ -373,5 +381,33 @@ it.effect("a queued /logout edit without provider management must keep an attach
       expect(captured[1]).not.toHaveProperty("attachments");
       expect(captured[2]).not.toHaveProperty("attachments");
     }).pipe(Effect.provide(makeIntakeRuntime(captured)));
+  }).pipe(Effect.provide(layerIntakeTest)),
+);
+
+it.effect("a client's group goes through the registry: known by id, else by name", () =>
+  Effect.gen(function* () {
+    const captured: Array<OrchestrationV2ServerCommand> = [];
+    const groups = yield* ThreadGroupService.ThreadGroupService;
+    const known = yield* groups.ensure("Known");
+    const setGroup = (group: { readonly id: string; readonly name: string }) =>
+      dispatchCommand({
+        type: "thread.group.set",
+        commandId: CommandId.make(`set-group:${group.id}`),
+        threadId: ThreadId.make("thread-group-intake"),
+        group,
+      }).pipe(Effect.flip);
+
+    yield* Effect.gen(function* () {
+      yield* setGroup({ id: known.id, name: "Stale name" });
+      yield* setGroup({ id: "from-an-older-client", name: "KNOWN" });
+      yield* setGroup({ id: "new-from-an-older-client", name: "Brand New" });
+    }).pipe(Effect.provide(makeIntakeRuntime(captured)));
+
+    const sent = captured.map((command) =>
+      command.type === "thread.group.set" ? command.group : undefined,
+    );
+    expect(sent.slice(0, 2)).toEqual([known, known]);
+    expect(sent[2]?.name).toBe("brand-new");
+    expect(yield* groups.resolve(sent[2])).toEqual(sent[2]);
   }).pipe(Effect.provide(layerIntakeTest)),
 );

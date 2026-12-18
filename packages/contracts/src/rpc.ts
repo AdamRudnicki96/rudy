@@ -519,6 +519,11 @@ import {
   SourceControlSignInPrompt,
   SourceControlSignInResult,
 } from "./sourceControl.ts";
+import {
+  ThreadGroupsUpdateError,
+  ThreadGroupsUpdateInput,
+  ThreadGroupsUpdateResult,
+} from "./threadGroups.ts";
 import { VcsError } from "./vcs.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
 
@@ -651,6 +656,7 @@ export const WS_METHODS = {
   threadHandoffOptions: "threadHandoff.options",
   threadHandoffStart: "threadHandoff.start",
   threadHandoffCancel: "threadHandoff.cancel",
+  threadGroupsUpdate: "threadGroups.update",
   threadHandoffAdopt: "threadHandoff.adopt",
   peerLinksLink: "peerLinks.link",
   peerLinksUnlink: "peerLinks.unlink",
@@ -1087,6 +1093,12 @@ const WsThreadHandoffStartRpc = Rpc.make(WS_METHODS.threadHandoffStart, {
   }),
   success: OrchestrationV2ThreadHandoff,
   error: Schema.Union([ThreadHandoffError, EnvironmentAuthorizationError]),
+});
+
+const WsThreadGroupsUpdateRpc = Rpc.make(WS_METHODS.threadGroupsUpdate, {
+  payload: ThreadGroupsUpdateInput,
+  success: ThreadGroupsUpdateResult,
+  error: Schema.Union([ThreadGroupsUpdateError, EnvironmentAuthorizationError]),
 });
 
 const WsThreadHandoffCancelRpc = Rpc.make(WS_METHODS.threadHandoffCancel, {
@@ -2781,6 +2793,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsThreadHandoffOptionsRpc,
   WsThreadHandoffStartRpc,
   WsThreadHandoffCancelRpc,
+  WsThreadGroupsUpdateRpc,
   WsThreadHandoffAdoptRpc,
   WsPeerLinksLinkRpc,
   WsPeerLinksUnlinkRpc,

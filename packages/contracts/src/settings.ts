@@ -63,6 +63,7 @@ import {
   ProviderDriverKind,
 } from "./providerInstance.ts";
 import { PullRequestMergeMethod } from "./pullRequest.ts";
+import { ThreadGroupRegistry } from "./threadGroups.ts";
 import {
   CloudSpeechModelId,
   SpeechAcceleration,
@@ -1560,6 +1561,13 @@ export const ServerSettings = Schema.Struct({
    * groups and refuses agent edits; threads keep their group.
    */
   threadGroupsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /**
+   * The user's thread groups. Null means never filled from existing threads. Read-only here:
+   * absent from `ServerSettingsPatch`, it changes only through `threadGroups.update`.
+   */
+  threadGroupRegistry: Schema.NullOr(ThreadGroupRegistry).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
   /** Beta: durable workflows from the workflows folder of the Rudy home. Off runs none of them. */
   workflowsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Skipped top-level runs kept per workflow; older ones are deleted. */

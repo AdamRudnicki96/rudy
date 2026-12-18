@@ -442,6 +442,12 @@ export function createThreadEnvironmentAtoms<R, E>(
       scheduler,
       concurrency,
     }),
+    /** Creates, renames, deletes or reorders the environment's groups; see `threadGroupRegistry`. */
+    updateGroups: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:commands:thread:update-groups",
+      tag: WS_METHODS.threadGroupsUpdate,
+      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
+    }),
     setToolOverrides: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:set-tool-overrides",
       execute: setThreadToolOverrides,

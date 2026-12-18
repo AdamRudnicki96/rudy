@@ -4,6 +4,7 @@ import {
   AuthProvidersManageScope,
   type ChatAttachment,
   type OrchestrationV2Command,
+  type ThreadGroup,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -12,6 +13,7 @@ import { extractedTextPath } from "../attachmentPaths.ts";
 import { resolveAttachmentPath } from "../attachmentStore.ts";
 import { rpcAuthorizationError } from "../auth/RpcAuthorization.ts";
 import * as ServerConfig from "../config.ts";
+import * as ThreadGroupService from "../threadGroups/ThreadGroupService.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 
 import * as AttachmentClaims from "./AttachmentClaims.ts";
@@ -133,6 +135,38 @@ export const withQueuedAttachmentsOnSignOutText = Effect.fn(
   return { ...command, attachments };
 });
 
+/** The registered group a new thread starts in. A group never keeps a thread from starting. */
+const startingGroup = Effect.fn("ThreadMessageIntake.startingGroup")(function* (
+  group: ThreadGroup | undefined,
+) {
+  if (group === undefined) {
+    return undefined;
+  }
+  const groups = yield* ThreadGroupService.ThreadGroupService;
+  return yield* groups
+    .register(group)
+    .pipe(
+      Effect.catch((cause) =>
+        Effect.logWarning("Started a thread without its group", { cause }).pipe(
+          Effect.as(undefined),
+        ),
+      ),
+    );
+});
+
+const withRegisteredGroup = Effect.fn("ThreadMessageIntake.withRegisteredGroup")(function* (
+  command: OrchestrationV2Command,
+) {
+  if (command.type === "thread.group.set" && command.group !== null) {
+    const groups = yield* ThreadGroupService.ThreadGroupService;
+    return { ...command, group: yield* groups.register(command.group) };
+  }
+  if (command.type === "thread.create" && command.group !== undefined) {
+    return { ...command, group: yield* startingGroup(command.group) };
+  }
+  return command;
+});
+
 /**
  * `sender.managesProviders` is whether the caller holds `providers:manage`. RPC authorization
  * has already checked every command whose payload shows a provider sign-out; a queued edit
@@ -147,7 +181,7 @@ export const dispatchCommand = Effect.fn("ThreadMessageIntake.dispatchCommand")(
       ? yield* withGuestAttachments(incoming)
       : incoming.type === "queued-run.edit" && !sender.managesProviders
         ? yield* withQueuedAttachmentsOnSignOutText(incoming)
-        : incoming;
+        : yield* withRegisteredGroup(incoming);
   const threads = yield* ThreadManagement.ThreadManagementService;
   if (command.type === "runtime-request.respond" && command.attachmentsByQuestionId) {
     const config = yield* ServerConfig.ServerConfig;
@@ -305,10 +339,14 @@ export const sendToThread = Effect.fn("ThreadMessageIntake.sendToThread")(functi
   );
 });
 
-export const launchThread = Effect.fn("ThreadMessageIntake.launchThread")(function* (
-  input: ThreadLaunch.ThreadLaunchInput,
-) {
+export const launchThread = Effect.fn("ThreadMessageIntake.launchThread")(function* ({
+  group: requestedGroup,
+  ...request
+}: ThreadLaunch.ThreadLaunchInput) {
   const launches = yield* ThreadLaunch.ThreadLaunchService;
+  const group =
+    request.reuseExistingThread === true ? undefined : yield* startingGroup(requestedGroup);
+  const input = { ...request, ...(group === undefined ? {} : { group }) };
   yield* AttachmentClaims.validateAttachmentLimits(input.initialMessage?.attachments ?? []);
   if (!input.initialMessage?.attachments.some(AttachmentClaims.attachmentIsPendingUpload)) {
     return yield* launches.launch(input);

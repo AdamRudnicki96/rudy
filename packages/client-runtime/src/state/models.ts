@@ -253,6 +253,10 @@ export interface EnvironmentThreadShell {
   readonly pullRequests: ReadonlyArray<import("@t3tools/contracts").ThreadPullRequestLink>;
   readonly linkedPullRequest?: ThreadLinkedPullRequest | null;
   readonly branchPullRequest?: ThreadLinkedPullRequest | null;
+  /** Null while unsynced, and once the same pull request is in `pullRequests`. */
+  readonly branchPullRequestSnapshot?:
+    | import("@t3tools/contracts").ThreadPullRequestSnapshot
+    | null;
   /** Absent from rows built before issue linking; the server sends an empty list. */
   readonly issues?: ReadonlyArray<import("@t3tools/contracts").ThreadIssueLink>;
   /**
@@ -368,7 +372,11 @@ export function presentThreadShell(
       : null,
   );
   const pullRequests = threadPullRequestsOf(thread);
-  const branchPullRequest = thread.branchPullRequest ?? null;
+  const branchPullRequest =
+    thread.branchPullRequest &&
+    !isThreadPullRequestDismissed(pullRequests, thread.branchPullRequest.url)
+      ? thread.branchPullRequest
+      : null;
   return {
     environmentId,
     id: thread.id,
@@ -385,10 +393,10 @@ export function presentThreadShell(
     worktreePath: thread.worktreePath,
     pullRequests,
     linkedPullRequest: thread.linkedPullRequest ?? null,
-    branchPullRequest:
-      branchPullRequest && !isThreadPullRequestDismissed(pullRequests, branchPullRequest.url)
-        ? branchPullRequest
-        : null,
+    branchPullRequest,
+    branchPullRequestSnapshot: branchPullRequest
+      ? (thread.branchPullRequestSnapshot ?? null)
+      : null,
     issues: thread.issues ?? [],
     lineage: thread.lineage,
     forkedFrom: thread.forkedFrom,

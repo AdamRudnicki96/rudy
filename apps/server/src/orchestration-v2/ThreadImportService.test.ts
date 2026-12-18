@@ -21,6 +21,8 @@ import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ThreadImportService from "./ThreadImportService.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
+import * as ServerSettings from "../serverSettings.ts";
+import * as ThreadGroupService from "../threadGroups/ThreadGroupService.ts";
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 
 // A thread handed off from another environment arrives with its conversation as run-less
@@ -106,7 +108,18 @@ const layerFor = (dispatched: Ref.Ref<ReadonlyArray<CommandId>>, rejectContinuat
   return Layer.mergeAll(
     baseRuntime,
     ThreadImportService.layer.pipe(
-      Layer.provide(Layer.mergeAll(baseRuntime, decoratedThreads, NodeCrypto.layer)),
+      Layer.provide(
+        Layer.mergeAll(
+          baseRuntime,
+          decoratedThreads,
+          NodeCrypto.layer,
+          ThreadGroupService.layer.pipe(
+            Layer.provide(SqlitePersistence.layerMemory),
+            Layer.provide(ServerSettings.layerTest()),
+            Layer.provide(NodeCrypto.layer),
+          ),
+        ),
+      ),
     ),
   );
 };

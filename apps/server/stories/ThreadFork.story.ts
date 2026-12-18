@@ -3,10 +3,10 @@ import { Provider, Story, Thread } from "../testkit/story/Story.ts";
 import { ProviderInstanceId } from "@t3tools/contracts";
 
 describe("Spec: Thread Fork, Side Chats & Merge Back", () => {
-  const story = Story.make({ name: "thread-fork", threadGroupsEnabled: true });
+  const story = Story.make({ name: "thread-fork" });
 
   it.effect(
-    "resolves an idle fork with native Provider.forkThread on first dispatch and groups both threads",
+    "resolves an idle fork with native Provider.forkThread on first dispatch and groups neither thread",
     () => {
       const parent = Thread.ref("native-fork-parent");
       const child = Thread.ref("native-fork-child");
@@ -17,10 +17,10 @@ describe("Spec: Thread Fork, Side Chats & Merge Back", () => {
 
         Story.when(Thread.fork(parent, child, { title: "Branch experiment" })),
         Story.projection(parent, (p) => {
-          assert.isNotNull(p.thread.group);
+          assert.isNull(p.thread.group ?? null);
         }),
         Story.projection(child, (p) => {
-          assert.isNotNull(p.thread.group);
+          assert.isNull(p.thread.group ?? null);
         }),
 
         // First turn in the fork invokes native forkThread before startTurn.

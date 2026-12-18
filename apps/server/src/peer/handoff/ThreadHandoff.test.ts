@@ -35,6 +35,7 @@ import { FetchHttpClient } from "effect/http";
 import { ATTACHMENT_UPLOAD_ROUTE_PREFIX } from "../../assets/AttachmentUpload.ts";
 import * as AssetSigner from "../../assets/AssetSigner.ts";
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
+import * as ThreadGroupService from "../../threadGroups/ThreadGroupService.ts";
 import * as ServerConfig from "../../config.ts";
 import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
 import * as ServerHttp from "../../http.ts";
@@ -206,7 +207,10 @@ const layerOrchestration = (
   );
   return ThreadManagement.layer.pipe(
     Layer.provide(CommandReceiptStore.layer.pipe(Layer.provide(layerDatabase))),
-    Layer.provideMerge(Layer.merge(layerOrchestrator, ServerSettings.layerTest())),
+    Layer.provideMerge(ThreadGroupService.layer.pipe(Layer.provide(NodeCrypto.layer))),
+    Layer.provideMerge(
+      Layer.mergeAll(layerOrchestrator, layerDatabase, ServerSettings.layerTest()),
+    ),
     Layer.provideMerge(EventSink.layer.pipe(Layer.provide(layerStores))),
     Layer.provideMerge(layerStores),
   );

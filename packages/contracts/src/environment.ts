@@ -203,6 +203,9 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   peerLinks: Schema.optionalKey(Schema.Boolean),
   /** Server supports thread groups; clients show them and agents can change them. */
   threadGroups: Schema.optionalKey(Schema.Boolean),
+  /** Settings carry `threadGroupRegistry` and the server accepts `threadGroups.update`. Without
+      it, clients take groups from the threads' own names. */
+  threadGroupRegistry: Schema.optionalKey(Schema.Boolean),
   /** Server's `/mcp` narrows an OAuth client's modes from `T3-Mode-Limit`, so
       a linked environment's calls keep its agent's limits. Another environment
       links to this one only when it is set. */

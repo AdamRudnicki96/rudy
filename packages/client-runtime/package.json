@@ -515,6 +515,10 @@
       "types": "./src/state/threadSelection.ts",
       "default": "./src/state/threadSelection.ts"
     },
+    "./state/conversation-panel": {
+      "types": "./src/state/conversationPanel.ts",
+      "default": "./src/state/conversationPanel.ts"
+    },
     "./state/thread-status": {
       "types": "./src/state/threadStatus.ts",
       "default": "./src/state/threadStatus.ts"
