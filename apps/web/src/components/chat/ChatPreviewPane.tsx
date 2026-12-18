@@ -64,7 +64,7 @@ export function ChatPreviewPaneControls(
 ) {
   const gt = useGT();
   return (
-    <>
+    <div className="flex shrink-0 items-center gap-px">
       {props.headerControls ? (
         <>
           <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
@@ -86,7 +86,7 @@ export function ChatPreviewPaneControls(
       <FileSurfaceAction corner={props.maximized} label={gt`Close preview`} onPress={props.onClose}>
         <XIcon className={props.maximized ? "size-4" : "size-3.5"} />
       </FileSurfaceAction>
-    </>
+    </div>
   );
 }
 

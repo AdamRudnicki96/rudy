@@ -4113,7 +4113,10 @@ export default function ChatView(props: ChatViewProps) {
     <ThreadPanelHeaderControl {...panelToggleControlProps} terminalInHeader={!terminalCornerFits} />
   );
   const previewHeaderControls = (
-    <PanelLayoutControls {...panelToggleControlProps} toggleSize="default" />
+    <PanelLayoutControls
+      {...panelToggleControlProps}
+      toggleSize={previewPaneMaximized ? "default" : "xs"}
+    />
   );
   const panelLayoutControls = (
     <WorkspaceTitlebarControls
@@ -5002,7 +5005,7 @@ export default function ChatView(props: ChatViewProps) {
             maximized={rightPanelMaximized}
             layoutControls={
               rightPanelOpen ? (
-                <div className="mr-px flex items-center gap-1">
+                <div className="mr-px flex items-center gap-px">
                   <RightPanelMaximizeControl
                     maximized={rightPanelMaximized}
                     onToggle={toggleRightPanelMaximizedStable}

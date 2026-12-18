@@ -23,8 +23,8 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { preloadThreadTerminalDrawer } from "../PersistentThreadTerminals";
 
 export interface PanelLayoutControlsProps {
-  /** "default" in a corner of the chat surface, "sm" in the window's title bar. */
-  toggleSize?: "default" | "sm";
+  /** "default" in a corner of the chat surface, "sm" in the window's title bar, "xs" in a card's toolbar. */
+  toggleSize?: "default" | "sm" | "xs";
   showThreadPanelControl?: boolean;
   showTerminalControl?: boolean;
   showRightPanelControl?: boolean;
@@ -86,6 +86,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
 }: PanelLayoutControlsProps) {
   const gt = useGT();
   const ownerDocument = useOwnerWindow().document;
+  const iconClass = toggleSize === "xs" ? "size-3.5" : "size-4";
   const closeFromPanelByPointer = useRef(false);
   const threadPanelToggle = (
     <Toggle
@@ -96,7 +97,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       variant="ghost"
       size={toggleSize}
     >
-      <SquareMenuIcon className="size-4" />
+      <SquareMenuIcon className={iconClass} />
     </Toggle>
   );
   const threadPanelControl = (
@@ -164,7 +165,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
                 size={toggleSize}
                 disabled={!leftPanelAvailable}
               >
-                <ViewIcon className={cn("size-4", pressed && "text-update-foreground")} />
+                <ViewIcon className={cn(iconClass, pressed && "text-update-foreground")} />
               </Toggle>
             </SharedTooltipTrigger>
           );
@@ -173,7 +174,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
 
   return (
     <div
-      className="flex h-full shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
+      className="flex h-full shrink-0 items-center gap-px [-webkit-app-region:no-drag]"
       data-panel-layout-controls
     >
       {leftPanelControls}
@@ -216,7 +217,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             size={toggleSize}
             disabled={!rightPanelAvailable}
           >
-            <PanelRightIcon className="size-4" />
+            <PanelRightIcon className={iconClass} />
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
@@ -231,7 +232,7 @@ type TerminalToggleProps = Pick<
   | "terminalRunning"
   | "terminalShortcutLabel"
   | "onToggleTerminal"
-> & { readonly toggleSize: "default" | "sm"; readonly tooltipSide: "top" | "bottom" };
+> & { readonly toggleSize: "default" | "sm" | "xs"; readonly tooltipSide: "top" | "bottom" };
 
 function TerminalToggle({
   terminalAvailable,
@@ -269,7 +270,7 @@ function TerminalToggle({
       >
         <SquareTerminalIcon
           className={cn(
-            "size-4",
+            toggleSize === "xs" ? "size-3.5" : "size-4",
             terminalRunning &&
               "text-success-foreground opacity-100 drop-shadow-md drop-shadow-success-foreground forced-colors:drop-shadow-none",
           )}
@@ -395,7 +396,7 @@ export function WorkspaceTitlebarControls(props: {
   return (
     <div
       className={cn(
-        "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-topbar-height)] items-center gap-1 [-webkit-app-region:no-drag]",
+        "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-topbar-height)] items-center gap-px [-webkit-app-region:no-drag]",
         mobileSidebarSheetMounted && "hidden",
       )}
       data-workspace-titlebar-controls
@@ -407,7 +408,7 @@ export function WorkspaceTitlebarControls(props: {
             "flex shrink-0",
             props.rightPanelOpen
               ? "pointer-events-auto opacity-100"
-              : "pointer-events-none absolute right-full mr-1 opacity-0",
+              : "pointer-events-none absolute right-full mr-px opacity-0",
           )}
           inert={!props.rightPanelOpen}
         >

@@ -24,7 +24,6 @@ import {
 import { useEnvironment } from "../../state/environments";
 import { ChevronDownIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 
-import { Group, GroupSeparator } from "../ui/group";
 import {
   Menu,
   MenuItem,
@@ -98,7 +97,6 @@ export const OpenInPicker = memo(function OpenInPicker({
   const gt = useGT();
   const messages = useMessages();
   const isPanel = displayMode === "panel";
-  const ActionGroup = isPanel ? "div" : Group;
   const panelAnchorRef = useRef<HTMLDivElement | null>(null);
   const openInEditorMutation = useAtomCommand(shellEnvironment.openInEditor, "open in editor");
   const remote = useRemoteOpenState(environmentId);
@@ -262,8 +260,8 @@ export const OpenInPicker = memo(function OpenInPicker({
       aria-label={primaryControlLabel}
       // Tooltip replaces the button data-slot, so toolbar theming needs a separate hook.
       data-toolbar-control=""
-      size={isPanel ? "sm" : "xs"}
-      variant={isPanel ? "ghost" : "outline"}
+      size={isPanel ? "sm" : compact ? "icon-xs" : "xs"}
+      variant="ghost"
       part="primary"
       panel={isPanel}
       disabled={
@@ -306,19 +304,17 @@ export const OpenInPicker = memo(function OpenInPicker({
   );
 
   return (
-    <ActionGroup
+    <div
       aria-label={gt`Open in editor`}
       role="group"
       {...(isPanel
         ? { className: THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS, ref: panelAnchorRef }
-        : {})}
+        : { className: "flex shrink-0 items-center" })}
     >
       <SharedTooltipTrigger render={primaryControl} label={primaryControlLabel} />
       {isPanel ? (
         <span aria-hidden="true" className={THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS} />
-      ) : (
-        <GroupSeparator {...(!compact ? { className: "hidden @3xl/header-actions:block" } : {})} />
-      )}
+      ) : null}
       <Menu open={menuOpen} onOpenChange={setMenuOpen}>
         <SharedTooltipTrigger
           render={
@@ -328,8 +324,8 @@ export const OpenInPicker = memo(function OpenInPicker({
                 <ThreadDetailsControl
                   aria-label={gt`Choose editor`}
                   data-toolbar-control=""
-                  size={isPanel ? "sm" : "icon-xs"}
-                  variant={isPanel ? "ghost" : "outline"}
+                  size={isPanel ? "sm" : "icon-micro"}
+                  variant="ghost"
                   part="secondary"
                   panel={isPanel}
                 />
@@ -344,7 +340,7 @@ export const OpenInPicker = memo(function OpenInPicker({
         >
           <ChevronDownIcon
             aria-hidden="true"
-            className={isPanel ? THREAD_DETAILS_PANEL_CHEVRON_CLASS : "size-4"}
+            className={isPanel ? THREAD_DETAILS_PANEL_CHEVRON_CLASS : "size-3"}
           />
         </SharedTooltipTrigger>
         <MenuPopup
@@ -355,6 +351,6 @@ export const OpenInPicker = memo(function OpenInPicker({
           {editorItems}
         </MenuPopup>
       </Menu>
-    </ActionGroup>
+    </div>
   );
 });

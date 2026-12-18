@@ -1768,7 +1768,7 @@ export default function DiffPanel({
           />
         ) : null}
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-px">
         {diffFileKeys.length > 0 && (
           <SharedTooltipTrigger
             render={
@@ -1792,7 +1792,8 @@ export default function DiffPanel({
         <ToggleGroup
           aria-label={gt`Diff layout`}
           className="shrink-0 @max-sm/preview-pane:hidden"
-          variant="segmented"
+          variant="ghost"
+          size="xs"
           value={[diffLayout]}
           onValueChange={(value) => {
             const next = value[0];
@@ -1804,7 +1805,7 @@ export default function DiffPanel({
           <Toggle aria-label={gt`Stacked diff view`} value="stacked">
             <Rows3Icon className="size-3.5" />
           </Toggle>
-          <Toggle aria-label={gt`Split diff view`} value="split">
+          <Toggle className="ms-px" aria-label={gt`Split diff view`} value="split">
             <Columns2Icon className="size-3.5" />
           </Toggle>
         </ToggleGroup>
@@ -1813,7 +1814,7 @@ export default function DiffPanel({
             <Toggle
               aria-label={wordWrap ? gt`Disable diff line wrapping` : gt`Enable diff line wrapping`}
               variant="ghost"
-              size="sm"
+              size="xs"
               pressed={wordWrap}
               onPressedChange={(pressed) => {
                 setWordWrapOverride(Boolean(pressed));
@@ -1831,7 +1832,7 @@ export default function DiffPanel({
                 diffIgnoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`
               }
               variant="ghost"
-              size="sm"
+              size="xs"
               pressed={diffIgnoreWhitespace}
               onPressedChange={(pressed) => {
                 useDiffPanelSessionStore.getState().setIgnoreWhitespace(Boolean(pressed));
