@@ -31,6 +31,7 @@ import * as ThreadSearch from "../../../orchestration-v2/ThreadSearch.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as ScheduledTaskService from "../../../scheduledTasks/ScheduledTaskService.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as ThreadGroupService from "../../../threadGroups/ThreadGroupService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 
 const ThreadOrganizeTool = Tool.make("t3_thread_organize", {
@@ -81,13 +82,17 @@ const commandTool = {
 // Its own tool, so a machine with Labs → Thread groups off advertises nothing about groups.
 const ThreadGroupTool = Tool.make("t3_thread_group", {
   ...commandTool,
+  dependencies: [...commandTool.dependencies, ThreadGroupService.ThreadGroupService],
   description:
-    "Put a thread in a group, or take it out. Omit `threadId` for this thread. `group` needs `group` {id, name}: threads that share an id form one group across projects and machines. Reuse a group that `t3_thread_list` shows, or use a new UUID and a short topic name. To organize loose threads, list with `allProjects` and group only threads that have no group. A thread in another group needs `ungroup` first.",
+    "Put a thread in a group, or take it out, when the user asks. Omit `threadId` for this thread. `group` needs `group` {name}, made if new. Reuse a name that `t3_thread_list` shows, or a short topic like `code-review`. A name is one group across projects and machines. To organize loose threads, list with `allProjects` and group only threads that have no group. A thread in another group needs `ungroup` first.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     threadId: Schema.optional(ThreadId),
     action: Schema.Literals(["group", "ungroup"]),
-    group: Schema.optional(ThreadGroup),
+    // Older linked machines send an id too; the name alone decides.
+    group: Schema.optional(
+      Schema.Struct({ id: Schema.optional(ThreadGroup.fields.id), name: ThreadGroup.fields.name }),
+    ),
   }),
 })
   .annotate(Tool.Title, "Group a thread")

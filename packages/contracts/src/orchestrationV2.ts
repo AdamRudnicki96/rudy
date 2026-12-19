@@ -593,6 +593,8 @@ export const OrchestrationV2AppThread = Schema.Struct({
   linkedPullRequest: Schema.optional(Schema.NullOr(ThreadLinkedPullRequest)),
   pullRequests: Schema.optional(Schema.Array(ThreadPullRequestLink)),
   branchPullRequest: Schema.optional(Schema.NullOr(ThreadLinkedPullRequest)),
+  /** The branch pull request's status, kept only while `pullRequests` does not hold that pull request. */
+  branchPullRequestSnapshot: Schema.optional(Schema.NullOr(ThreadPullRequestSnapshot)),
   /** Issues linked to this thread; optional so pre-linking servers still decode. */
   issues: Schema.optional(Schema.Array(ThreadIssueLink)),
   activeProviderThreadId: Schema.NullOr(ProviderThreadId),
@@ -2677,6 +2679,8 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   linkedPullRequest: Schema.optional(Schema.NullOr(ThreadLinkedPullRequest)),
   pullRequests: Schema.optional(Schema.Array(ThreadPullRequestLink)),
   branchPullRequest: Schema.optional(Schema.NullOr(ThreadLinkedPullRequest)),
+  /** The branch pull request's status, kept only while `pullRequests` does not hold that pull request. */
+  branchPullRequestSnapshot: Schema.optional(Schema.NullOr(ThreadPullRequestSnapshot)),
   /** Issues linked to this thread; optional so pre-linking servers still decode. */
   issues: Schema.optional(Schema.Array(ThreadIssueLink)),
   lineage: OrchestrationV2AppThreadLineage,
@@ -2774,6 +2778,7 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   linkedPullRequest: OrchestrationV2ThreadShell.fields.linkedPullRequest,
   pullRequests: OrchestrationV2ThreadShell.fields.pullRequests,
   branchPullRequest: OrchestrationV2ThreadShell.fields.branchPullRequest,
+  branchPullRequestSnapshot: OrchestrationV2ThreadShell.fields.branchPullRequestSnapshot,
   issues: OrchestrationV2ThreadShell.fields.issues,
   lineage: Schema.optionalKey(OrchestrationV2ThreadShell.fields.lineage),
   forkedFrom: Schema.optionalKey(OrchestrationV2ThreadShell.fields.forkedFrom),
@@ -4106,6 +4111,13 @@ const OrchestrationV2InternalCommand = Schema.Union([
     type: Schema.Literal("thread.pull-request-watch.checks-reopen"),
     commandId: CommandId,
     threadId: ThreadId,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("thread.branch-pull-request.sync"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    ...ThreadPullRequestKey.fields,
+    snapshot: ThreadPullRequestSnapshot,
   }),
   Schema.Struct({
     type: Schema.Literal("thread.pull-request-watch.sync"),

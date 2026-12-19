@@ -3016,6 +3016,108 @@ const writeHtmlRenderRun = Effect.fn("test.writeHtmlRenderRun")(function* (input
 });
 
 it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
+  it.effect("drops a branch PR's snapshot when that PR is replaced or linked", () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const threadId = ThreadId.make("branch-pr-snapshot");
+      const projectId = ProjectId.make("branch-pr-snapshot-project");
+      yield* seedProject({
+        projectId,
+        title: "Branch PR",
+        workspaceRoot: "/workspace/branch-pr-snapshot",
+        defaultModelSelection: modelSelection,
+        createdAt: "2026-10-13T12:00:00.000Z",
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        createdBy: "user",
+        creationSource: "web",
+        commandId: CommandId.make("branch-pr-create"),
+        threadId,
+        projectId,
+        title: "Branch PR",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: "feature/pr",
+        worktreePath: null,
+      });
+      const key = (number: number) => ({
+        host: "github.com",
+        repository: "pingdotgg/t3code",
+        number,
+      });
+      const urlOf = (number: number) => `https://github.com/pingdotgg/t3code/pull/${number}`;
+      const reference = (number: number) => ({
+        projectId,
+        repository: "pingdotgg/t3code",
+        number,
+        url: urlOf(number),
+      });
+      const detect = (from: number | null, to: number | null) =>
+        orchestrator.dispatch({
+          type: "thread.pull-request.sync",
+          commandId: CommandId.make(`branch-pr-detect-${from}-${to}`),
+          threadId,
+          projectId,
+          snapshotSequence: 0,
+          expected: {
+            workspaceRoot: "/workspace/branch-pr-snapshot",
+            branch: "feature/pr",
+            worktreePath: null,
+            linkedPullRequest: null,
+            branchPullRequest: from === null ? null : reference(from),
+          },
+          branchPullRequest: to === null ? null : reference(to),
+        });
+      const syncStatus = (number: number, read = "first") =>
+        orchestrator.dispatch({
+          type: "thread.branch-pull-request.sync",
+          commandId: CommandId.make(`branch-pr-status-${number}-${read}`),
+          threadId,
+          ...key(number),
+          snapshot: {
+            state: "open",
+            title: `PR ${number}`,
+            headBranch: "feature/pr",
+            baseBranch: "main",
+            isDraft: false,
+            updatedAt: null,
+            syncedAt: "2026-10-13T12:00:00.000Z",
+          },
+        });
+      const snapshot = orchestrator
+        .getThreadShell(threadId)
+        .pipe(Effect.map((shell) => shell?.branchPullRequestSnapshot));
+
+      yield* detect(null, 1);
+      yield* syncStatus(1);
+      assert.equal((yield* snapshot)?.title, "PR 1");
+
+      yield* detect(1, 2);
+      // Null, not absent: clients merge shell patches, so an omitted field would keep the old one.
+      assert.isNull(yield* snapshot);
+      // A host read of the first PR that finishes late must not land on the second.
+      assert.instanceOf(
+        yield* syncStatus(1, "late").pipe(Effect.flip),
+        Orchestrator.OrchestratorDispatchError,
+      );
+      assert.isNull(yield* snapshot);
+
+      yield* syncStatus(2);
+      assert.equal((yield* snapshot)?.title, "PR 2");
+      yield* orchestrator.dispatch({
+        type: "thread.pull-request.link",
+        commandId: CommandId.make("branch-pr-link"),
+        threadId,
+        ...key(2),
+        url: urlOf(2),
+        source: "manual",
+      });
+      assert.isNull(yield* snapshot);
+    }),
+  );
+
   it.effect("deleting a thread deletes nested and archived subagent threads", () =>
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
@@ -3326,38 +3428,6 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
             Effect.map((projection) => projection.thread.group ?? null),
           );
       assert.deepEqual(yield* createdGroup("lifecycle-grouped-create"), group);
-      // A thread that joins a group whose threads all sleep sleeps until the latest wake.
-      const sleepers = { id: "sleepers", name: "Sleeping" };
-      for (const day of ["20", "25", "22"]) {
-        const id = ThreadId.make(`lifecycle-sleeper-${day}`);
-        yield* orchestrator.dispatch({
-          ...create,
-          commandId: CommandId.make(`${id}-c`),
-          threadId: id,
-          group: sleepers,
-        });
-        yield* orchestrator.dispatch({
-          type: "thread.snooze",
-          commandId: CommandId.make(`${id}-s`),
-          threadId: id,
-          snoozedUntil: `2099-07-${day}T09:00:00.000Z`,
-        });
-      }
-      const joinerId = ThreadId.make("lifecycle-joiner");
-      yield* orchestrator.dispatch({
-        ...create,
-        commandId: CommandId.make("lifecycle-joiner-c"),
-        threadId: joinerId,
-      });
-      yield* orchestrator.dispatch({
-        type: "thread.group.set",
-        commandId: CommandId.make("lifecycle-joiner-g"),
-        threadId: joinerId,
-        group: sleepers,
-      });
-      const joiner = (yield* orchestrator.getThreadProjection(joinerId)).thread;
-      assert.equal(DateTime.formatIso(joiner.snoozedUntil!), "2099-07-25T09:00:00.000Z");
-
       const preAutoProjection = yield* orchestrator.getThreadProjection(threadId);
       const staleAutoSettle = yield* orchestrator
         .dispatch({

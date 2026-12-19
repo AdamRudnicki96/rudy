@@ -20,6 +20,7 @@ import {
   ServerSettingsError,
   type ServerSettingsPatch,
   type ManagedPolicySummary,
+  type ThreadGroupRegistry,
   globalIdleCompaction,
   isSecretReference,
   type SecretReference,
@@ -337,6 +338,15 @@ function ensureProviderInstanceMutationAllowed(
   return Effect.void;
 }
 
+const withThreadGroupRegistry = <E>(
+  current: ServerSettings,
+  update: (registry: ThreadGroupRegistry | null) => Effect.Effect<ThreadGroupRegistry, E>,
+): Effect.Effect<ServerSettings, E> =>
+  Effect.map(update(current.threadGroupRegistry), (threadGroupRegistry) => ({
+    ...current,
+    threadGroupRegistry,
+  }));
+
 export class ServerSettingsService extends Context.Service<
   ServerSettingsService,
   {
@@ -364,6 +374,11 @@ export class ServerSettingsService extends Context.Service<
       name: McpServerName,
       server: McpServerProjectOverride | null,
     ) => Effect.Effect<ServerSettings, ServerSettingsError>;
+
+    /** Changes the group registry on the latest settings. Only `ThreadGroupService` calls it. */
+    readonly updateThreadGroupRegistry: <E>(
+      update: (current: ThreadGroupRegistry | null) => Effect.Effect<ThreadGroupRegistry, E>,
+    ) => Effect.Effect<ServerSettings, E | ServerSettingsError>;
 
     readonly withSettingsSnapshot: <A, E, R>(
       use: (settings: ServerSettings) => Effect.Effect<A, E, R>,
@@ -401,9 +416,9 @@ const makeTest = Effect.fn("serverSettings.makeTest")(function* (
   const writeSemaphore = yield* Semaphore.make(1);
   const getSettings = Ref.get(currentSettingsRef).pipe(Effect.map(resolveTextGenerationProvider));
 
-  const updateTestSettings = (
-    update: (current: ServerSettings) => Effect.Effect<ServerSettings, ServerSettingsError>,
-  ): Effect.Effect<ServerSettings, ServerSettingsError> =>
+  const updateTestSettings = <E>(
+    update: (current: ServerSettings) => Effect.Effect<ServerSettings, E>,
+  ): Effect.Effect<ServerSettings, E | ServerSettingsError> =>
     writeSemaphore.withPermits(1)(
       Ref.get(currentSettingsRef).pipe(
         Effect.flatMap(update),
@@ -434,6 +449,8 @@ const makeTest = Effect.fn("serverSettings.makeTest")(function* (
       updateTestSettings((currentSettings) =>
         Effect.succeed(setProjectMcpServer(currentSettings, projectId, name, server)),
       ),
+    updateThreadGroupRegistry: (update) =>
+      updateTestSettings((currentSettings) => withThreadGroupRegistry(currentSettings, update)),
     withSettingsSnapshot: (use) =>
       writeSemaphore.withPermits(1)(getSettings.pipe(Effect.flatMap(use))),
     streamChanges: Stream.empty,
@@ -1472,10 +1489,10 @@ const make = Effect.gen(function* () {
     );
   };
 
-  const updateAndPersistSettings = (
+  const updateAndPersistSettings = <E>(
     patch: ServerSettingsPatch,
-    update: (current: ServerSettings) => Effect.Effect<ServerSettings, ServerSettingsError>,
-  ): Effect.Effect<ServerSettings, ServerSettingsError> =>
+    update: (current: ServerSettings) => Effect.Effect<ServerSettings, E>,
+  ): Effect.Effect<ServerSettings, E | ServerSettingsError> =>
     writeSemaphore.withPermits(1)(
       Effect.gen(function* () {
         const { settings: current, parseFailure } = yield* reloadSettings;
@@ -1732,6 +1749,8 @@ const make = Effect.gen(function* () {
       updateAndPersistSettings({}, (current) =>
         Effect.succeed(setProjectMcpServer(current, projectId, name, server)),
       ),
+    updateThreadGroupRegistry: (update) =>
+      updateAndPersistSettings({}, (current) => withThreadGroupRegistry(current, update)),
     withSettingsSnapshot,
     get streamChanges() {
       return Stream.fromPubSub(changesPubSub);

@@ -55,6 +55,10 @@ type SyncCommand = Extract<
   { readonly type: "thread.pull-request-link.sync" }
 >;
 type LinkCommand = Extract<OrchestrationCommand, { readonly type: "thread.pull-request.link" }>;
+type BranchSyncCommand = Extract<
+  OrchestrationV2InternalCommand,
+  { readonly type: "thread.branch-pull-request.sync" }
+>;
 type ChecksReopenCommand = Extract<
   OrchestrationV2InternalCommand,
   { readonly type: "thread.pull-request-watch.checks-reopen" }
@@ -133,6 +137,9 @@ function toStoredThread(thread: PullRequestTestThread): OrchestrationV2AppThread
     branch: thread.branch,
     worktreePath: thread.worktreePath,
     pullRequests: thread.pullRequests,
+    ...(thread.branchPullRequest === undefined
+      ? {}
+      : { branchPullRequest: thread.branchPullRequest }),
     activeProviderThreadId: null,
     lineage: thread.lineage ?? {
       parentThreadId: null,
@@ -228,6 +235,7 @@ const makeHarness = Effect.fn("makePullRequestSyncHarness")(function* (options: 
   const snapshotReads = yield* Queue.unbounded<void>();
   const shellSnapshotReads = yield* Ref.make(0);
   const syncCommands = yield* Ref.make<ReadonlyArray<SyncCommand>>([]);
+  const branchSyncCommands = yield* Ref.make<ReadonlyArray<BranchSyncCommand>>([]);
   const linkCommands = yield* Ref.make<ReadonlyArray<LinkCommand>>([]);
   const reopenCommands = yield* Queue.unbounded<ChecksReopenCommand>();
   const summaryCalls = yield* Ref.make<ReadonlyArray<PullRequestRef>>([]);
@@ -288,6 +296,11 @@ const makeHarness = Effect.fn("makePullRequestSyncHarness")(function* (options: 
               Effect.andThen(orchestrator.dispatch(command)),
             );
           }
+          if (command.type === "thread.branch-pull-request.sync") {
+            return Ref.update(branchSyncCommands, (recorded) => [...recorded, command]).pipe(
+              Effect.andThen(orchestrator.dispatch(command)),
+            );
+          }
           if (command.type === "thread.pull-request.link") {
             return Ref.update(linkCommands, (recorded) => [...recorded, command]).pipe(
               Effect.andThen(orchestrator.dispatch(command)),
@@ -332,6 +345,7 @@ const makeHarness = Effect.fn("makePullRequestSyncHarness")(function* (options: 
     snapshotReads,
     shellSnapshotReads,
     syncCommands,
+    branchSyncCommands,
     linkCommands,
     reopenCommands,
     summaryCalls,
@@ -551,6 +565,62 @@ describe("PullRequestSyncReactor", () => {
             [ThreadId.make("two"), "Owner/Repository"],
           ],
         );
+      }).pipe(Effect.provide(fixture.layer));
+    }),
+  );
+
+  it.effect("snapshots branch pull requests with the links' reads and writes only changes", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(Date.parse(NOW));
+      const checksState = yield* Ref.make<"pending" | "passing">("pending");
+      const branchPullRequest = {
+        projectId: PROJECT_ID,
+        repository: "owner/repository",
+        number: 42,
+        url: "https://github.com/owner/repository/pull/42",
+      };
+      const fixture = yield* makeHarness({
+        threads: [
+          makeThread("branch-one", { branchPullRequest }),
+          makeThread("branch-two", { branchPullRequest }),
+          makeThread("linked", { branchPullRequest, pullRequests: [makeLink(42)] }),
+          makeThread("unlinked", {
+            branchPullRequest,
+            pullRequests: [makeLink(42, null, { source: "stack-dismissed" })],
+          }),
+          makeThread("settled", { branchPullRequest, settledOverride: "settled", settledAt: NOW }),
+          makeThread("archived", { branchPullRequest, archivedAt: NOW }),
+        ],
+        summary: (input) =>
+          Ref.get(checksState).pipe(
+            Effect.map((checks) => makeSummary(input, { updatedAt: NOW, checksState: checks })),
+          ),
+      });
+
+      yield* Effect.gen(function* () {
+        const reactor = yield* startAndSweep(fixture);
+        const projections = yield* ProjectionStore.ProjectionStoreV2;
+        const synced = Ref.getAndSet(fixture.branchSyncCommands, []).pipe(
+          Effect.map((commands) => commands.map((command) => command.threadId).toSorted()),
+        );
+        const branchThreads = [ThreadId.make("branch-one"), ThreadId.make("branch-two")];
+
+        assert.strictEqual((yield* Ref.get(fixture.summaryCalls)).length, 1);
+        assert.deepStrictEqual(yield* synced, branchThreads);
+        assert.deepStrictEqual(
+          (yield* Ref.get(fixture.syncCommands)).map((command) => command.threadId),
+          [ThreadId.make("linked")],
+        );
+        const shell = yield* projections.getThreadShell(ThreadId.make("branch-one"));
+        assert.strictEqual(shell?.branchPullRequestSnapshot?.checksState, "pending");
+
+        yield* sweepAgain(fixture, reactor);
+        assert.strictEqual((yield* Ref.get(fixture.summaryCalls)).length, 2);
+        assert.deepStrictEqual(yield* synced, []);
+
+        yield* Ref.set(checksState, "passing");
+        yield* sweepAgain(fixture, reactor);
+        assert.deepStrictEqual(yield* synced, branchThreads);
       }).pipe(Effect.provide(fixture.layer));
     }),
   );

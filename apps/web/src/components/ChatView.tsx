@@ -348,6 +348,7 @@ import {
   useReopenedRemoteTasks,
   useThreadCheckpointSummaries,
 } from "../state/entities";
+import { readViewedGroupName } from "../state/conversationGroups";
 import { useEnvironmentShellHasSnapshot } from "../state/shell";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
 import {
@@ -1457,8 +1458,14 @@ export default function ChatView(props: ChatViewProps) {
     !isServerThread && draftFallback
       ? draftFallback.selection
       : activeProjectSettings.settings.defaultModelSelection;
+  const readShownGroupName = () =>
+    readViewedGroupName(
+      routeKind === "draft" && draftId !== null
+        ? { kind: "draft", draftId }
+        : { kind: "server", threadRef: routeThreadRef },
+    );
   const handleNewThreadInActiveProject = () => {
-    startNewThreadForProject(activeProjectRef, handleNewThread);
+    startNewThreadForProject(activeProjectRef, readShownGroupName(), handleNewThread);
   };
   const handleNewThreadInActiveProjectStable = useStableCallback(handleNewThreadInActiveProject);
   const projectGroupingSettings = selectProjectGroupingSettings(settings);
@@ -1563,6 +1570,7 @@ export default function ChatView(props: ChatViewProps) {
       activeThreadKey,
       isServerThread,
       canCheckoutPullRequestIntoThread,
+      readGroupName: readShownGroupName,
     });
   const serverConfig = activeThread
     ? (activeEnvironment?.serverConfig ?? null)

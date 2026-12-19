@@ -7840,92 +7840,10 @@
   "6268469827bc3657": "Plan Ready",
   "1afc6188772d29dd": "Could not snooze thread",
   "feb74aaaa671c005": "That snooze time has passed. Choose another time.",
-  "9fc9c45ad6a9bd17": "Thread action unavailable",
-  "c09ae2eda0c0bdb5": "This connection cannot change one or more selected threads.",
-  "7f1ecb85ce32596b": "Failed to copy branch",
-  "373e4ba119612e4e": "Failed to copy thread ID",
-  "98fc8937fe327596": "Thread title cannot be empty",
-  "44d341907571bd4f": "Failed to rename thread",
-  "19180f7cff28da58": "Failed to settle thread",
-  "a2443e01cb5501bc": "Failed to un-settle thread",
-  "99b72aeecee88e20": "Failed to wake thread",
-  "aaaf9d1c347e7d96": "Failed to pin thread",
-  "00659cc1f70ba570": "Failed to unpin thread",
-  "b06495be9eda6e6c": "Failed to reorder active threads",
-  "dff11c9fb579760b": "Failed to reorder pinned threads",
-  "44ef83b3044fe629": "Failed to update the thread group",
-  "28aac5ae57d05f80": "Failed to snooze thread",
-  "0deb66c028bd202e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Failed to snooze ", ["count"], " thread"],
-        "other": ["Failed to snooze ", ["count"], " threads"]
-      }
-    ]
-  ],
-  "a775ec2c21165f4b": "Failed to snooze threads",
-  "09c559484f1464e3": ["Snooze (", ["count"], ")"],
-  "bc5ec5a92e253965": "Custom…",
-  "4155b76a259950e4": ["Settle (", ["count"], ")"],
-  "0dd9c50df357f591": ["Mark unread (", ["count"], ")"],
-  "fc5b2a4b55f5fcc0": ["Delete (", ["count"], ")"],
-  "67b15904fced4288": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Delete ", ["count"], " thread?"],
-        "other": ["Delete ", ["count"], " threads?"]
-      }
-    ]
-  ],
-  "fda0450ccea561e4": "This permanently clears conversation history for these threads.",
-  "2f1902bea5d4da3c": "Failed to delete threads",
-  "d8110806b37e275e": "Could not create thread",
-  "d83ad0e030e11756": "Project created",
-  "34a59f5a86403a52": "Could not turn thread into a project",
-  "d496164500ab1b6d": "Path unavailable",
-  "aed3c03f29d8a756": "This thread does not have a workspace path to copy.",
-  "4bc62b1c19ddcfc8": ["Archive thread \"", ["title"], "\"?"],
-  "0b4cbe90b5ec4cd8": "Thread archived, but navigation failed",
-  "bce781677dec6069": "Failed to archive thread",
-  "5e26a7ec14a66804": ["Delete thread \"", ["title"], "\"?"],
-  "58be89b53188dea6": "This permanently clears conversation history for this thread.",
-  "2713f967f437f01d": "Failed to delete thread",
-  "2a75a0477e58f02c": ["Projects: ", ["projects"]],
-  "985e9f1dac7c604e": "Search projects",
-  "c5411f9b4e5753a8": "Search projects...",
-  "a39800db88f2d5c6": ["Project settings for ", ["project"]],
-  "67869bdb794465ef": "Thread search results",
-  "234faf7d865dd9e7": "Couldn't search thread messages",
-  "783b07af89f80cc1": "No threads found",
   "ca631f58b4dc43da": "No active threads in these projects",
   "90ed733a01d81862": ["No active threads in ", ["project"]],
   "88ebc386a522f422": "No threads in these projects yet",
   "cbe7b2d6bc34a814": ["No threads in ", ["project"], " yet"],
-  "1073899d436d54c5": "Needs you",
-  "d9a0a87632f28909": "Running",
-  "ab4cbe56449b15b9": "Recent",
-  "1c8202dc72ed807c": "Pinned",
-  "3b9253caa570fffe": "Active",
-  "abfca5724188e907": "Working",
-  "738ac7479292dfc6": "Snoozed",
-  "663f4b255cfd45d7": "Settled",
-  "3fa8f2db539948b2": "Loading",
-  "b655b62eded46c1a": "Could not load older threads. Retry",
-  "9d9449dceadb1b2c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Show ", ["count"], " more"],
-        "other": ["Show ", ["count"], " more"]
-      }
-    ]
-  ],
-  "08ff4b5e32bc46b8": "No matching projects.",
   "6392f9e0f61ae70c": "No projects yet",
   "19df05d390e2c3ae": "Show all projects",
   "84fa7d3765db7e84": "No threads yet",
@@ -7956,15 +7874,6 @@
   "4f55be1fe16f685e": "On another machine, so this machine's agent can't read it. Remove it or switch back to send.",
   "5bbac0e5afeec779": "Current thread",
   "1f5e04895bb5ed00": ["Thread, ", ["title"]],
-  "109d9b2e249f0b3b": "Some threads could not be updated",
-  "69b4919df47f81df": "Check the connection and try again.",
-  "e383e5fef833243b": "Rename group",
-  "016a8894ec3445da": "Ungroup threads",
-  "3f6d72fd4277b411": "Add to group",
-  "1d712cbfb1c36bc6": "Group name",
-  "ab72d114d0d156a9": "Save",
-  "17a26127d9e6c769": "Create group",
-  "b1d47cb8da547ee1": "Threads stay in their current lists.",
   "91dd9851247de1ac": "this environment",
   "02158996aa76f7f1": "Searching…",
   "4fb8f22ba6bb3b31": "Search failed",
@@ -8361,18 +8270,6 @@
       }
     ]
   ],
-  "156e2b42b0b5133e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " terminal process running. Open terminal"],
-        "other": [["count"], " terminal processes running. Open terminal"]
-      }
-    ]
-  ],
-  "e1d1f5b504ae072f": ["Worktree: ", ["path"], " (", ["branch"], ")"],
-  "391fcf82f628f2a0": ["Worktree: ", ["path"]],
   "b30fabc48dd2052e": [
     "+",
     {
@@ -8633,9 +8530,10 @@
   "ab5f392a477e78d2": "Discard draft",
   "c15e52da0ef2e91b": "Move to group…",
   "f6781685f0d26730": "Add to group…",
-  "acddde18cffaf642": "Move to group",
-  "f5abe37d221769d7": "New group…",
   "78b96e6088c4cb45": "Remove from group",
+  "e383e5fef833243b": "Rename group",
+  "271a68d16e86b149": "Delete group",
+  "bc5ec5a92e253965": "Custom…",
   "53f81ff92ff07943": "Thread ID",
   "f9849d33b5718e2e": "Unpin",
   "1d0c0c1419decff5": "Pin",
@@ -8935,7 +8833,27 @@
   "68c3656b5aebcc01": "Rudy could not open a new thread.",
   "6e01e12de3f3f856": "This machine cannot start threads without a project.",
   "2154e532c4f5d9e7": "Starting triage…",
+  "7f1ecb85ce32596b": "Failed to copy branch",
+  "373e4ba119612e4e": "Failed to copy thread ID",
+  "9fc9c45ad6a9bd17": "Thread action unavailable",
+  "28aac5ae57d05f80": "Failed to snooze thread",
+  "d8110806b37e275e": "Could not create thread",
+  "19180f7cff28da58": "Failed to settle thread",
+  "a2443e01cb5501bc": "Failed to un-settle thread",
+  "99b72aeecee88e20": "Failed to wake thread",
+  "aaaf9d1c347e7d96": "Failed to pin thread",
+  "00659cc1f70ba570": "Failed to unpin thread",
   "47ceb9578c6420dc": "Failed to update auto-settle",
+  "d83ad0e030e11756": "Project created",
+  "34a59f5a86403a52": "Could not turn thread into a project",
+  "d496164500ab1b6d": "Path unavailable",
+  "aed3c03f29d8a756": "This thread does not have a workspace path to copy.",
+  "4bc62b1c19ddcfc8": ["Archive thread \"", ["title"], "\"?"],
+  "0b4cbe90b5ec4cd8": "Thread archived, but navigation failed",
+  "bce781677dec6069": "Failed to archive thread",
+  "5e26a7ec14a66804": ["Delete thread \"", ["title"], "\"?"],
+  "58be89b53188dea6": "This permanently clears conversation history for this thread.",
+  "2713f967f437f01d": "Failed to delete thread",
   "73a5d7d37a9886ae": "Thread actions unavailable",
   "26510fdbb3f18bcb": "This thread has not loaded yet.",
   "bc7f37aa902e403d": "Cannot archive while the provider is active.",
@@ -8957,8 +8875,6 @@
   "397b79de870fa784": "Pinned 1 thread",
   "f61766fb193b1c87": "Failed to undo unpin",
   "94a54b6af4ff09a7": "Failed to undo settle",
-  "54604e3f4e62f601": ["Unpin group \"", ["name"], "\"?"],
-  "a7c968e6e1d16e87": "This will move the group's threads out of your pinned section.",
   "d1b05dce314d9c1e": "Unpin thread \"this thread\"?",
   "d76787f796274a3c": ["Unpin thread \"", ["title"], "\"?"],
   "6695b76e97426e7a": "This will move the thread out of your pinned section.",
@@ -9291,6 +9207,10 @@
   "1b97c33e42a717f1": "The draft's environment is unavailable for transcript cleanup.",
   "1db011556ef33d67": "The original transcript was added.",
   "6efe47ed9a984825": "Transcript cleanup failed",
+  "fbbc921b31f2bf2e": "Could not update the group",
+  "69b4919df47f81df": "Check the connection and try again.",
+  "38ea8bed58ee14ac": "This machine's server does not support groups. Update Rudy on it.",
+  "730e0ce622fd8e57": "A group name needs at least one letter or number.",
   "148bdf408bc16284": "The t3 command is unavailable.",
   "1fd1fd941607f813": "Failed to load the t3 command state.",
   "9b0bc9933df21dd0": "Desktop network access is unavailable.",
@@ -9614,6 +9534,8 @@
   ],
   "bb5a5ea74c0d66a4": "Fast and Ultrafast are unavailable with this ChatGPT connection. Use an existing Codex CLI login for speed options your account supports.",
   "5c0eb4217bb673bd": "Using ChatGPT plan",
+  "98fc8937fe327596": "Thread title cannot be empty",
+  "44d341907571bd4f": "Failed to rename thread",
   "5ccdfad88d67abce": "Thread breadcrumb",
   "e250dd3ecc9f364a": ["Open parent thread: ", ["title"]],
   "8db02b98d4297404": ["Thread actions for ", ["title"]],
@@ -9916,7 +9838,8 @@
   "6df4c22a9ae17336": "Manage usage",
   "348af08b0abfeedd": "Add a project",
   "4c363d865e9f082e": "Choose a project",
-  "3054a3b9fe618eeb": ["In group ", ["name"]],
+  "985e9f1dac7c604e": "Search projects",
+  "c5411f9b4e5753a8": "Search projects...",
   "1bbfd30a652f7e0f": "or start without a project",
   "f003a9f95602d5f5": [
     {
@@ -9926,6 +9849,7 @@
     " to start"
   ],
   "99c183d2407cd36d": "Add a project to start",
+  "08ff4b5e32bc46b8": "No matching projects.",
   "90f531e74be9f1ea": ["What should we build in ", ["project"], "?"],
   "e89f7d6b263386e0": "What should we build?",
   "2c283e575bd29741": "Media",
@@ -10382,6 +10306,7 @@
   "83573caaca81c9e4": "Collapse plan",
   "ab327fb1fdb92a79": "Expand plan",
   "0a9329ecdd07ae0d": "Saving...",
+  "ab72d114d0d156a9": "Save",
   "ac670afc4c280e6f": "Download as markdown",
   "7b4d16e6e203579d": "Save to workspace",
   "2e6574ee1fa81515": "Save plan to workspace",
@@ -11088,6 +11013,16 @@
   "26f6de51334196e1": ["Preview ", ["label"]],
   "5c2603b05a2d3421": ["Download ", ["label"]],
   "a23adc330fb9a3a3": "Show less",
+  "9d9449dceadb1b2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Show ", ["count"], " more"],
+        "other": ["Show ", ["count"], " more"]
+      }
+    ]
+  ],
   "ff8499f923b0d7d6": "Thread moved from",
   "f58539dda26ef3a3": "Thread moved",
   "bec2ae5558e973aa": "from another machine",
@@ -12112,6 +12047,14 @@
   "923433741e1c10a2": "Connected",
   "55deb73d09aefc3a": "Waiting for approval…",
   "54749e4dbf685fcb": "Reconnecting…",
+  "ea2661a22d1825b1": "Add to a group",
+  "436e48ef3f52d81e": ["Group ", ["name"], ". Change the group"],
+  "6b2f02de7c37d273": ["Remove from #", ["name"]],
+  "d56a510f04dca85a": "Add to group",
+  "409c264ae8af4d55": "Find or create a group",
+  "d2719e0e9ffbbef5": "Find or create",
+  "54182e3ac0810b4a": "Groups",
+  "abe0bc6595ffe10c": ["Create #", ["name"]],
   "98d972592024c01a": "Could not open the link",
   "66c2203e8ec53f5e": "Could not add backend",
   "54012076139dd46f": "Failed to add backend.",
@@ -15822,6 +15765,7 @@
   "8b3cdd5bc557db66": "Logging out",
   "5271f62a8c9e39ef": "Log out",
   "0e103942c3075828": "Project for ACP sessions",
+  "3fa8f2db539948b2": "Loading",
   "7f6d7b2143902b76": "List sessions",
   "0de5bb0237ad2aac": "Imported",
   "d76b0cdb99764c73": "Importing",
@@ -19399,7 +19343,6 @@
   "3ac964c639e5b2de": "Time format",
   "6a994710fa6038b8": "In-app notifications",
   "c1ad7ceaf68ebad5": "Project order",
-  "557a6e22489fb58d": "Working section",
   "2cbe9321e5d8acd4": "Auto-settle inactive threads",
   "388f38e8ab00ab3f": "Keep threads with a PR",
   "b30df6c651944a20": "Auto-settle merged threads",
@@ -19408,7 +19351,6 @@
   "d5110e041bd41b25": "Snooze options",
   "ce4c1599719b5fd0": "Word wrap",
   "50ae4184e50fc9f0": "Composer context",
-  "5b0e2687bc15a535": "Sidebar thread rows",
   "7ab7e47220db2448": "Default diff file state",
   "705185649eb930eb": "Diff whitespace changes",
   "1108860eb12b1a2c": "Open subagents, pull requests, and changes panels proactively",
@@ -19443,7 +19385,6 @@
   "6fe6f36c8f891637": "Days of inactivity before auto-settle",
   "6274c9c302ffafc6": "Sidebar",
   "2d56fec612cd7754": "Reset project order to default",
-  "a5169b903d6a9126": "Reset working section to default",
   "3ab816eed991790d": "Confirmations",
   "4eb6ec087020ac5a": "Reset unpin confirmation to default",
   "9bbc5272ef9e9c14": "Confirm thread unpinning",
@@ -19585,7 +19526,6 @@
   "0dde92a0e2d0258a": "Latest",
   "cbf6a6bbc17e75e1": "Show a toast when another thread finishes, fails, or needs input or approval while this app has focus.",
   "609da998ca13521e": "Order of projects in the sidebar project picker and command palette.",
-  "cdfd32ad4d328c61": "Fold working and monitoring threads into a Working section. They return to the top of the inbox when they need you.",
   "e815f49e5abedcfd": "Ask before unpinning a thread from the pinned section.",
   "41210f99adeeba78": "Require a second click on the inline archive action before a thread is archived.",
   "84f3d2cefc8d2a74": "Ask before deleting a thread and its chat history.",
@@ -19808,48 +19748,6 @@
     },
     " on"
   ],
-  "f9f538bd9cc68303": "Choose what sidebar thread cards show, and where.",
-  "333f3ccf5decfe2b": "Reset sidebar thread rows to default",
-  "5493cf82a84deb83": ["Removed ", ["item"], "."],
-  "003cad5b2c49ed2b": [
-    ["item"],
-    " moved to ",
-    ["line"],
-    ", position ",
-    ["position"],
-    " of ",
-    ["count"],
-    "."
-  ],
-  "6e50264627c45c51": "Top",
-  "2c20a3b0099346e8": "Middle",
-  "30a8d66b59ba19f7": "Bottom",
-  "52b80da5057a0ac8": "Hidden",
-  "0802d64f4f238b65": "Use the arrow keys to move this item: left and right within its line, up and down to another line.",
-  "cb332e8a6e430232": ["Move ", ["item"]],
-  "195f45e34fcbb18e": "Icon only",
-  "410063bc7b926619": "Icon and name",
-  "7d87cf28496f22d7": "One line",
-  "c47dc3908b63dd1e": "Wrap to two lines",
-  "e829707b333ba513": ["Show ", ["item"], " as"],
-  "a7b09e936dbf1853": "Preview width",
-  "5ad5aa4104cfe16f": "Multiple environments",
-  "0d53796ea75b937d": "One environment",
-  "8d4e9fe160369a13": "Studio Mac",
-  "52d8225fa570dd7e": "Same height",
-  "51b6768e2444e508": "Fit each thread",
-  "d2bbafbd1f0b3c3f": "Customize",
-  "d09966287c279086": "Sidebar thread rows",
-  "7d30d1a52baa9b9e": "Choose what each thread row shows, and where.",
-  "6d49999f19231b80": "Reset",
-  "5a0b65cefe9ba43f": "Layout · drag items to move them",
-  "7a867ef413c4517b": "Spacer",
-  "0f7bd4a3bc5eb8e5": "A thread's status, such as Working or Done, shows in place of its time. With the time hidden, the status stays at the end of the top line.",
-  "53943fffe1a49f5a": "Drop an item here to hide it.",
-  "a6fdb122dbfc803d": "space",
-  "fa7abddc6635a0c7": "Preview",
-  "25432b92f63341de": "Randomize",
-  "819b8358f449c6c2": "Row height",
   "c29d5f2a4c4e6870": "Add Simlock host",
   "7e36fa960692e061": "Edit Simlock host",
   "f605747d4ffbc063": "Each selected environment's server leases devices from your Simlock gateway with its own agent token, and releases them when they close.",
@@ -21402,7 +21300,6 @@
   "a85e5014889a9732": "wide full width column layout messages composer monitor",
   "43641551d79f7e37": "wide full width inline page render chart dashboard artifact centered",
   "817c75fd131771b6": "customize show hide panel card environment editor scripts branch pull request git changes servers automations lineage usage limits 5 hour weekly quota tokens context window",
-  "b5c67211f1634ede": "customize layout sidebar thread row card line branch worktree environment machine project pull request issues terminals agents hide move",
   "a9c3ac6e1ee4a822": "reasoning effort thinking bars graph word label level composer",
   "d588ba32a73e7116": "latex tex katex equations formulas markdown",
   "083607c9731cf2e5": "dev nightly latest channel artwork pill label hide none",
@@ -21418,7 +21315,6 @@
   "f1057208d1899124": "snooze presets times later tonight tomorrow next week remind",
   "79cc709a153be9b7": "usage quota rate limit reset wake recover continue",
   "97159b8f9c3349a4": "usage quota rate limit reset recover continue",
-  "cac7d70a0cd22347": "hide fold running monitoring threads inbox sidebar shelf",
   "0419a86dcbff1088": "beta popout pop out detach floating standalone thread window",
   "e49e4b1059a2797c": "scroll position anchor jump bottom end last message reply start reading",
   "87826b0c9c56666e": "hide tool calls commands edits searches work log activity quiet chat zen final answers only",
@@ -21639,6 +21535,107 @@
   "5d79960ab601b701": "Choose shortcut",
   "c565f40ce611d586": "Search threads, projects and commands",
   "40baafc58b0adb87": "Search threads, projects, commands",
+  "50f91e76f526bd2d": "Put in a group",
+  "be0fe248b7107c31": "Move to another group",
+  "aba2fe3ecdb4e1ed": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " attachment"],
+        "other": [["count"], " attachments"]
+      }
+    ]
+  ],
+  "4a88c6d88276e26d": "New conversation",
+  "1bf895212b86c680": "Not sent yet",
+  "be42c99597e89446": "Needs your permission",
+  "f3e1178af0793912": "Asked you a question",
+  "027c0a4e28911fc0": "Agent working",
+  "ca5405bf2a5dea18": ["Checks running on #", ["number"]],
+  "bde83b7ad8e266f7": ["#", ["number"], " has conflicts"],
+  "a88989dfeed1df2a": ["#", ["number"], " needs a rebase"],
+  "565cbfa47dc344e8": ["Checks failed on #", ["number"]],
+  "b9c925a8d998dfdf": ["Changes requested on #", ["number"]],
+  "fad077c27b8ab809": ["#", ["number"], " is ready to merge"],
+  "e196cfcda55331e6": "Finished, not opened yet",
+  "b6e515d8e7026f81": "Pinned",
+  "b1adbbc8fcdfd388": "Nothing to do",
+  "707dd4efbe1f9611": ["Rename group ", ["name"]],
+  "6d30a49a3879b067": ["Delete group ", ["name"]],
+  "84ec3a4f442055df": ["New thread in ", ["name"]],
+  "1d712cbfb1c36bc6": "Group name",
+  "ef5edd2b47698b04": "Waiting for your answer",
+  "90cfa363e78d84ac": "Something to fix",
+  "cd5ecc149906cb2e": "Ready to merge",
+  "922d7bd0dd0d3bb7": "Finished, not opened",
+  "efc91b3e9cf8389f": "Running",
+  "52b66e5d01c8d844": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [0, " terminal process running"],
+        "other": [0, " terminal processes running"]
+      }
+    ]
+  ],
+  "5b43574dce682f85": "Error occurred",
+  "c44f94c59e5d5430": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [0, " subagent running"],
+        "other": [0, " subagents running"]
+      }
+    ]
+  ],
+  "954b424e77c7b5a7": ["Checks unknown on #", ["number"]],
+  "cd02b340ac5f4a91": ["#", ["number"], " waits for a review"],
+  "e96ad1128a9493ab": ["#", ["number"], " is a draft"],
+  "a8f30f631e2b010e": "Waiting to sync with its environment",
+  "aca5896600bf173e": "You're currently checked out on another branch.",
+  "f3e8ac2b1320c301": [
+    "Handed off from ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "f8fec76a8dea38d4": "Unsent draft",
+  "c2cb29128044e0d2": "New group",
+  "b831a982dfced3b1": "Nothing here",
+  "3fe9728594a7340c": "Clear filters",
+  "f890146a188a88d1": "New group",
+  "2e39e8c8279662d7": "Wake thread now",
+  "915c92ecde05b381": "Pending",
+  "edb38fdc9f7c97fa": "Unsent draft",
+  "374dac09151d4578": "Pending",
+  "8e800a9dfe7f9487": "Settle",
+  "dd46b84dfd8849bd": "Un-settle",
+  "5c3e33c17a1c7cf2": "Wake",
+  "4fca00950ff1db87": "Regenerating title",
+  "234faf7d865dd9e7": "Couldn't search thread messages",
+  "783b07af89f80cc1": "No threads found",
+  "67869bdb794465ef": "Thread search results",
+  "738ac7479292dfc6": "Snoozed",
+  "663f4b255cfd45d7": "Settled",
+  "b655b62eded46c1a": "Could not load older threads. Retry",
+  "d2306cab0ea2aba4": "Filter conversations",
+  "95de016716cba58e": "Pull requests ready for you: checks finished, no agent working",
+  "c427c8b87d4ea165": "Needs you first",
+  "ae50d8a1deef1079": "Recent first",
+  "91ad886c5fb7227d": "Longest wait first",
+  "689aaab6a2ebc383": ["New thread (", ["shortcut"], ")"],
+  "fb3e47fd490abb12": "Clear thread search",
+  "ec7b0cdfbad3781b": "Recent searches",
+  "864ca44018ff0359": "Clear search history",
+  "31f9dbf8d046b3fb": "Hide groups",
+  "6993624e91114b82": "Show groups",
+  "27f94c0636d6ff0b": ["Sort conversations: ", ["order"]],
+  "dc86c8aff6df73a3": ["New thread in current project: Shift+click (", ["shortcut"], ")"],
+  "632c589328065f7f": "New thread in current project: Shift+click",
   "14863056b2bc1732": [
     [
       "count",
@@ -21685,18 +21682,6 @@
   "330909a8f9f827e3": [["project"], ", working"],
   "2fbd421139ce3c29": "Go back",
   "c4828c33d09ed09c": "Go forward",
-  "aba2fe3ecdb4e1ed": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " attachment"],
-        "other": [["count"], " attachments"]
-      }
-    ]
-  ],
-  "edb38fdc9f7c97fa": "Unsent draft",
-  "90a349d827d1dcf5": "Discard draft",
   "849be05c37ee95a4": "Dropping folders needs the desktop app",
   "02851d34961b46f1": "Browsers do not share folder paths. Use Add project to choose a folder.",
   "559c03ba240f117f": "This computer's server is not connected yet",
@@ -21743,46 +21728,10 @@
   "d65c42826207b5ea": ", done",
   "ed6d7d499e49f776": ", working",
   "5d951bbad16901a1": "Pinned",
+  "2a75a0477e58f02c": ["Projects: ", ["projects"]],
+  "a39800db88f2d5c6": ["Project settings for ", ["project"]],
   "e2d530b6975f1016": "Dismiss provider update notice",
   "3cef7762c22f5fb1": "Dismiss until provider status changes",
-  "079c938b15263152": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["shown"], " thread with a pull request"],
-        "other": [["shown"], " threads with a pull request"]
-      }
-    ]
-  ],
-  "0d3c18666db35887": ["Group actions for ", ["name"]],
-  "9440a93941cd8f94": "Setting up",
-  "9d97a7f9e1151ede": "Goal",
-  "a64bf8a49e0b84ca": "Working",
-  "9842880493c5d4b3": "Waiting",
-  "4e36ecfa529e06a6": "Approval",
-  "853f8ef3cf7eddc8": "Input",
-  "2b33fbdee40824e8": "Needs you",
-  "6a2627f2d443b9d1": "Request",
-  "4e2cda7e59c8b279": "Limited",
-  "f2c2d92538d121a6": "Failed",
-  "615d2fdc0a93bb24": "Woke",
-  "3289313a9cc92802": "Done",
-  "fff4e0dabbb7668d": "New thread in group",
-  "e63f39d2dec63ede": "Unpin group",
-  "9f574222c0dc9b59": "Pin group",
-  "d13b02f1d40e3334": "Reopen group",
-  "dd34a9899eea60c4": "Settle group",
-  "1a6b9a352e22522d": "Wake group",
-  "4f6d4b853f5e7adc": "Snooze group",
-  "9061c9db0c7c9863": "Rename group",
-  "67f766e89d72d0c8": "Ungroup threads",
-  "689aaab6a2ebc383": ["New thread (", ["shortcut"], ")"],
-  "fb3e47fd490abb12": "Clear thread search",
-  "ec7b0cdfbad3781b": "Recent searches",
-  "864ca44018ff0359": "Clear search history",
-  "dc86c8aff6df73a3": ["New thread in current project: Shift+click (", ["shortcut"], ")"],
-  "632c589328065f7f": "New thread in current project: Shift+click",
   "0470729a34dd357e": [
     "Using ",
     ["usage"],
@@ -21793,52 +21742,6 @@
     ["usage"],
     " while this machine is overloaded. Stopping it helps the rest."
   ],
-  "1e873c0ae926ec7a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " terminal process running"],
-        "other": [["count"], " terminal processes running"]
-      }
-    ]
-  ],
-  "5b43574dce682f85": "Error occurred",
-  "f923e3ed6cf7fd31": "Snooze thread",
-  "915c92ecde05b381": "Pending",
-  "c44f94c59e5d5430": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [0, " subagent running"],
-        "other": [0, " subagents running"]
-      }
-    ]
-  ],
-  "2e39e8c8279662d7": "Wake thread now",
-  "a8f30f631e2b010e": "Waiting to sync with its environment",
-  "374dac09151d4578": "Pending",
-  "aca5896600bf173e": "You're currently checked out on another branch.",
-  "f3e8ac2b1320c301": [
-    "Handed off from ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "4b53176b7af3d87a": "Snooze thread",
-  "4851fe12e61ec84b": "Dismiss Woke notification",
-  "9f20632581a1de90": "Pin",
-  "fcd14f3717170dae": "Unpin",
-  "8e800a9dfe7f9487": "Settle",
-  "dd46b84dfd8849bd": "Un-settle",
-  "5c3e33c17a1c7cf2": "Wake",
-  "f8fec76a8dea38d4": "Unsent draft",
-  "b0b811c800c8af57": "Unpin thread",
-  "4fca00950ff1db87": "Regenerating title",
-  "467c8192b9726ba6": "Un-settle thread",
-  "9e8470dfcf1004d6": "Settle thread",
   "a50ebf873ed7e8af": [
     [
       "count",
@@ -21936,6 +21839,9 @@
       "v": "v"
     }
   ],
+  "f923e3ed6cf7fd31": "Snooze thread",
+  "4b53176b7af3d87a": "Snooze thread",
+  "4851fe12e61ec84b": "Dismiss Woke notification",
   "bd552766bcbbe3b3": "Desktop app",
   "d34613bf880c6c24": "Nothing to update",
   "9f1635a2f4fa4dad": [
@@ -22292,6 +22198,37 @@
     ["version"],
     " again from the update button."
   ],
+  "4dde805c813abbe5": ["Delete group \"", ["name"], "\"?"],
+  "d6db0460459c90fb": "Its conversations stay, but are no longer in a group.",
+  "67b15904fced4288": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Delete ", ["count"], " thread?"],
+        "other": ["Delete ", ["count"], " threads?"]
+      }
+    ]
+  ],
+  "fda0450ccea561e4": "This permanently clears conversation history for these threads.",
+  "2f1902bea5d4da3c": "Failed to delete threads",
+  "09c559484f1464e3": ["Snooze (", ["count"], ")"],
+  "4155b76a259950e4": ["Settle (", ["count"], ")"],
+  "0dd9c50df357f591": ["Mark unread (", ["count"], ")"],
+  "fc5b2a4b55f5fcc0": ["Delete (", ["count"], ")"],
+  "c09ae2eda0c0bdb5": "This connection cannot change one or more selected threads.",
+  "0deb66c028bd202e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Failed to snooze ", ["count"], " thread"],
+        "other": ["Failed to snooze ", ["count"], " threads"]
+      }
+    ]
+  ],
+  "a775ec2c21165f4b": "Failed to snooze threads",
+  "dff11c9fb579760b": "Failed to reorder pinned threads",
   "9e415f0ae5ad30e1": "Provider update interrupted",
   "aed147971ae54e39": "Failed to copy",
   "6f1987ad33d55517": [["label"], " saturation and brightness"],

@@ -1,4 +1,4 @@
-import type { ContextMenuItem, KeybindingCommand, ThreadGroup } from "@t3tools/contracts";
+import type { ContextMenuItem, KeybindingCommand } from "@t3tools/contracts";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import { msg } from "gt-react";
 
@@ -37,14 +37,17 @@ export type ThreadActionMenuId =
   | "archive"
   | "delete";
 
-/** `group` opens the dialog. `group:<id>` joins that group. `groups` is the submenu itself. */
-export type GroupMenuId = "groups" | "group" | `group:${string}` | "ungroup";
+/** `group` opens the group picker. */
+export type GroupMenuId = "group" | "ungroup";
+
+export type ConversationGroupMenuId = "new-thread" | "rename" | "delete";
 
 export type DraftActionMenuId =
   | "copy"
   | "copy-path"
   | "copy-branch"
   | "project-settings"
+  | GroupMenuId
   | "discard";
 
 export function buildDraftActionMenuItems(
@@ -52,10 +55,15 @@ export function buildDraftActionMenuItems(
     readonly hasPath: boolean;
     readonly hasBranch: boolean;
     readonly hasProject: boolean;
+    /** Left out where the draft's server has no groups. */
+    readonly grouped?: boolean;
   },
   resolve: MessageResolver = m,
 ): ReadonlyArray<ContextMenuItem<DraftActionMenuId>> {
   return [
+    ...(options.grouped === undefined
+      ? []
+      : buildGroupMenuItems({ grouped: options.grouped }, resolve)),
     {
       id: "copy",
       label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
@@ -112,8 +120,6 @@ export interface ThreadActionMenuState {
   /** False where no inline title editor is rendered, such as sidebar search results. */
   readonly canRename?: boolean;
   readonly grouped?: boolean;
-  /** The groups this thread can join. */
-  readonly groups?: ReadonlyArray<ThreadGroup>;
   readonly branch: string | null;
   readonly isPinned: boolean;
   readonly isSettled: boolean;
@@ -145,12 +151,11 @@ export interface ThreadActionMenuState {
 }
 
 /**
- * The sidebar row menu leaves out header-only actions such as Find and Auto-settle. Group choices
- * open the group dialog, which lists the groups itself.
+ * The sidebar row menu leaves out header-only actions such as Find and Auto-settle.
  */
 export type SidebarThreadMenuState = Omit<
   ThreadActionMenuState,
-  "canFind" | "autoSettleEnabled" | "groups" | "supports"
+  "canFind" | "autoSettleEnabled" | "supports"
 > & {
   readonly supports: Omit<ThreadActionMenuState["supports"], "autoSettleOptOut">;
   /** Delete asks first only while the confirm setting is on, so only then does it read Delete…. */
@@ -199,40 +204,19 @@ export function isThreadTriageAction(action: string): boolean {
   );
 }
 
-/** Lists the groups to join. With none to join, the entry opens the dialog for a new group. */
 export function buildGroupMenuItems(
-  state: {
-    readonly grouped: boolean;
-    readonly groups: ReadonlyArray<ThreadGroup>;
-    readonly disabled?: boolean;
-  },
+  state: { readonly grouped: boolean; readonly disabled?: boolean },
   resolve: MessageResolver = m,
 ): ReadonlyArray<ContextMenuItem<GroupMenuId>> {
-  const { grouped, groups } = state;
   const lock = state.disabled ? { disabled: true } : {};
   return [
-    groups.length === 0
-      ? {
-          id: "group",
-          label: grouped ? resolve(msg("Move to group…")) : resolve(msg("Add to group…")),
-          icon: "list-tree",
-          ...lock,
-        }
-      : {
-          id: "groups",
-          label: grouped ? resolve(msg("Move to group")) : resolve(msg("Add to group")),
-          icon: "list-tree",
-          ...lock,
-          children: [
-            ...groups.map((group) => ({
-              id: `group:${group.id}` as const,
-              label: group.name,
-              ...lock,
-            })),
-            { id: "group", label: resolve(msg("New group…")), separatorBefore: true, ...lock },
-          ],
-        },
-    ...(grouped
+    {
+      id: "group",
+      label: state.grouped ? resolve(msg("Move to group…")) : resolve(msg("Add to group…")),
+      icon: "hash",
+      ...lock,
+    },
+    ...(state.grouped
       ? [
           {
             id: "ungroup" as const,
@@ -242,6 +226,22 @@ export function buildGroupMenuItems(
           },
         ]
       : []),
+  ];
+}
+
+/** The menu of a group heading in the sidebar. */
+export function buildConversationGroupMenuItems(
+  resolve: MessageResolver = m,
+): ReadonlyArray<ContextMenuItem<ConversationGroupMenuId>> {
+  return [
+    { id: "new-thread", label: resolve(msg("New thread")) },
+    { id: "rename", label: resolve(msg("Rename group")) },
+    {
+      id: "delete",
+      label: resolve(msg("Delete group")),
+      destructive: true,
+      separatorBefore: true,
+    },
   ];
 }
 
@@ -626,7 +626,7 @@ export function buildThreadActionMenuItems(
         ]
       : []),
     ...(state.grouped !== undefined
-      ? buildGroupMenuItems({ grouped: state.grouped, groups: state.groups ?? [] }, resolve)
+      ? buildGroupMenuItems({ grouped: state.grouped }, resolve)
       : []),
     {
       id: "rename",

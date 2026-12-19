@@ -1,23 +1,41 @@
-import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import {
+  type ConversationStatus,
+  resolveConversationState,
+} from "@t3tools/client-runtime/state/conversation-panel";
+import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useParams } from "@tanstack/react-router";
-import { type ReactElement, useState } from "react";
+import { useGT } from "gt-react";
+import { type KeyboardEvent as ReactKeyboardEvent, type ReactElement, useState } from "react";
 
 import { cn } from "~/lib/utils";
-import { useClientSettings } from "../../hooks/useSettings";
+import { useNowMinute } from "../../hooks/useNowMinute";
 import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
-import { useProjects, useServerConfigs } from "../../state/entities";
-import { useEnvironmentIdentities, useEnvironmentMachines } from "../../state/environments";
+import { useConversationGroupNames } from "../../state/conversationGroups";
 import { resolveThreadRouteRef } from "../../threadRoutes";
-import { groupSidebarThreadsByProject, isSidebarNestedLinkClick } from "../Sidebar.logic";
+import { useUiStateStore } from "../../uiStateStore";
+import {
+  groupSidebarThreadsByProject,
+  resolveSidebarRowAccessibility,
+  resolveThreadLastVisitedAt,
+} from "../Sidebar.logic";
+import { ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { ScrollArea } from "../ui/scroll-area";
+import { ConversationHoverCard, type ThreadSurroundings } from "./ConversationHoverCard";
+import { threadShellKey } from "./conversationList.logic";
+import { conversationTitleTone } from "./ConversationRow";
+import {
+  ConversationRowLayout,
+  ConversationRowSurface,
+  ConversationTitle,
+} from "./ConversationRowFrame";
+import { RelativeTimeLabel } from "./conversationRowLabels";
+import { ConversationStateIcon, conversationStatusLabel } from "./conversationStatusPresentation";
 import { SidebarProjectFolderHeader, sidebarFolderRowId } from "./SidebarProjectFolderHeader";
-import { sidebarProviderEntriesAtom } from "./sidebarProviderEntries";
-import { type SidebarProviderEntry, SidebarThreadRow } from "./SidebarThreadRow";
-import { resolveSidebarRowLayout } from "./sidebarRowLayout";
+import { useSidebarLookups } from "./useSidebarLookups";
 
 export type OpenThreadPreview = (threadRef: ScopedThreadRef) => void;
 
@@ -42,7 +60,6 @@ export function ThreadPreviewList(props: ThreadPreviewListProps): ReactElement {
     : [];
   const foldered = new Set(folders.flatMap((folder) => folder.threads.map((thread) => thread.id)));
   const unfoldered = props.threads.filter((thread) => !foldered.has(thread.id));
-  const loosePlacement: ThreadRowPlacement = props.byProject ? { kind: "loose" } : { kind: "flat" };
 
   const toggleFolder = (group: SidebarProjectSnapshot): void => {
     setCollapsedKeys((current) => {
@@ -78,116 +95,120 @@ export function ThreadPreviewList(props: ThreadPreviewListProps): ReactElement {
               />,
               ...(collapsed
                 ? []
-                : folder.threads.map((thread) =>
-                    renderThreadRow(thread, { kind: "folder", folderRow }),
-                  )),
+                : folder.threads.map((thread) => renderThreadRow(thread, folderRow))),
             ];
           })}
-          {unfoldered.map((thread) => renderThreadRow(thread, loosePlacement))}
+          {unfoldered.map((thread) => renderThreadRow(thread))}
         </ul>
       </ScrollArea>
     </div>
   );
 }
 
-const EMPTY_PROVIDER_ENTRIES: ReadonlyMap<string, SidebarProviderEntry> = new Map();
 const noop = (): void => {};
-const readsPullRequestsInPlace = (): boolean => false;
-
-/** `loose` rows sit beside folders; `flat` rows are the whole list and still show their status. */
-type ThreadRowPlacement =
-  | { readonly kind: "loose" }
-  | { readonly kind: "flat" }
-  | { readonly kind: "folder"; readonly folderRow: string };
 
 type ThreadPreviewRowRenderer = (
   thread: EnvironmentThreadShell,
-  placement: ThreadRowPlacement,
+  folderRow?: string,
 ) => ReactElement;
 
 function useThreadPreviewRow(onOpenThread: OpenThreadPreview): ThreadPreviewRowRenderer {
-  const serverConfigs = useServerConfigs();
-  const projectGroups = useSidebarProjectGroups();
-  const projects = useProjects();
-  const environments = useEnvironmentIdentities();
-  const environmentMachineById = useEnvironmentMachines();
-  const providerEntriesByEnvironment = useAtomValue(sidebarProviderEntriesAtom);
-  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
-  const rowLayout = resolveSidebarRowLayout(
-    useClientSettings((settings) => settings.sidebarRowLayout),
-  );
+  const { surroundingsOf } = useSidebarLookups();
+  const groupNameOf = useConversationGroupNames();
+  const now = `${useNowMinute()}:00.000Z`;
+  const localVisits = useUiStateStore((state) => state.threadLastVisitedAtById);
   const routeThreadRef = useParams({ strict: false, select: resolveThreadRouteRef });
-
   const routeThreadKey = routeThreadRef === null ? null : scopedThreadKey(routeThreadRef);
-  const environmentLabelById = new Map(
-    environments.map((environment) => [environment.environmentId, environment.label] as const),
-  );
-  const projectByKey = new Map(
-    projects.map((project) => [`${project.environmentId}:${project.id}`, project] as const),
-  );
-  const projectDisplayNameByKey = new Map(
-    projectGroups.flatMap((group) =>
-      group.memberProjectRefs.map(
-        (project) => [`${project.environmentId}:${project.projectId}`, group.displayName] as const,
-      ),
-    ),
-  );
 
-  return (thread, placement) => {
-    const threadKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
-    const projectKey = `${thread.environmentId}:${thread.projectId}` as const;
+  return (thread, folderRow) => {
+    const threadKey = threadShellKey(thread);
     return (
-      <SidebarThreadRow
+      <ThreadPreviewRow
         key={threadKey}
         thread={thread}
-        variant={placement.kind === "loose" ? "slim" : "folder"}
-        layout={rowLayout}
-        navigationParent={placement.kind === "folder" ? placement.folderRow : undefined}
-        withoutFolderHeading={placement.kind === "flat"}
-        multiplePullRequestsSupported={serverConfigs.has(thread.environmentId)}
-        variantAction="settle"
-        settlementSupported={false}
-        snoozeSupported={false}
-        pinningSupported={false}
-        isPinned={thread.pinnedAt != null}
-        dropVerb={null}
-        dragOverPinned={false}
-        sweepAction={null}
-        snoozeWakeLabelText={null}
-        wokeAt={null}
+        status={resolveConversationState(thread, {
+          lastVisitedAt: resolveThreadLastVisitedAt(thread.lastVisitedAt, localVisits[threadKey]),
+          wokeAt: threadWokeAt(thread, { now }),
+          pinned: thread.pinnedAt != null,
+        })}
+        groupName={groupNameOf(thread)}
+        folderRow={folderRow}
         isActive={routeThreadKey === threadKey}
-        isRouteThread={routeThreadKey === threadKey}
-        readOpensPullRequestsInRightPanel={readsPullRequestsInPlace}
-        jumpLabel={null}
-        environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
-        environmentMachine={environmentMachineById.get(thread.environmentId) ?? "server"}
-        project={projectByKey.get(projectKey) ?? null}
-        projectDisplayName={projectDisplayNameByKey.get(projectKey) ?? null}
-        providerEntryByInstanceId={
-          providerEntriesByEnvironment.get(thread.environmentId) ?? EMPTY_PROVIDER_ENTRIES
-        }
-        timestampFormat={timestampFormat}
-        onThreadClick={(event, threadRef) => {
-          if (!isSidebarNestedLinkClick(event.target)) {
-            onOpenThread(threadRef);
-          }
-        }}
-        onThreadActivate={onOpenThread}
-        onStartRename={noop}
-        onRenameTitleChange={noop}
-        onCommitRename={noop}
-        onCancelRename={noop}
-        isRenaming={false}
-        renamingTitle=""
-        onContextMenu={noop}
-        onSettle={noop}
-        onActionSweepStart={noop}
-        onUnsettle={noop}
-        onSnooze={noop}
-        onUnsnooze={noop}
-        onUnpin={noop}
-        onAcknowledgeWoke={noop}
+        onOpenThread={onOpenThread}
+        {...surroundingsOf(thread)}
       />
     );
   };
+}
+
+interface ThreadPreviewRowProps extends ThreadSurroundings {
+  readonly thread: EnvironmentThreadShell;
+  readonly status: ConversationStatus;
+  readonly groupName: string | null;
+  readonly folderRow: string | undefined;
+  readonly isActive: boolean;
+  readonly onOpenThread: OpenThreadPreview;
+}
+
+function ThreadPreviewRow({
+  thread,
+  status,
+  groupName,
+  folderRow,
+  isActive,
+  onOpenThread,
+  ...surroundings
+}: ThreadPreviewRowProps): ReactElement {
+  const gt = useGT();
+  const handleOpen = (): void => onOpenThread(scopeThreadRef(thread.environmentId, thread.id));
+  const handleKeyDown = (event: ReactKeyboardEvent): void => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      handleOpen();
+    }
+  };
+  return (
+    <li className="list-none">
+      <ThreadHoverCardTrigger
+        card={
+          <ConversationHoverCard
+            thread={thread}
+            status={status}
+            groupName={groupName}
+            {...surroundings}
+          />
+        }
+        render={
+          <ConversationRowSurface
+            data-sidebar-row={threadShellKey(thread)}
+            data-sidebar-parent={folderRow}
+            data-testid="sidebar-row-card"
+            aria-label={
+              resolveSidebarRowAccessibility({
+                title: thread.title,
+                statusLabel: status.state === "idle" ? null : conversationStatusLabel(gt, status),
+                projectDisplayName: surroundings.projectDisplayName,
+                isActive,
+              }).label
+            }
+            isActive={isActive}
+            onClick={handleOpen}
+            onKeyDown={handleKeyDown}
+          />
+        }
+      >
+        <ConversationRowLayout
+          icon={<ConversationStateIcon state={status.state} variant={status.variant} />}
+          title={
+            <ConversationTitle
+              title={thread.title}
+              tone={conversationTitleTone(status, isActive)}
+              isRegenerating={thread.titleRegeneration != null}
+            />
+          }
+          time={<RelativeTimeLabel timestamp={status.since} />}
+        />
+      </ThreadHoverCardTrigger>
+    </li>
+  );
 }

@@ -21,12 +21,16 @@ const decodeSettingsExit = Schema.decodeUnknownExit(ServerSettings);
 const PROJECT_OVERRIDE_KEYS: ReadonlySet<string> = new Set(
   Object.keys(ProjectSettingsOverrides.fields),
 );
-/** Per-project stores; admins lock the top-level key and the lock reaches every project. */
+/**
+ * Per-project stores; admins lock the top-level key and the lock reaches every project. The
+ * group registry is the user's own data, not a preference.
+ */
 const UNMANAGEABLE_KEYS: ReadonlySet<string> = new Set([
   "projectSettingsOverrides",
   "projectAgentBrowserAccessOverrides",
   "projectAutoPullOverrides",
   "projectScriptOverrides",
+  "threadGroupRegistry",
 ]);
 
 /**

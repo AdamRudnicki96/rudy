@@ -240,6 +240,10 @@
       "types": "./src/projectScripts.ts",
       "import": "./src/projectScripts.ts"
     },
+    "./threadGroupRegistry": {
+      "types": "./src/threadGroupRegistry.ts",
+      "import": "./src/threadGroupRegistry.ts"
+    },
     "./projectSettings": {
       "types": "./src/projectSettings.ts",
       "import": "./src/projectSettings.ts"

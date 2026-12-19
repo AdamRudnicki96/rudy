@@ -32,6 +32,7 @@ import {
   buildSidebarProjectSnapshots,
   resolveSidebarProjectScopeKeys,
 } from "../sidebarProjectGrouping";
+import { readViewedGroupName } from "../state/conversationGroups";
 import { readProjects, readThreadShell } from "../state/entities";
 import { defaultProjectFallbackReadyAtom } from "../state/projects";
 import { environmentPresentations } from "../state/presentation";
@@ -102,6 +103,7 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
         appAtomRegistry.get(defaultProjectFallbackReadyAtom(lastUsedProjectKey)),
         selectProjectGroupingSettings(getClientSettings()),
       ),
+      group: readViewedGroupName(target),
       handleNewThread,
     };
   };
@@ -143,13 +145,13 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
     {
       "chat.newLocal": startNewLocal,
       "chat.newWithoutProject": (event) => {
-        const { activeThread, activeDraftThread } = readThreadContext();
+        const { activeThread, activeDraftThread, group } = readThreadContext();
         const environmentId = scratch.scratchEnvironmentId(
           activeThread?.environmentId ?? activeDraftThread?.environmentId ?? null,
         );
         if (environmentId === null) return;
         claim(event);
-        void scratch.startScratchThread(environmentId);
+        void scratch.startScratchThread(environmentId, { group });
       },
       "chat.new": (event) => {
         const groups = readProjectGroups();
@@ -159,18 +161,19 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
           keys: useUiStateStore.getState().sidebarProjectScopeKeys,
           settings: selectProjectGroupingSettings(settings),
         });
-        const { activeThread, activeDraftThread } = readThreadContext();
+        const { activeThread, activeDraftThread, group } = readThreadContext();
+        const viewed = activeThread ?? activeDraftThread;
         const scopedProjectRef = resolveScopedNewThreadProjectRef({
           shiftKey: false,
           // The folder sidebar's header button always opens the picker.
           scopedProjectGroups: settings.boringSidebarEnabled
             ? []
             : pickableProjectGroups(groups).filter((group) => scopeKeys.includes(group.projectKey)),
-          viewed: activeThread ?? activeDraftThread,
+          viewed,
         });
         if (scopedProjectRef) {
           claim(event);
-          void handleNewThread(scopedProjectRef);
+          void handleNewThread(scopedProjectRef, { group });
           return;
         }
         if (

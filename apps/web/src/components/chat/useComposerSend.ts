@@ -173,7 +173,7 @@ import type { ComposerThreadTarget } from "../../composerDraftStore";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import type { SessionPhase } from "../../types";
 import type { DraftSessionState } from "../../composerDraftStore";
-import { draftSendGroup } from "../../lib/draftThreadGroup";
+import { draftLaunchGroup, readDraftGroupName } from "../../state/conversationGroups";
 import type { ComposerHandleRef } from "../../composerHandleContext";
 import type { useLogicalProjectEnvironments } from "../../hooks/useLogicalProjectEnvironments";
 import type { useDraftEnvironmentRouting } from "./useDraftEnvironmentRouting";
@@ -1646,7 +1646,13 @@ export function useComposerSend(input: ComposerSendInput) {
     let backgroundDraftOpened = false;
     let turnStartSucceeded = false;
     if (failure === null && turnAttachmentsResult._tag === "Success") {
-      const sendGroup = draftSendGroup(draftThread?.group, environmentId);
+      // The group can have changed since this render, so the live draft decides.
+      const groupedDraft =
+        (draftId === null ? null : useComposerDraftStore.getState().getDraftSession(draftId)) ??
+        draftThread;
+      const sendGroup = draftLaunchGroup(
+        groupedDraft && { environmentId, group: groupedDraft.group },
+      );
       const bootstrap =
         isLocalDraftThread || prepareWorktree
           ? {
@@ -1730,14 +1736,14 @@ export function useComposerSend(input: ComposerSendInput) {
       if (backgroundThreadRef) {
         try {
           backgroundDraftOpened = Boolean(
-            await handleNewThread(
-              scopeProjectRef(activeProject.environmentId, activeProject.id),
-              resolveBackgroundDraftWorkspaceOptions({
+            await handleNewThread(scopeProjectRef(activeProject.environmentId, activeProject.id), {
+              ...resolveBackgroundDraftWorkspaceOptions({
                 envMode: sendEnvMode,
                 branch: activeThreadBranch,
                 startFromOrigin,
               }),
-            ),
+              group: groupedDraft === null ? null : readDraftGroupName(groupedDraft),
+            }),
           );
         } catch (error) {
           clearBackgroundDraftSubmissionByRef(backgroundThreadRef);

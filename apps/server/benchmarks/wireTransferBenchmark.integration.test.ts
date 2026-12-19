@@ -233,6 +233,7 @@ import {
   threadCreated,
   turnEvents,
 } from "./TransferBudgetV2Fixture.integration.ts";
+import * as ThreadGroupService from "../src/threadGroups/ThreadGroupService.ts";
 import {
   WIRE_BENCHMARK_BUCKETS,
   buildWireTransferBenchmarkReport,
@@ -1394,6 +1395,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(StorageCleanup.StorageCleanup)({}),
         Layer.mock(DatabaseStorage.DatabaseStorage)({}),
         Layer.mock(ThreadLaunchService.ThreadLaunchService)({}),
+        Layer.mock(ThreadGroupService.ThreadGroupService)({}),
         Layer.mock(ThreadSearch.ThreadSearch)({}),
         Layer.mock(UsageService.UsageService)({}),
         Layer.mock(VcsProvisioningService.VcsProvisioningService)({}),

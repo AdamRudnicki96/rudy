@@ -4,7 +4,7 @@ Use a separate thread for each task. Choose **New worktree** when a task needs i
 
 ## Start a thread
 
-- **Web and desktop**: **New thread** starts in the project selected in the [project rail](#project-rail), or in **Chat** as a scratch thread. On **Home**, it opens the project picker when you have multiple open projects; `Shift`-click to start in the current project. To reuse an existing worktree, choose **New thread in this worktree** from the branch toolbar.
+- **Web and desktop**: **New thread** (**+** beside the sidebar search) starts in the project selected in the [project rail](#project-rail), or in **Chat** as a scratch thread. On **Home**, it opens the project picker when you have multiple open projects; `Shift`-click to start in the current project. While you view a thread in a [group](#group-threads), the new thread starts in that group; a `#group` chip on the new thread lets you change or remove it. To reuse an existing worktree, choose **New thread in this worktree** from the branch toolbar.
 - **Mobile**: **New thread** uses the current, filtered, or last-opened project. Disable **Settings → General → Use last project** to pick every time.
 - **Defaults**: New threads inherit your last model and mode unless the project sets its own model default.
 
@@ -33,53 +33,74 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 
 ## Project rail
 
-On web and desktop, a narrow rail on the left of the sidebar switches between projects. The sidebar then shows only that project's threads, in the usual **Pinned**, **Active**, **Working**, **Snoozed**, and **Settled** sections.
+On web and desktop, a narrow rail on the left of the sidebar switches between projects. The sidebar then shows only that project's threads.
 
 - **Home** at the top shows threads from every project. **Chat** at the bottom holds threads you started without a project.
 - **Pinned projects** sit between them. Pin a project with the pin button in the **+** list, or right-click it in the rail, then drag it in the rail to change the order. The order is saved on each device.
 - **Add or open a project**: Click **+** to add a project, or to pick one that is not pinned. It shows in the rail while it is selected.
 - **Jump with the keyboard** (desktop): `mod+1` through `mod+9` open the pinned projects in rail order; hold `mod` to see each project's number. Thread jumps moved to `ctrl+1`–`ctrl+9` on macOS and `alt+1`–`alt+9` elsewhere. See [keybindings](./keybindings.md).
-- **Badges**: A number counts threads waiting on you, in the colour of the most urgent one, the same colours their rows use: amber for an approval or a usage limit, indigo for a question, pink for a guest request. Without one, a red dot means a thread failed, a green dot means a thread finished since you last looked, and a small blue dot means something is running.
+- **Badges**: A number counts threads waiting on you, in the colour of the most urgent one: amber for an approval or a usage limit, indigo for a question, pink for a guest request. Without one, a red dot means a thread failed, a green dot means a thread finished since you last looked, and a small blue dot means something is running.
 - **Hover a project** to list the threads that need you. Click one to open it in that project.
 - **Return where you left off**: Switching to a project reopens the thread you visited last there. Opening a thread from anywhere else, such as search or a notification, switches the rail to its project.
 
 A project with checkouts on several machines is one item in the rail, and its threads from every machine are listed together. Checkouts are matched by their git remote, so a folder without one shows once per machine.
 
-## Sidebar layout and organization
+## Read the thread list
 
+On web and desktop, the icon on the left of each thread shows what it needs from you:
+
+| Icon                            | Meaning                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Pencil                          | A draft you have not sent                                                                                           |
+| Amber shield or question bubble | The agent needs your permission or an answer                                                                        |
+| Red                             | Something to fix: the run failed or hit a usage limit, or the PR has failed checks, conflicts, or requested changes |
+| Green merge                     | The PR is ready to merge                                                                                            |
+| Blue dot                        | The agent finished and you have not opened the result, or the thread woke from snooze                               |
+| Grey spinner or dashed circle   | The agent is working or waits on background work, or the PR's checks are running                                    |
+| Pin                             | Pinned, with nothing to do                                                                                          |
+| None                            | Nothing to do                                                                                                       |
+
+Each thread shows one icon, the most pressing one. A PR gets a red or green icon only after all its checks finish, and a draft PR gets none. Hover a thread for the reason in words, its PR, branch, and machine. The time on the right tells how long the thread has been in that state.
+
+A finished thread keeps its blue dot and its place while you read it. Both change when you open another thread.
+
+### Filter, sort, and search
+
+- **Filter**: The icons above the search count the threads that need an answer, need a fix, are ready to merge, are unread, or are running. Click one to list only those threads; click more to combine them. The pull request icon lists threads whose PR has finished its checks and waits for you to merge or fix it. Click an icon again to turn it off.
+- **Sort**: **Needs you first** (the default) lists drafts, then threads that need you with the longest wait on top, then running, pinned, and quiet threads. **Recent first** lists the latest activity on top. **Longest wait first** lists the oldest state on top.
+- **Search**: Type to search all threads in the selected project, also snoozed and settled ones, by title, branch, PR, project, and messages. Filters that are on narrow the results. Type `#` and a name to list only the groups that start with it.
+
+### Pin and arrange
+
+- **Pin**: Right-click a thread and choose **Pin**. Pinned threads stay above the quiet ones. A pinned thread that needs you or is running moves up with the others and returns to its place later.
+- **Reorder pins**: In **Needs you first**, drag a pinned thread onto another one. The order syncs across your devices. Other threads follow the sort order and cannot be arranged by hand. On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu.
+- **Drop files onto a thread** (web/desktop): Drag files from your computer onto a thread to open it and attach them to its composer.
+- **Rename**: Double-click a thread or press `F2`. Choose **Regenerate title** from its menu for a new one, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
+- **Undo** (web/desktop): After you unpin, settle, snooze, archive, or discard a draft, **Undo** shows at the bottom of the sidebar for 5 seconds (`mod+z`).
 - **Resize or hide** (web/desktop): Drag the sidebar's right edge past its minimum width to hide it; hover the left window edge and click or drag the handle to bring it back.
-- **Drop files onto a thread** (web/desktop): Drag files from your computer onto any thread row to open it and attach them to its composer.
-- **Pin and reorder**: Pin a thread from its menu or drag threads between **Pinned**, **Active**, and **Settled** (or drag out of **Snoozed** to wake). On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu. Custom order syncs across devices (requires an up-to-date server).
-- **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
-- **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
 
-### Working section (beta)
+On mobile, the list keeps its own sections. Running threads fold into **Working** and return to the top when they need you; turn that off under **Settings → General → Working section**.
 
-Enabled by default (**Settings → General → Working section**, per device). Unpinned threads that are actively running—or waiting on subagents, watched PRs, or monitors—collapse into a **Working** section below Active, and return to the top of Active when they finish, fail, or need input. Threads in a group (beta) stay with their group in Active or Pinned.
+## Group threads
 
-On web and desktop, drag a thread in **Active** to change its position. When a thread returns from **Working**, it goes to the top of **Active**. The other threads keep their order.
+A group keeps threads with a shared goal together, like a topic. One group can hold threads from different projects and machines, and a thread can be in one group. Only you make groups and choose what goes in them: a fork, or a thread an agent starts, has no group until you give it one or ask an agent to.
 
-### Thread groups
+On web and desktop:
 
-A group keeps threads with a shared goal together in the sidebar, like a topic inside a project. When the rail shows one project, its groups show the threads from that project. On **Home**, a group can hold threads from different projects and machines.
+- **Make a group**: Click **# +** below the list and type a name. You can also hover a thread, click **#**, and type a new name. Names are lowercase with dashes, so `Code Review` becomes `code-review`.
+- **Add, move, or remove a thread**: Hover it and click **#**, then pick a group or **Remove from**. Or drag it onto a group, out to the ungrouped threads, or onto **New group**. To move several at once, `Cmd`/`Ctrl`-click or `Shift`-click to select them first. You can group drafts too.
+- **Start a thread in a group**: Click **+** on the group. It starts in the selected project, or on **Home** in the project of the group's newest thread. The draft is listed in the group before you send it.
+- **Order groups**: Drag a group by its name. Ungrouped threads always come first.
+- **Collapse a group**: Click its name. It then shows how many of its threads need you or are running, and the thread you have open stays visible. A bold name means something in the group needs you.
+- **Rename or merge**: Hover the group and click the pencil. Give it another group's name to merge the two.
+- **Delete**: Hover the group and click **×**. Its threads stay and become ungrouped. An empty group stays until you delete it.
+- **Hide groups**: Click **#** beside the search to see one plain list, and again to bring the groups back.
 
-**Add to group** and **Move to group** hide a group once all its threads are settled. Reopen a thread to list the group again. Typing a listed group's name joins it. Typing a settled group's name creates a separate group.
+Snoozed and settled threads leave the group's list for their own shelves, and return to the group when they wake or reopen.
 
-- **Add threads** (web/desktop): Open a thread's sidebar menu and choose **Add to group…**. When the menu has more organize actions, it is under **Organize**. In the dialog, pick a group, or type a name and click **Create group**. **Remove from group** takes a thread out.
-- **Add threads** (mobile): Long press a thread and open **More** (iOS) or **More → Organize** (Android). **Add to group** lists the groups to join and **New group…**, which asks for a name. When there is no group to join, **Add to group…** asks for a name right away. For a thread already in a group, **More → Group** (iOS) lists the other groups, **New group…**, and **Remove from group**; on Android, **Move to group** and **Remove from group** show.
-- **Add several threads** (web/desktop): Select the threads and right-click one of them. Choose **Add to group**, then pick a group or **New group…**. When there is no group to join, **Add to group…** opens the same dialog. In both menus, **Add** becomes **Move** when the thread, or any selected thread, is already in a group.
-- **Start a thread in a group** (web/desktop): Choose **New thread in group** in the group's **⋯** menu. It opens a draft that joins the group when you send it. When the group's threads are in more than one project or on more than one machine, pick where the thread starts. The draft is separate from the project's normal new-thread draft.
-- **Drag** (web/desktop): In **Pinned** and **Active**, drop a thread on a group's heading or between its threads to add it. Drag a thread out of the group to remove it. Drag the heading to move the whole group. In **Active**, groups list above ungrouped threads.
-- **Threads an agent starts**: When a thread starts another thread, the new thread joins its group. If the first thread has no group, both join a new group named after it. This also applies to a thread started on a linked machine. A fork joins the group of the thread you forked, and a thread with no group joins a new group with its first fork. Subagents, side chats, delegated tasks, and workflow steps do not join groups, and a thread one of them starts gets no new group. A thread you take out of a group stays out. If you take the first thread out, the next thread it starts joins a new group with it.
-- **Ask an agent**: Agents can read each thread's group and add or remove threads, on this machine and on linked machines. Ask one to organize your threads, or schedule a task that keeps them organized.
-- **What each row shows**: On web and desktop, grouped rows follow your sidebar row settings and show the provider icon without the model name. On mobile, rows show only the details that differ between the group's threads.
-- **Collapse a group**: Click or tap its heading. Groups in **Snoozed** and **Settled** start collapsed. On web and desktop, a collapsed group shows its most urgent thread status in place of the count. Mobile shows a status dot. Working and waiting threads take priority over unread results. The thread you have open stays visible. Each device remembers which groups you opened or closed.
-- **Act on the group on mobile**: Long press the group's heading or tap its **⋯** to rename the group or ungroup its threads.
-- **Act on the group** (web/desktop): Right-click the group's heading or open its **⋯** menu. It renames or ungroups the group's threads. Pin, settle, reopen, snooze, and wake act on the threads under that heading. **Unpin group** in **Pinned** unpins every pinned thread in the group, also threads in other projects and snoozed threads. Snoozed threads stay snoozed. A group with threads in more than one section has a heading in each. Each thread still has its own menu and hover controls. **Settled** lists a large group one page at a time: a count such as **10+** means more of the group's settled threads are below **Show more**.
-- **Order**: A group stays in place while its threads run, ask for input, or finish, also with the **Working** section on. The first thread in the group lists first, and new threads join below the others. Snoozed and settled threads stay in their sections.
-- **Snoozed groups**: A thread you add to a group whose open threads on that machine are all snoozed is snoozed with them, until the latest wake time set when it joins. Settled and archived threads do not count, and a thread that waits on you stays awake.
+**Ask an agent**: Agents can read each thread's group and add or remove threads, also on linked machines. Ask one to organize your threads, or schedule a task that keeps them organized.
 
-Mobile cannot start a thread in a group, drag threads, add several selected threads to a group, or pin, settle, or snooze a whole group; use web or desktop for those. Threads on a machine with an older server cannot join a group until you update it. Rename and ungroup do not reach archived threads, or older settled threads this device has not loaded.
+On mobile, long press a thread and open **More** (iOS) or **More → Organize** (Android) to add it to a group or take it out. Rename, order, and delete groups on web or desktop. Threads on a machine with an older server cannot join a group until you update it.
 
 ## Settle, snooze, and archive
 
@@ -88,6 +109,8 @@ Mobile cannot start a thread in a group, drag threads, add several selected thre
 | **Settle**  | Task is done for now | Moves to **Settled**; stays searchable; any new message reactivates it. Closes idle terminals (and stops actions with `stopOnSettle: true`).   |
 | **Snooze**  | Defer until later    | Hides until wake time (thread keeps working in the background). Wakes early on approvals, questions, errors, or new messages.                  |
 | **Archive** | Out of the way       | Leaves sidebar and search; lives in **Settings → Archive**. Refuses new messages (including from agents and scheduled tasks) until unarchived. |
+
+On web and desktop, hover a thread to settle or snooze it. **Snoozed** and **Settled** are collapsed shelves at the bottom of the sidebar; click one to open it. Hover a thread there to wake or reopen it. The shelves hide while a filter is on.
 
 > Tip: If a scheduled task targets a thread, settle it instead of archiving—archiving causes scheduled runs to fail.
 

@@ -168,6 +168,9 @@ it("widens the header icon buttons' touch targets without covering each other", 
   const hit = (x: number, y: number) => document.elementFromPoint(x, y)?.closest("button");
   const box = newThread.getBoundingClientRect();
   expect(hit(box.left + box.width / 2, box.bottom + 7)).toBe(newThread);
+  const sort = page.getByRole("button", { name: /^Sort conversations/ }).element();
+  const sortBox = sort.getBoundingClientRect();
+  expect(hit(sortBox.right - 1, sortBox.top + sortBox.height / 2)).toBe(sort);
   const edge = projects.getBoundingClientRect();
   expect(hit(edge.right - 2, edge.top + edge.height / 2)).toBe(projects);
 });

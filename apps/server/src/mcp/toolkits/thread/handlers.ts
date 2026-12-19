@@ -7,11 +7,14 @@ import {
   type RunId,
   OrchestratorMcpFailure,
   type OrchestrationV2Command,
+  type ThreadGroupNameInvalidError,
+  type ThreadGroupStorageError,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { modelSelectionCommandType } from "@t3tools/shared/model";
+import { normalizeThreadGroupName } from "@t3tools/shared/threadGroupRegistry";
 import { topOfPinnedRunOrderKey } from "@t3tools/shared/pinOrderKey";
 
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -30,6 +33,7 @@ import type * as ThreadManagement from "../../../orchestration-v2/ThreadManageme
 import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
 import * as ThreadSearch from "../../../orchestration-v2/ThreadSearch.ts";
 import * as ScheduledTasks from "../../../scheduledTasks/ScheduledTaskService.ts";
+import * as ThreadGroupService from "../../../threadGroups/ThreadGroupService.ts";
 import { queuedRunsInDeliveryOrder } from "../../../orchestration-v2/QueuedRunOrder.ts";
 import { rejectionText } from "../../../orchestration-v2/runOutput.ts";
 import { ThreadToolkit } from "./tools.ts";
@@ -192,6 +196,12 @@ const threadGroupsOn = McpInvocationContext.McpInvocationContext.pipe(
         ),
   ),
 );
+
+const threadGroupFailure = (error: ThreadGroupNameInvalidError | ThreadGroupStorageError) =>
+  new OrchestratorMcpFailure({
+    code: error._tag === "ThreadGroupNameInvalidError" ? "invalid_request" : "orchestration_error",
+    message: error.message,
+  });
 
 export const layer = McpToolAccess.toLayer(ThreadToolkit, {
   run_scheduled_task_now: McpToolAccess.writesEnvironment((input) =>
@@ -547,27 +557,39 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
     Effect.gen(function* () {
       yield* threadGroupsOn;
       const { threads, projection } = yield* readThread(input.threadId);
-      const common = { commandId: yield* newCommandId(), threadId: projection.thread.id };
-      const current = projection.thread.group ?? null;
-      if (input.action === "group" && !input.group) {
+      const common = {
+        commandId: yield* newCommandId(),
+        threadId: projection.thread.id,
+        type: "thread.group.set" as const,
+      };
+      if (input.action === "ungroup") {
+        const result = yield* threads
+          .dispatch({ ...common, group: null })
+          .pipe(Effect.mapError(dispatchFailure));
+        return { sequence: result.sequence };
+      }
+      if (input.group === undefined) {
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
-          message: "group requires `group` with an id and name.",
+          message: "group requires `group` with a name.",
         });
       }
-      // Repeating a call, or renaming the thread's own group, is safe. Moving is the user's call.
-      if (input.action === "group" && current !== null && current.id !== input.group?.id) {
+      const groups = yield* ThreadGroupService.ThreadGroupService;
+      const current = yield* groups
+        .resolve(projection.thread.group)
+        .pipe(Effect.mapError(threadGroupFailure));
+      // Repeating a call is safe. Moving is the user's call.
+      if (current !== null && current.name !== normalizeThreadGroupName(input.group.name)) {
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
-          message: `Thread is already in the group "${current.name}" (${current.id}). Use ungroup first to move it.`,
+          message: `Thread is already in the group "${current.name}". Use ungroup first to move it.`,
         });
       }
+      const group = yield* groups
+        .ensure(input.group.name)
+        .pipe(Effect.mapError(threadGroupFailure));
       const result = yield* threads
-        .dispatch(
-          input.action === "group" && input.group
-            ? { ...common, type: "thread.group.set", group: input.group, expectedGroup: current }
-            : { ...common, type: "thread.group.set", group: null },
-        )
+        .dispatch({ ...common, group, expectedGroup: projection.thread.group ?? null })
         .pipe(Effect.mapError(dispatchFailure));
       return { sequence: result.sequence };
     }),

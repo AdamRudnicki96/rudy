@@ -26,6 +26,7 @@ interface NewThreadHandler {
       worktreePath?: string | null;
       envMode?: DraftThreadEnvMode;
       startFromOrigin?: boolean;
+      group?: string | null;
     },
   ): Promise<unknown>;
 }
@@ -34,6 +35,8 @@ export interface ChatThreadActionContext {
   readonly activeDraftThread: ThreadContextLike | null;
   readonly activeThread: ThreadContextLike | undefined;
   readonly defaultProjectRef: ScopedProjectRef | null;
+  /** The group of the conversation or draft on screen, which the new one joins; null for none. */
+  readonly group: string | null;
   readonly handleNewThread: NewThreadHandler;
 }
 
@@ -87,7 +90,10 @@ export function draftModelSelectionApplies(
 }
 
 export function resolveThreadActionProjectRef(
-  context: ChatThreadActionContext,
+  context: Pick<
+    ChatThreadActionContext,
+    "activeDraftThread" | "activeThread" | "defaultProjectRef"
+  >,
 ): ScopedProjectRef | null {
   if (context.activeThread) {
     return scopeProjectRef(context.activeThread.environmentId, context.activeThread.projectId);
@@ -109,6 +115,6 @@ export async function startNewThreadFromContext(
     return false;
   }
 
-  await context.handleNewThread(projectRef);
+  await context.handleNewThread(projectRef, { group: context.group });
   return true;
 }

@@ -115,7 +115,6 @@ import { recordThreadOpen } from "@t3tools/shared/paletteSearch";
 import { isSlashCommand } from "@t3tools/shared/composerTrigger";
 import {
   backgroundWorkHoldsCompletion,
-  backgroundWorkNeedsUserAction,
   derivePendingBackgroundWork,
   hasPendingBackgroundSubagent,
   pendingBackgroundTurnItems,
@@ -206,7 +205,6 @@ import {
 import {
   applyToProjection,
   emptyProjection,
-  isSnoozed,
   threadShellFromProjection,
   ProjectionStoreV2,
   type ProjectionRecordField,
@@ -247,7 +245,6 @@ import {
   isForkableSourceRunStatus,
   ThreadForkServiceV2,
 } from "./ThreadForkService.ts";
-import { newGroupFor } from "./threadGroups.ts";
 import { planThreadDeletion } from "./ThreadDeletion.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
@@ -778,6 +775,7 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "thread.pull-request.watch":
     case "thread.pull-request-watch.sync":
     case "thread.pull-request-watch.checks-reopen":
+    case "thread.branch-pull-request.sync":
     case "thread.pull-request.sync":
     case "thread.title.regeneration.complete":
     case "thread.workspace.move":
@@ -1072,6 +1070,21 @@ export function foldDuplicatesInto(
       link === existing ? [survivor] : duplicates.includes(link) ? [] : [link],
     ),
   };
+}
+
+/** A branch snapshot describes one unlinked pull request, so it goes when that one does. */
+function withoutStaleBranchSnapshot(
+  previous: OrchestrationV2AppThread,
+  next: OrchestrationV2AppThread,
+): OrchestrationV2AppThread {
+  if (next.branchPullRequestSnapshot == null) return next;
+  const branch = next.branchPullRequest && legacyThreadPullRequestKey(next.branchPullRequest);
+  const current =
+    branch &&
+    previous.branchPullRequest &&
+    threadPullRequestKeysEqual(branch, legacyThreadPullRequestKey(previous.branchPullRequest)) &&
+    !threadPullRequestsOf(next).some((link) => threadPullRequestKeysEqual(link, branch));
+  return current ? next : { ...next, branchPullRequestSnapshot: null };
 }
 
 function legacyPullRequestLink(
@@ -4933,6 +4946,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           | "thread.pull-request.watch"
           | "thread.pull-request-watch.sync"
           | "thread.pull-request-watch.checks-reopen"
+          | "thread.branch-pull-request.sync"
           | "thread.pull-request.sync"
           | "thread.title.regeneration.complete"
           | "thread.runtime-mode.set"
@@ -5554,53 +5568,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
       snoozedUntil = parsedSnoozedUntil.value;
     }
-    let groupSnoozedUntil: DateTime.Utc | null = null;
-    if (
-      command.type === "thread.group.set" &&
-      command.group !== null &&
-      command.group.id !== thread.group?.id &&
-      thread.archivedAt === null &&
-      thread.pinnedAt == null &&
-      thread.settledOverride !== "settled" &&
-      thread.settledAt === null &&
-      (thread.snoozedUntil == null || DateTime.isLessThanOrEqualTo(thread.snoozedUntil, now))
-    ) {
-      const members = (yield* projectionStore
-        .getShellSnapshot({ location: "active", unsettledOnly: true, groupId: command.group.id })
-        .pipe(mapDispatchError(command))).threads;
-      const nowMs = DateTime.toEpochMillis(now);
-      // As the client shows it: a wait marked for the user after the snooze wakes the member.
-      const asleep = (member: (typeof members)[number]) =>
-        isSnoozed(member, nowMs) &&
-        !(member.pendingBackgroundTasks ?? []).some(
-          (task) =>
-            task.needsUserAction === true &&
-            (member.snoozedAt == null ||
-              task.needsUserActionAt === undefined ||
-              DateTime.toEpochMillis(member.snoozedAt) < Date.parse(task.needsUserActionAt)),
-        );
-      if (members.length > 0 && members.every(asleep)) {
-        const projection = yield* loadProjectionForCommand(command, ["runs", "runtimeRequests"], {
-          turnItemTypes: [],
-        });
-        const shell = yield* projectionStore
-          .getThreadShell(command.threadId)
-          .pipe(mapDispatchError(command));
-        // Unlike a snooze the user picks, a join never hides a card, a guest message or a failure.
-        const needsUser =
-          shell === null ||
-          shell.pendingRuntimeRequest !== null ||
-          (shell.pendingGuestMessageCount ?? 0) > 0 ||
-          backgroundWorkNeedsUserAction(shell.pendingBackgroundTasks ?? []) ||
-          shell.status === "failed";
-        if (!needsUser && (yield* snoozeBlocker(command, projection)) === null) {
-          groupSnoozedUntil = members.reduce(
-            (latest, member) => DateTime.max(latest, member.snoozedUntil!),
-            members[0]!.snoozedUntil!,
-          );
-        }
-      }
-    }
     let markUnreadVisitedAt: DateTime.Utc | null = null;
     if (command.type === "thread.mark-unread") {
       const shell = yield* projectionStore
@@ -5620,7 +5587,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
       markUnreadVisitedAt = DateTime.subtract(latestRunCompletedAt, { milliseconds: 1 });
     }
-    const updatedThread: OrchestrationV2AppThread = (() => {
+    const mutatedThread: OrchestrationV2AppThread = (() => {
       switch (command.type) {
         case "thread.archive":
           return {
@@ -5748,18 +5715,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         case "thread.tool-overrides.set":
           return { ...thread, toolOverrides: command.toolOverrides };
         case "thread.group.set":
-          return groupSnoozedUntil === null
-            ? { ...thread, group: command.group }
-            : {
-                ...thread,
-                group: command.group,
-                snoozedUntil: groupSnoozedUntil,
-                limitRecovery: thread.limitRecovery
-                  ? { ...thread.limitRecovery, snooze: false }
-                  : null,
-                snoozedAt: now,
-                updatedAt: now,
-              };
+          return { ...thread, group: command.group };
         case "thread.tag.set": {
           const current = thread.tags ?? [];
           return {
@@ -6166,6 +6122,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             updatedAt: command.type === "thread.pull-request.watch" ? now : thread.updatedAt,
           };
         }
+        case "thread.branch-pull-request.sync":
+          return thread.branchPullRequest &&
+            threadPullRequestKeysEqual(
+              legacyThreadPullRequestKey(thread.branchPullRequest),
+              command,
+            ) &&
+            !threadPullRequestsOf(thread).some((link) => threadPullRequestKeysEqual(link, command))
+            ? { ...thread, branchPullRequestSnapshot: command.snapshot }
+            : thread;
         case "thread.pull-request.sync":
           return {
             ...thread,
@@ -6233,6 +6198,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           };
       }
     })();
+    const updatedThread = withoutStaleBranchSnapshot(thread, mutatedThread);
+    // The pull request was replaced or linked while the host was read.
+    if (command.type === "thread.branch-pull-request.sync" && updatedThread === thread) return;
     if (command.type === "thread.pull-request-watch.checks-reopen") {
       if (updatedThread === thread) return;
       yield* emit(
@@ -6312,6 +6280,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         case "thread.pull-request.link":
         case "thread.pull-request.unlink":
         case "thread.pull-request.watch":
+        case "thread.branch-pull-request.sync":
         case "thread.pull-request.sync":
           return "thread.pull-request-synced" as const;
         case "thread.issue.link":
@@ -6905,13 +6874,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         type: "fork",
       }),
     );
-    // A fork the user sees as its own thread stays with its source's group, and an ungrouped
-    // source joins a new one with it. A side chat does not. The source's lock is held here.
-    const groupsFork = command.sideChat !== true;
-    const sourceGroup = sourceProjection.thread.group ?? undefined;
-    const madeGroup =
-      groupsFork && sourceGroup === undefined ? newGroupFor(sourceProjection.thread) : undefined;
-    const group = groupsFork ? (sourceGroup ?? madeGroup) : undefined;
     const { targetThread, transfer } = yield* threadForkService
       .plan({
         sourceProjection,
@@ -6929,7 +6891,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         targetThreadId: command.targetThreadId,
         ...(command.title === undefined ? {} : { title: command.title }),
         ...(command.sideChat ? { sideChat: true } : {}),
-        ...(group === undefined ? {} : { group }),
         createdBy: command.createdBy,
         creationSource: command.creationSource,
         createdAt: now,
@@ -6943,15 +6904,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       occurredAt: now,
       payload: targetThread,
     });
-    if (madeGroup !== undefined) {
-      yield* emitEvent({
-        type: "thread.tags-updated",
-        threadId: sourceProjection.thread.id,
-        providerInstanceId: sourceProjection.thread.providerInstanceId,
-        occurredAt: now,
-        payload: { ...sourceProjection.thread, group: madeGroup },
-      });
-    }
     yield* emitEvent({
       type: "context-transfer.created",
       threadId: command.targetThreadId,
@@ -18142,6 +18094,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "thread.issue.link":
       case "thread.issue.unlink":
       case "thread.pull-request.watch":
+      case "thread.branch-pull-request.sync":
       case "thread.pull-request.sync":
       case "thread.title.regeneration.complete":
       case "thread.workspace.move":

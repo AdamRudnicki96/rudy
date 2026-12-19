@@ -1,0 +1,77 @@
+import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ReactElement } from "react";
+import { create } from "zustand";
+
+import type { DraftId } from "../../composerDraftStore";
+import { randomUUID } from "../../lib/utils";
+import { useConversationGroupActions } from "../../state/conversationGroups";
+import { GroupPicker } from "../conversationGroups/GroupPicker";
+import { DialogWindow } from "../DialogWindow";
+import { Popover, PopoverPopup } from "../ui/popover";
+
+export interface ConversationGroupPickerRequest {
+  readonly threads: readonly ScopedThreadRef[];
+  readonly drafts: readonly DraftId[];
+  /** The group they share now, or null. */
+  readonly value: string | null;
+  /** A button, or the place the menu was opened at. Left out, the picker opens mid-window. */
+  readonly anchor?: Element | { readonly x: number; readonly y: number } | undefined;
+}
+
+const usePickerRequest = create<{
+  readonly request: (ConversationGroupPickerRequest & { readonly key: string }) | null;
+}>(() => ({ request: null }));
+
+export function openConversationGroupPicker(request: ConversationGroupPickerRequest): void {
+  usePickerRequest.setState({ request: { ...request, key: randomUUID() } });
+}
+
+export function ConversationGroupPickerHost(): ReactElement | null {
+  const request = usePickerRequest((state) => state.request);
+  const { assign, assignDraft } = useConversationGroupActions();
+  if (request === null) {
+    return null;
+  }
+
+  const handleClose = (): void => {
+    if (usePickerRequest.getState().request === request) {
+      usePickerRequest.setState({ request: null });
+    }
+  };
+  const handleOpenChange = (isOpen: boolean): void => {
+    if (!isOpen) {
+      handleClose();
+    }
+  };
+  const handleSelect = (name: string | null): void => {
+    if (request.threads.length > 0) {
+      void assign(request.threads, name);
+    }
+    for (const draftId of request.drafts) {
+      void assignDraft(draftId, name);
+    }
+  };
+  return (
+    <DialogWindow key={request.key} onWindowClosed={handleClose}>
+      <Popover open onOpenChange={handleOpenChange}>
+        <PopoverPopup padding="none" align="start" anchor={anchorOf(request.anchor)}>
+          <GroupPicker value={request.value} onSelect={handleSelect} onClose={handleClose} />
+        </PopoverPopup>
+      </Popover>
+    </DialogWindow>
+  );
+}
+
+function anchorOf(
+  anchor: ConversationGroupPickerRequest["anchor"],
+): Element | { getBoundingClientRect: () => DOMRect } {
+  if (anchor instanceof Element) {
+    return anchor;
+  }
+  return {
+    getBoundingClientRect: () =>
+      anchor === undefined
+        ? new DOMRect(window.innerWidth / 2 - 120, window.innerHeight / 4, 0, 0)
+        : new DOMRect(anchor.x, anchor.y, 0, 0),
+  };
+}

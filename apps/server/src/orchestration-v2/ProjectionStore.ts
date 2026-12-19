@@ -250,6 +250,17 @@ export type ProjectionThreadPullRequests = Pick<
   "id" | "projectId" | "lineage" | "settledOverride" | "settledAt" | "pullRequests" | "handoff"
 >;
 
+export type ProjectionThreadBranchPullRequest = Pick<
+  OrchestrationV2AppThread,
+  | "id"
+  | "projectId"
+  | "settledOverride"
+  | "settledAt"
+  | "pullRequests"
+  | "branchPullRequest"
+  | "branchPullRequestSnapshot"
+>;
+
 export type ProjectionSettlementCandidate = Pick<
   OrchestrationV2ThreadShell,
   | "id"
@@ -657,7 +668,6 @@ export interface ShellSnapshotOptions {
   readonly familyOf?: ThreadId;
   readonly worktreePath?: string;
   readonly threadIds?: ReadonlyArray<ThreadId>;
-  readonly groupId?: string;
 }
 
 /** What a shell subscriber's trims read from an active thread, without building its shell. */
@@ -890,6 +900,10 @@ export interface ProjectionStoreV2Shape {
     threadId?: ThreadId,
     options?: { readonly includeArchived?: boolean },
   ) => Effect.Effect<ReadonlyArray<ProjectionThreadPullRequests>, ProjectionStoreV2Error>;
+  /** Listed, unsettled threads whose branch has a pull request, linked or not. */
+  readonly getThreadsWithBranchPullRequests: (
+    threadId?: ThreadId,
+  ) => Effect.Effect<ReadonlyArray<ProjectionThreadBranchPullRequest>, ProjectionStoreV2Error>;
   /** Titles of the given threads that exist, archived ones included. */
   readonly getThreadLinkMetadata: (
     threadIds: ReadonlyArray<ThreadId>,
@@ -1737,6 +1751,7 @@ const PullRequestThread = OrchestrationV2AppThreadJsonSchema.mapFields(
     settledAt,
     linkedPullRequest,
     branchPullRequest,
+    branchPullRequestSnapshot,
     pullRequests,
   }) => ({
     id,
@@ -1751,6 +1766,7 @@ const PullRequestThread = OrchestrationV2AppThreadJsonSchema.mapFields(
     settledAt,
     linkedPullRequest,
     branchPullRequest,
+    branchPullRequestSnapshot,
     pullRequests,
   }),
 );
@@ -2311,6 +2327,9 @@ export function threadShellFromProjection(
     ...(projection.thread.branchPullRequest === undefined
       ? {}
       : { branchPullRequest: projection.thread.branchPullRequest }),
+    ...(projection.thread.branchPullRequestSnapshot === undefined
+      ? {}
+      : { branchPullRequestSnapshot: projection.thread.branchPullRequestSnapshot }),
     ...(projection.thread.issues === undefined ? {} : { issues: projection.thread.issues }),
     ...(projection.thread.activeOrderKey === undefined
       ? {}
@@ -2614,6 +2633,9 @@ function shellFromState(input: {
     ...(input.state.thread.branchPullRequest === undefined
       ? {}
       : { branchPullRequest: input.state.thread.branchPullRequest }),
+    ...(input.state.thread.branchPullRequestSnapshot === undefined
+      ? {}
+      : { branchPullRequestSnapshot: input.state.thread.branchPullRequestSnapshot }),
     ...(input.state.thread.issues === undefined ? {} : { issues: input.state.thread.issues }),
     ...(input.state.thread.activeOrderKey === undefined
       ? {}
@@ -11178,7 +11200,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         familyOf,
         worktreePath,
         threadIds,
-        groupId,
         listedOnly = false,
       }: ShellSnapshotOptions & { readonly listedOnly?: boolean } = {},
     ) =>
@@ -11411,11 +11432,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                   sql` AND CASE WHEN json_valid(t.payload_json)
                     THEN lower(rtrim(replace(trim(json_extract(t.payload_json, '$.worktreePath')), '\\', '/'), '/'))
                   END = lower(rtrim(replace(trim(${worktreePath}), '\\', '/'), '/'))`
-            }${threadIds === undefined ? sql`` : sql` AND t.thread_id IN (SELECT value FROM json_each(${encodeIdList(threadIds)}))`}${
-              groupId === undefined
-                ? sql``
-                : sql` AND json_extract(t.payload_json, '$.group.id') = ${groupId}`
-            }
+            }${threadIds === undefined ? sql`` : sql` AND t.thread_id IN (SELECT value FROM json_each(${encodeIdList(threadIds)}))`}
             ORDER BY t.updated_at ASC, t.thread_id ASC
           `;
 
@@ -12370,6 +12387,24 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       AND ${indexedField("$.lineage.sideChat")} IS NOT 1
     `;
 
+    const getThreadsWithBranchPullRequests: ProjectionStoreV2Shape["getThreadsWithBranchPullRequests"] =
+      Effect.fn("ProjectionStore.getThreadsWithBranchPullRequests")(function* (threadId) {
+        const rows = yield* sql<PayloadRow>`
+          SELECT t.payload_json FROM orchestration_v2_projection_threads t
+          WHERE ${activeListedShellSql}
+            AND ${indexedField("$.settledAt")} IS NULL
+            AND ${indexedField("$.settledOverride")} IS NOT 'settled'
+            ${threadId === undefined ? sql`` : sql`AND t.thread_id = ${threadId}`}
+            AND ${indexedField("$.branchPullRequest", "json_type")} = 'object'
+          ORDER BY t.updated_at ASC, t.thread_id ASC
+        `;
+        return yield* Effect.forEach(rows, (row) =>
+          decodePullRequestThread(row.payload_json).pipe(
+            Effect.map((thread) => ({ ...thread, pullRequests: threadPullRequestsOf(thread) })),
+          ),
+        );
+      }, Effect.mapError(shellSnapshotReadError));
+
     const getAgentAwarenessSnapshot = Effect.fn("ProjectionStore.getAgentAwarenessSnapshot")(
       function* (
         threadId?: ThreadId,
@@ -12903,6 +12938,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       findThread: readOnReader(findThread),
       getSettlementCandidates: readOnReader(getSettlementCandidates),
       getThreadsWithPullRequests: readOnReader(getThreadsWithPullRequests),
+      getThreadsWithBranchPullRequests: readOnReader(getThreadsWithBranchPullRequests),
       getThreadTitles: readOnReader(getThreadTitles),
       getThreadLinkMetadata: readOnReader(getThreadLinkMetadata),
       getThreadWorktreePaths: readOnReader(getThreadWorktreePaths),

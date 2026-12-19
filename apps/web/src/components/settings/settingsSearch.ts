@@ -427,16 +427,6 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
-    id: "sidebar-row-layout",
-    title: msg("Sidebar thread rows"),
-    to: "/settings/appearance",
-    searchTerms: [
-      msg(
-        "customize layout sidebar thread row card line branch worktree environment machine project pull request issues terminals agents hide move",
-      ),
-    ],
-  },
-  {
     id: "effort-display",
     title: msg("Effort display"),
     to: "/settings/appearance",
@@ -533,12 +523,6 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Resume after usage limits"),
     to: "/settings/threads",
     searchTerms: [msg("usage quota rate limit reset recover continue")],
-  },
-  {
-    id: "working-shelf",
-    title: msg("Working section"),
-    to: "/settings/general",
-    searchTerms: [msg("hide fold running monitoring threads inbox sidebar shelf")],
   },
   {
     id: "thread-popout-windows",

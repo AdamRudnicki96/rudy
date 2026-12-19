@@ -7,7 +7,6 @@ import {
   DEFAULT_SERVER_SETTINGS,
   type ScopedProjectRef,
   type T3ProjectFile,
-  type ThreadGroup,
   type ThreadId,
 } from "@t3tools/contracts";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
@@ -57,6 +56,11 @@ import * as Schema from "effect/Schema";
 import { useAtomValue } from "@effect/atom-react";
 import { defaultProjectFallbackReadyAtom } from "../state/projects";
 import { useThreadRouteTarget } from "./useThreadRouteTarget";
+import {
+  draftGroupFor,
+  readDraftGroupName,
+  readViewedGroupName,
+} from "../state/conversationGroups";
 import { readUnloadedThreadCount } from "../state/olderSettledShelf";
 import { resolveProjectDefaultProviderModelSelection } from "../providerInstances";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
@@ -98,6 +102,24 @@ export function useNewThreadHandler() {
 
 export type NewThreadHandler = ReturnType<typeof createNewThreadHandler>;
 
+export interface NewThreadOptions {
+  branch?: string | null;
+  worktreePath?: string | null;
+  envMode?: DraftThreadEnvMode;
+  startFromOrigin?: boolean;
+  replace?: boolean;
+  /** The app opens the draft by itself, so the sidebar does not list it while it is empty. */
+  isLanding?: boolean;
+  /** Composer text for the draft, set before it shows. A draft with user text keeps it. */
+  prompt?: string;
+  /**
+   * The name of the group the conversation starts in. Null, or leaving it out, means none, also
+   * while a grouped conversation is on screen: a caller that starts from what the user is viewing
+   * passes `readViewedGroupName`. Each group has its own draft in a project.
+   */
+  group?: string | null;
+}
+
 export function createNewThreadHandler(router: AnyRouter) {
   const getCurrentRouteTarget = () => {
     const currentRouteParams = router.state.matches[router.state.matches.length - 1]?.params ?? {};
@@ -106,20 +128,7 @@ export function createNewThreadHandler(router: AnyRouter) {
 
   return (
     projectRef: ScopedProjectRef,
-    options?: {
-      branch?: string | null;
-      worktreePath?: string | null;
-      envMode?: DraftThreadEnvMode;
-      startFromOrigin?: boolean;
-      replace?: boolean;
-      /** Composer text for the draft, set before it shows. A draft with user text keeps it. */
-      prompt?: string;
-      /**
-       * Opens the project's draft for this thread group, which joins the group when sent. It is
-       * never the project's ordinary draft, and an ordinary call never opens or changes it.
-       */
-      group?: ThreadGroup;
-    },
+    options?: NewThreadOptions,
   ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {
     const projects = readProjects();
     const projectGroupingSettings = selectProjectGroupingSettings(getClientSettings());
@@ -134,6 +143,7 @@ export function createNewThreadHandler(router: AnyRouter) {
       getDraftThread,
       applyStickyState,
       setDraftThreadContext,
+      setLandingDraftId,
       setLogicalProjectDraftThreadId,
       setModelSelection,
       setPrompt,
@@ -144,6 +154,8 @@ export function createNewThreadHandler(router: AnyRouter) {
       if (composerDraftHasUserContent(getComposerDraft(draftId))) return;
       setPrompt(draftId, options.prompt);
     };
+    const markLanding = (draftId: DraftId): void =>
+      setLandingDraftId(options?.isLanding === true ? draftId : null);
     const currentRouteTarget = getCurrentRouteTarget();
     const carrySourceShell =
       currentRouteTarget?.kind === "server" ? readThreadShell(currentRouteTarget.threadRef) : null;
@@ -273,8 +285,9 @@ export function createNewThreadHandler(router: AnyRouter) {
     const hasWorktreePathOption = options?.worktreePath !== undefined;
     const hasEnvModeOption = options?.envMode !== undefined;
     const hasStartFromOriginOption = options?.startFromOrigin !== undefined;
-    const group = options?.group;
-    const storedDraftThread = getDraftSessionByLogicalProjectKey(logicalProjectKey, group?.id);
+    const group =
+      options?.group == null ? null : draftGroupFor(options.group, projectRef.environmentId);
+    const storedDraftThread = getDraftSessionByLogicalProjectKey(logicalProjectKey, group?.name);
     const storedDraftThreadRef = storedDraftThread
       ? scopeThreadRef(storedDraftThread.environmentId, storedDraftThread.threadId)
       : null;
@@ -351,14 +364,14 @@ export function createNewThreadHandler(router: AnyRouter) {
             ...workspaceContext,
             ...(!isDraftAlreadyOpen ? { runtimeMode: defaultRuntimeMode } : {}),
             ...(carryInteractionMode ? { interactionMode: carryInteractionMode } : {}),
-            // Also takes the group's current name.
-            ...(group ? { group } : {}),
+            group,
           },
         );
         const opened = {
           draftId: emptyStoredDraftThread.draftId,
           threadId: emptyStoredDraftThread.threadId,
         };
+        markLanding(emptyStoredDraftThread.draftId);
         seedPrompt(emptyStoredDraftThread.draftId);
         applyProjectFile?.(emptyStoredDraftThread.draftId);
         const routeTargetAfterWrites = getCurrentRouteTarget();
@@ -382,7 +395,7 @@ export function createNewThreadHandler(router: AnyRouter) {
       currentRouteTarget?.kind === "draft" &&
       latestActiveDraftThread.logicalProjectKey === logicalProjectKey &&
       // An open group draft stays that group's draft; an ordinary draft does not become one.
-      latestActiveDraftThread.group?.id === group?.id &&
+      readDraftGroupName(latestActiveDraftThread) === (group?.name ?? null) &&
       latestActiveDraftThread.promotedTo == null &&
       !composerDraftHasUserContent(getComposerDraft(currentRouteTarget.draftId))
     ) {
@@ -399,8 +412,10 @@ export function createNewThreadHandler(router: AnyRouter) {
         createdAt: latestActiveDraftThread.createdAt,
         runtimeMode: latestActiveDraftThread.runtimeMode,
         interactionMode: latestActiveDraftThread.interactionMode,
+        group,
         ...pickExplicitWorkspaceOptions(options),
       });
+      markLanding(currentRouteTarget.draftId);
       seedPrompt(currentRouteTarget.draftId);
       return Promise.resolve({
         draftId: currentRouteTarget.draftId,
@@ -426,13 +441,14 @@ export function createNewThreadHandler(router: AnyRouter) {
           : {}),
         runtimeMode: defaultRuntimeMode,
         ...(carryInteractionMode ? { interactionMode: carryInteractionMode } : {}),
-        ...(group ? { group } : {}),
+        group,
       });
       applyStickyState(draftId);
       const modelSelectionOverride = resolveModelSelectionOverride(draftId);
       if (modelSelectionOverride) {
         setModelSelection(draftId, modelSelectionOverride, { replaceOptions: true });
       }
+      markLanding(draftId);
       seedPrompt(draftId);
       defaultEnvMode?.applyProjectFile(draftId);
       await router.navigate({
@@ -509,12 +525,16 @@ export function useHandleNewThread() {
     groupingSettings,
   );
 
+  /** The group on screen when called, for a new conversation to start in. */
+  const readActiveGroup = () => readViewedGroupName(routeTarget);
+
   return {
     activeDraftThread,
     activeThread,
     defaultProjectRef,
     defaultProjectFallbackReady,
     handleNewThread,
+    readActiveGroup,
     routeDraftId,
     routeThreadRef,
   };

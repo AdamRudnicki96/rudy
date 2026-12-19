@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { CommandId, ThreadId } from "@t3tools/contracts";
 import { expect } from "e2e";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
 import { T3_HOME } from "../e2e.config.ts";
@@ -38,30 +39,44 @@ test(
           threadId: ThreadId.make(arranged.threadId),
           orderKey: "m",
         });
+        // A result nobody opened lists as unread, ahead of the pins.
+        for (const { threadId } of [older, arranged]) {
+          yield* client["orchestration.dispatchCommand"]({
+            type: "thread.visit",
+            commandId: CommandId.make(`scenario:visit:${threadId}`),
+            threadId: ThreadId.make(threadId),
+            visitedAt: DateTime.formatIso(yield* DateTime.now),
+          });
+        }
       }).pipe(Effect.scoped),
     );
 
     await t3.open(arranged);
-    const olderRow = browser.locator(`li[data-thread-item$=":${older.threadId}"]`);
-    const unpin = olderRow.getByRole("button", "Unpin thread", { exact: true });
-    await unpin.tap();
-    await unpin.waitFor({ state: "detached" });
+    const olderRow = `[data-sidebar-row$=":${older.threadId}"]`;
+    const olderPin = browser.locator(`${olderRow}[aria-label*=", Pinned"]`);
+    await olderPin.waitFor();
+    await browser.evaluate((selector) => {
+      document
+        .querySelector(selector)
+        ?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+      return null;
+    }, olderRow);
+    await screen.getByRole("menuitem", "Unpin", { exact: true }).tap();
+    await olderPin.waitFor({ state: "detached" });
     await screen.getByRole("button", /undo/i).tap();
-    await unpin.waitFor();
+    await olderPin.waitFor();
     // Reload so the order comes from the server, not the optimistic restore.
     await t3.open(arranged);
-    await unpin.waitFor();
+    await olderPin.waitFor();
 
     await app.screenshot("pinned-order-after-undo");
     const pinnedOrder = await browser.evaluate(
       (pins) =>
-        [...document.querySelectorAll("li[data-thread-item]")]
-          .filter((row) => row.querySelector('button[aria-label="Unpin thread"]'))
-          .flatMap((row) =>
-            pins.flatMap(({ id, title }) =>
-              row.getAttribute("data-thread-item")?.endsWith(`:${id}`) ? [title] : [],
-            ),
+        [...document.querySelectorAll("li[data-thread-item]")].flatMap((row) =>
+          pins.flatMap(({ id, title }) =>
+            row.getAttribute("data-thread-item")?.endsWith(`:${id}`) ? [title] : [],
           ),
+        ),
       [
         { id: older.threadId, title: "Older pin" },
         { id: arranged.threadId, title: "Arranged pin" },

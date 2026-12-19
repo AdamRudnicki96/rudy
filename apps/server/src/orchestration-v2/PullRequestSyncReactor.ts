@@ -2,6 +2,7 @@ import {
   CommandId,
   isOrchestrationV2WorkActive,
   type OrchestrationV2TurnItem,
+  type ProjectId,
   type PullRequestSummary,
   type ThreadId,
   type ThreadPullRequestKey,
@@ -13,6 +14,7 @@ import { canonicalizeGitCafePullRequestUrl } from "@t3tools/source-control-defin
 import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import {
+  legacyThreadPullRequestKey,
   threadPullRequestKeyOf,
   normalizeThreadPullRequestKey,
   threadPullRequestKeysEqual,
@@ -318,9 +320,37 @@ const isPullRequestProviderError = Schema.is(PullRequestProviderError);
 
 type SnapshotFields = Omit<ThreadPullRequestSnapshot, "syncedAt">;
 
+type SyncedLink = Pick<
+  ThreadPullRequestLink,
+  "host" | "repository" | "number" | "url" | "snapshot" | "stack"
+>;
+
 interface LinkEntry {
-  readonly thread: ProjectionStore.ProjectionThreadPullRequests;
-  readonly link: ThreadPullRequestLink;
+  readonly thread: Pick<
+    ProjectionStore.ProjectionThreadPullRequests,
+    "id" | "projectId" | "settledOverride" | "settledAt" | "pullRequests"
+  >;
+  readonly link: SyncedLink;
+  /** Known only through the thread's branch: it takes snapshots but no stack, URL or siblings. */
+  readonly branch: boolean;
+}
+
+/** The branch's pull request, unless the thread links it or the user unlinked it. */
+function branchLinksOf(
+  thread: ProjectionStore.ProjectionThreadBranchPullRequest,
+): ReadonlyArray<SyncedLink> {
+  const { branchPullRequest } = thread;
+  if (branchPullRequest == null) return [];
+  const key = legacyThreadPullRequestKey(branchPullRequest);
+  if ((thread.pullRequests ?? []).some((link) => threadPullRequestKeysEqual(link, key))) return [];
+  return [
+    {
+      ...key,
+      url: branchPullRequest.url,
+      snapshot: thread.branchPullRequestSnapshot ?? null,
+      stack: null,
+    },
+  ];
 }
 
 const referenceOf = ({ thread, link }: LinkEntry) => ({
@@ -351,7 +381,7 @@ function siblingChangeRequestUrl(url: string, number: number): string | null {
 }
 
 /** The host's address for the pull request, when it differs from the one the link was given. */
-function hostUrlFor(link: ThreadPullRequestLink, summary: PullRequestSummary): string | null {
+function hostUrlFor(link: SyncedLink, summary: PullRequestSummary): string | null {
   const url = canonicalizeGitCafePullRequestUrl(summary.url);
   if (url === link.url) return null;
   return sourceControlDefinitions.parseChangeRequestUrl(url)?.link.number === link.number
@@ -424,7 +454,8 @@ function snapshotFieldsEqual(left: SnapshotFields, right: SnapshotFields): boole
     left.deletions === right.deletions &&
     left.changedFiles === right.changedFiles &&
     (left.reviewDecision ?? null) === (right.reviewDecision ?? null) &&
-    (left.checksState ?? null) === (right.checksState ?? null) &&
+    // Null means the host has no checks; undefined means they were never read.
+    left.checksState === right.checksState &&
     left.mergeability === right.mergeability &&
     left.rebaseRequired === right.rebaseRequired
   );
@@ -454,7 +485,7 @@ function stacksEqual(
 }
 
 /** Stack ids are unique only within a repository, e.g. GitHub's fallback to the stack number. */
-function nativeStackKeyOf(link: ThreadPullRequestLink, stack: ThreadPullRequestStack): string {
+function nativeStackKeyOf(link: SyncedLink, stack: ThreadPullRequestStack): string {
   const key = normalizeThreadPullRequestKey(link);
   return `${key.host}/${key.repository}#stack:${stack.id}`;
 }
@@ -480,7 +511,7 @@ function rateLimitRetryAt(cause: Cause.Cause<unknown>): number | undefined {
   return undefined;
 }
 
-function isUnsettled(thread: ProjectionStore.ProjectionThreadPullRequests): boolean {
+function isUnsettled(thread: Pick<LinkEntry["thread"], "settledOverride" | "settledAt">): boolean {
   return thread.settledOverride !== "settled" && thread.settledAt === null;
 }
 
@@ -551,18 +582,27 @@ export const make = Effect.gen(function* () {
 
   const sweep = Effect.fn("PullRequestSyncReactor.sweep")(function* (scope: "all" | "requested") {
     const threads = yield* projections.getThreadsWithPullRequests();
+    const branchThreads = yield* projections.getThreadsWithBranchPullRequests();
     const now = yield* DateTime.now;
     const nowMs = DateTime.toEpochMillis(now);
     const nowIso = DateTime.formatIso(now);
 
     const groups = new Map<string, Array<LinkEntry>>();
+    const addEntry = (entry: LinkEntry) => {
+      // Reads depend on the project's checkout and credentials, including their failures.
+      const key = `${entry.thread.projectId}\0${threadPullRequestKeyOf(entry.link)}`;
+      const entries = groups.get(key) ?? [];
+      entries.push(entry);
+      groups.set(key, entries);
+    };
     for (const thread of threads) {
       for (const link of visibleThreadPullRequests(thread.pullRequests ?? [])) {
-        // Reads depend on the project's checkout and credentials, including their failures.
-        const key = `${thread.projectId}\0${threadPullRequestKeyOf(link)}`;
-        const entries = groups.get(key) ?? [];
-        entries.push({ thread, link });
-        groups.set(key, entries);
+        addEntry({ thread, link, branch: false });
+      }
+    }
+    for (const thread of branchThreads) {
+      for (const link of branchLinksOf(thread)) {
+        addEntry({ thread, link, branch: true });
       }
     }
 
@@ -598,6 +638,20 @@ export const make = Effect.gen(function* () {
     ) {
       const { thread, link } = entry;
       const fields = withKnownMergeability(link.snapshot, hostFields, summary.provider);
+      if (entry.branch) {
+        if (link.snapshot !== null && snapshotFieldsEqual(link.snapshot, fields)) return;
+        const uuid = yield* random.uuidV4();
+        yield* engine.dispatch({
+          type: "thread.branch-pull-request.sync",
+          commandId: CommandId.make(`server:branch-pr-sync:${thread.id}:${uuid}`),
+          threadId: thread.id,
+          host: link.host,
+          repository: link.repository,
+          number: link.number,
+          snapshot: { ...fields, syncedAt: nowIso },
+        });
+        return;
+      }
       const nextStack = fetchedStack === null ? link.stack : fetchedStack.stack;
       const url = hostUrlFor(link, summary);
       const changed =
@@ -678,19 +732,21 @@ export const make = Effect.gen(function* () {
       );
       missing.delete(key);
       const fields = snapshotFieldsOf(summary);
+      const linked = entries.filter((entry) => !entry.branch);
       const needsStack =
-        refreshRequested ||
-        retryStacks.has(key) ||
-        entries.some(
-          (entry) =>
-            entry.link.snapshot === null ||
-            !snapshotFieldsEqual(
-              entry.link.snapshot,
-              withKnownMergeability(entry.link.snapshot, fields, summary.provider),
-            ) ||
-            (summary.stack !== undefined &&
-              (entry.link.stack?.number ?? null) !== (summary.stack?.number ?? null)),
-        );
+        linked.length > 0 &&
+        (refreshRequested ||
+          retryStacks.has(key) ||
+          linked.some(
+            (entry) =>
+              entry.link.snapshot === null ||
+              !snapshotFieldsEqual(
+                entry.link.snapshot,
+                withKnownMergeability(entry.link.snapshot, fields, summary.provider),
+              ) ||
+              (summary.stack !== undefined &&
+                (entry.link.stack?.number ?? null) !== (summary.stack?.number ?? null)),
+          ));
       const knownUnstacked =
         summary.stack === null && entries.every((entry) => entry.link.stack === null);
       // A sibling can flag this group while its summary read is in flight.
@@ -700,7 +756,9 @@ export const make = Effect.gen(function* () {
       // The retry this read answers is consumed before the read, not after it: a sibling may
       // flag this group again while the read is in flight, and that flag must survive to the
       // next sweep because the answer below may predate the sibling's layers.
-      if (needsStack) retryStacks.delete(key);
+      if (needsStack || linked.length === 0) {
+        retryStacks.delete(key);
+      }
       const fetchedStack = !needsStack
         ? null
         : knownUnstacked
@@ -867,14 +925,16 @@ export const make = Effect.gen(function* () {
   // Threads that ran a close command this run, with the commands already read for.
   const closeCommands = new Map<ThreadId, Set<string>>();
   const refreshUnmergedLinks = (threadId: ThreadId) =>
-    projections.getThreadsWithPullRequests(threadId).pipe(
-      Effect.flatMap((threads) =>
+    Effect.all([
+      projections.getThreadsWithPullRequests(threadId),
+      projections.getThreadsWithBranchPullRequests(threadId),
+    ]).pipe(
+      Effect.flatMap(([threads, branchThreads]) =>
         Effect.forEach(
-          threads.flatMap((thread) =>
-            visibleThreadPullRequests(thread.pullRequests ?? []).filter(
-              (link) => link.snapshot?.state === "open" || link.snapshot?.state === "closed",
-            ),
-          ),
+          [
+            ...threads.flatMap((thread) => visibleThreadPullRequests(thread.pullRequests ?? [])),
+            ...branchThreads.flatMap(branchLinksOf),
+          ].filter((link) => link.snapshot?.state === "open" || link.snapshot?.state === "closed"),
           requestSync,
           { discard: true },
         ),
@@ -885,15 +945,18 @@ export const make = Effect.gen(function* () {
   // A thread's sibling syncs and relinks must not re-read a pull request its project's host
   // could not find; the slow cadence and explicit refreshes still do.
   const requestUnsyncedLinks = Effect.fnUntraced(
-    function* (threadId: ThreadId, links: ReadonlyArray<ThreadPullRequestLink>) {
+    function* (threadId: ThreadId, links: ReadonlyArray<SyncedLink>, eventProjectId?: ProjectId) {
       const unsynced = links.filter((link) => link.snapshot === null);
       if (unsynced.length === 0) return;
-      const [thread] =
-        missing.size === 0 ? [] : yield* projections.getThreadsWithPullRequests(threadId);
+      const projectId =
+        eventProjectId ??
+        (missing.size === 0
+          ? undefined
+          : (yield* projections.getThreadsWithPullRequests(threadId))[0]?.projectId);
       for (const link of unsynced) {
         if (
-          thread !== undefined &&
-          missing.has(`${thread.projectId}\0${threadPullRequestKeyOf(link)}`)
+          projectId !== undefined &&
+          missing.has(`${projectId}\0${threadPullRequestKeyOf(link)}`)
         ) {
           continue;
         }
@@ -991,7 +1054,11 @@ export const make = Effect.gen(function* () {
           case "thread.pull-request-synced":
             return requestUnsyncedLinks(
               event.threadId,
-              visibleThreadPullRequests(event.payload.pullRequests ?? []),
+              [
+                ...visibleThreadPullRequests(event.payload.pullRequests ?? []),
+                ...(isUnsettled(event.payload) ? branchLinksOf(event.payload) : []),
+              ],
+              event.payload.projectId,
             );
           // An agent can merge or close its pull request from a shell with its host's CLI, which
           // sends no merge notification. Read the thread's unmerged links fresh once that command

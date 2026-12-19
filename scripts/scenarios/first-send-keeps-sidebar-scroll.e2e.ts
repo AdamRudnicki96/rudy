@@ -10,8 +10,8 @@ test(
     for (let index = 1; index <= 12; index += 1) {
       await t3.thread({ project, title: `Earlier work ${index}`, messages: ["first"] });
     }
-    // Short enough that the Working shelf, below the listed threads, starts out of view.
-    await browser.setViewport({ width: 1280, height: 520 });
+    // Short enough that a running thread, listed below the unread ones, starts out of view.
+    await browser.setViewport({ width: 1280, height: 440 });
     await t3.open();
     await expect(screen.getByRole("button", "Earlier work 12", { exact: false })).toBeVisible();
     const sidebarScrollTop = () =>
@@ -25,9 +25,9 @@ test(
     await screen.getByRole("textbox").fill("Give me a short tour");
     await screen.getByRole("textbox").press("Enter");
     await expect(screen.getByRole("button", "Stop generation")).toBeVisible();
-    // The new thread's row mounts in the Working shelf, below the fold.
+    // The new thread's row mounts below the unread ones, out of view.
     await expect(
-      screen.getByRole("button", "Give me a short tour, Working", { exact: false }),
+      screen.getByRole("button", "Give me a short tour, Agent working", { exact: false }),
     ).toBeAttached();
     await app.screenshot("after-first-send");
 

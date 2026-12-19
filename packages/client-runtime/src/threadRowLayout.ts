@@ -161,8 +161,6 @@ export function resolveSidebarRowLayout(
   return layout;
 }
 
-export const DEFAULT_SIDEBAR_ROW_LAYOUT = resolveSidebarRowLayout({});
-
 function storedLines(layout: SidebarRowLayout): Record<SidebarRowLine | "keep", string[]> {
   return {
     ...(Object.fromEntries(
