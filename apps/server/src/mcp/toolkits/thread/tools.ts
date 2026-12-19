@@ -84,7 +84,7 @@ const ThreadGroupTool = Tool.make("t3_thread_group", {
   ...commandTool,
   dependencies: [...commandTool.dependencies, ThreadGroupService.ThreadGroupService],
   description:
-    "Put a thread in a group, or take it out, when the user asks. New threads start with no group. Omit `threadId` for this thread. `group` needs `group` {name}: the group with that name, made if there is none. Reuse a name that `t3_thread_list` shows, or use a short topic name like `code-review`. A name is one group across projects and machines. To organize loose threads, list with `allProjects` and group only threads that have no group. A thread in another group needs `ungroup` first.",
+    "Put a thread in a group, or take it out, when the user asks. Omit `threadId` for this thread. `group` needs `group` {name}, made if new. Reuse a name that `t3_thread_list` shows, or a short topic like `code-review`. A name is one group across projects and machines. To organize loose threads, list with `allProjects` and group only threads that have no group. A thread in another group needs `ungroup` first.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     threadId: Schema.optional(ThreadId),
