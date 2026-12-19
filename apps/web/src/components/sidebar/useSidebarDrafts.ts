@@ -24,7 +24,8 @@ function draftThreadKey(session: DraftSessionState): string {
 
 /**
  * Unsent drafts with something in them: text, attachments or a terminal. The open draft is
- * listed even while empty, so a new conversation has its row from the start.
+ * listed even while empty, so a new conversation has its row from the start, unless the app
+ * opened it by itself outside any group.
  */
 export function useSidebarDrafts(
   scopedProjectKeys: ReadonlySet<string> | null,
@@ -50,7 +51,8 @@ export function useSidebarDrafts(
           return [];
         }
         const isListed =
-          draftKey === routeDraftId ||
+          (draftKey === routeDraftId &&
+            (draftKey !== store.landingDraftId || session.group !== undefined)) ||
           terminalLabels.has(draftThreadKey(session)) ||
           composerDraftHasUserContent(store.draftsByThreadKey[draftKey]);
         return isListed ? [draftKey] : [];

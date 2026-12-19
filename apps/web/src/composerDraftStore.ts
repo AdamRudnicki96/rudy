@@ -614,6 +614,12 @@ interface ComposerDraftStoreState {
     Record<ProviderInstanceId, Partial<Record<string, ReadonlyArray<ProviderOptionSelection>>>>
   >;
   stickyActiveProvider: ProviderInstanceId | null;
+  /**
+   * The draft the app opened by itself because nothing else was open. The sidebar lists it only
+   * once it holds something: a row appearing after launch moves every thread under the pointer.
+   */
+  landingDraftId: DraftId | null;
+  setLandingDraftId: (draftId: DraftId | null) => void;
   getComposerDraft: (target: ComposerThreadTarget) => ComposerThreadDraftState | null;
   /** The project's ordinary draft, or its draft for the group called `groupName`. */
   getDraftSessionByLogicalProjectKey: (
@@ -2954,6 +2960,8 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
         stickyModelSelectionByProvider: {},
         stickyOptionsByModelByProvider: {},
         stickyActiveProvider: null,
+        landingDraftId: null,
+        setLandingDraftId: (draftId) => set({ landingDraftId: draftId }),
         getComposerDraft: (target) => getComposerDraftState(get(), target),
         getDraftSessionByLogicalProjectKey: (logicalProjectKey, groupName) => {
           const normalizedLogicalProjectKey = logicalProjectDraftKey(logicalProjectKey);

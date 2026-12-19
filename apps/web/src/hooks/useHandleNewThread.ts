@@ -108,6 +108,8 @@ export interface NewThreadOptions {
   envMode?: DraftThreadEnvMode;
   startFromOrigin?: boolean;
   replace?: boolean;
+  /** The app opens the draft by itself, so the sidebar does not list it while it is empty. */
+  isLanding?: boolean;
   /** Composer text for the draft, set before it shows. A draft with user text keeps it. */
   prompt?: string;
   /**
@@ -141,6 +143,7 @@ export function createNewThreadHandler(router: AnyRouter) {
       getDraftThread,
       applyStickyState,
       setDraftThreadContext,
+      setLandingDraftId,
       setLogicalProjectDraftThreadId,
       setModelSelection,
       setPrompt,
@@ -151,6 +154,8 @@ export function createNewThreadHandler(router: AnyRouter) {
       if (composerDraftHasUserContent(getComposerDraft(draftId))) return;
       setPrompt(draftId, options.prompt);
     };
+    const markLanding = (draftId: DraftId): void =>
+      setLandingDraftId(options?.isLanding === true ? draftId : null);
     const currentRouteTarget = getCurrentRouteTarget();
     const carrySourceShell =
       currentRouteTarget?.kind === "server" ? readThreadShell(currentRouteTarget.threadRef) : null;
@@ -366,6 +371,7 @@ export function createNewThreadHandler(router: AnyRouter) {
           draftId: emptyStoredDraftThread.draftId,
           threadId: emptyStoredDraftThread.threadId,
         };
+        markLanding(emptyStoredDraftThread.draftId);
         seedPrompt(emptyStoredDraftThread.draftId);
         applyProjectFile?.(emptyStoredDraftThread.draftId);
         const routeTargetAfterWrites = getCurrentRouteTarget();
@@ -409,6 +415,7 @@ export function createNewThreadHandler(router: AnyRouter) {
         group,
         ...pickExplicitWorkspaceOptions(options),
       });
+      markLanding(currentRouteTarget.draftId);
       seedPrompt(currentRouteTarget.draftId);
       return Promise.resolve({
         draftId: currentRouteTarget.draftId,
@@ -441,6 +448,7 @@ export function createNewThreadHandler(router: AnyRouter) {
       if (modelSelectionOverride) {
         setModelSelection(draftId, modelSelectionOverride, { replaceOptions: true });
       }
+      markLanding(draftId);
       seedPrompt(draftId);
       defaultEnvMode?.applyProjectFile(draftId);
       await router.navigate({
