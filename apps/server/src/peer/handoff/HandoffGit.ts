@@ -77,8 +77,13 @@ export interface HandoffExtra {
   readonly left?: string;
 }
 
-/** Branches a move makes there for work that came from a subagent's own checkout. */
+/**
+ * Branches a move makes there for work that came from a subagent's own checkout. The receiving
+ * server refuses prefixes it does not know, so this can become `rudy/moved/` only once every
+ * linked server accepts that.
+ */
 export const MOVED_BRANCH_PREFIX = "t3code/moved/";
+const ACCEPTED_MOVED_BRANCH_PREFIXES = [MOVED_BRANCH_PREFIX, "rudy/moved/"] as const;
 
 /** `cwd` has no commit to hand off. */
 export class HandoffNotARepositoryError extends Schema.TaggedError<HandoffNotARepositoryError>()(
@@ -2033,7 +2038,7 @@ const make = Effect.gen(function* () {
         for (const extra of extras) {
           if (
             !sent.has(extra.commit) ||
-            !extra.branch.startsWith(MOVED_BRANCH_PREFIX) ||
+            !ACCEPTED_MOVED_BRANCH_PREFIXES.some((prefix) => extra.branch.startsWith(prefix)) ||
             !(yield* ok(repoRoot, ["check-ref-format", `refs/heads/${extra.branch}`]))
           ) {
             return yield* new HandoffGitStepError({
