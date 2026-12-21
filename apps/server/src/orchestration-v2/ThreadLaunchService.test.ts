@@ -785,6 +785,41 @@ it.live("refuses a new worktree whose explicit branch already exists", () =>
   ),
 );
 
+it.live("numbers a custom branch name that is already taken", () =>
+  withGitRepo("launch-custom-branch-taken-", ({ repo, git }) => {
+    const fixture = makeLaunchFixture({
+      workspaceRoot: repo,
+      serverSettings: { branchNamingMode: "custom" },
+      generateBranchName: () => Effect.succeed({ branch: "feat/search" }),
+    });
+    return Effect.gen(function* () {
+      yield* git.execute({
+        operation: "launch-test",
+        cwd: repo,
+        args: ["branch", "feat/search"],
+      });
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const { threadId } = yield* launches.launch(
+        launchInput({
+          command: "command:launch:custom-branch",
+          thread: "thread:custom-branch",
+          message: "Add search",
+          workspace: { type: "worktree", baseRef: "main" },
+        }),
+      );
+      const { thread } = yield* preparationSettled(threadId);
+      assert.isNotNull(thread.worktreePath);
+      assert.equal(thread.branch, "feat/search-1");
+      const head = yield* git.execute({
+        operation: "launch-test",
+        cwd: thread.worktreePath ?? repo,
+        args: ["branch", "--show-current"],
+      });
+      assert.equal(head.stdout.trim(), "feat/search-1");
+    }).pipe(Effect.provide(fixture.layer));
+  }),
+);
+
 it.live("leaves delegated tasks out of the top-level project list", () =>
   withGitRepo("launch-list-filter-", ({ repo }) => {
     const fixture = makeLaunchFixture({ workspaceRoot: repo });
