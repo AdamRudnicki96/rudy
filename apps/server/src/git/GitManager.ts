@@ -466,9 +466,13 @@ function resolvePullRequestWorktreeLocalBranchName(
 
   const sanitizedHeadBranch = sanitizeBranchFragment(pullRequest.headBranch).trim();
   const suffix = sanitizedHeadBranch.length > 0 ? sanitizedHeadBranch : "head";
+  const flatSuffix = suffix.replaceAll("/", "-");
   // A checkout made before the prefix changed is still this pull request's.
-  const earlier = `t3code/pr-${pullRequest.number}/${suffix}`;
-  if (localBranches.has(earlier)) {
+  const earlier = [
+    `t3code/pr-${pullRequest.number}/${suffix}`,
+    `t3code-pr-${pullRequest.number}-${flatSuffix}`,
+  ].find((name) => localBranches.has(name));
+  if (earlier !== undefined) {
     return earlier;
   }
   // Git cannot create a ref whose path is a parent or child of an existing one (`rudy` blocks `rudy/...`).
@@ -482,7 +486,7 @@ function resolvePullRequestWorktreeLocalBranchName(
   if (isCreatable(preferred)) {
     return preferred;
   }
-  const flat = `rudy-pr-${pullRequest.number}-${suffix.replaceAll("/", "-")}`;
+  const flat = `rudy-pr-${pullRequest.number}-${flatSuffix}`;
   for (let attempt = 1; ; attempt++) {
     const candidate = attempt === 1 ? flat : `${flat}-${attempt}`;
     if (isCreatable(candidate)) {
