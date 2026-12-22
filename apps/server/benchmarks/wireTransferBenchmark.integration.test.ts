@@ -71,7 +71,6 @@ import {
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 import { KEYBINDINGS_DEFAULTS_DIGEST } from "@t3tools/shared/keybindings";
 import * as PtyAdapter from "@t3tools/shared/PtyAdapter";
-import * as RelayClient from "@t3tools/shared/relayClient";
 import { SpawnExecutableResolution } from "@t3tools/shared/shell";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
@@ -115,7 +114,6 @@ import * as ServerEnvironment from "../src/environment/ServerEnvironment.ts";
 import * as EnvironmentTheme from "../src/environmentTheme.ts";
 import { eventStreamResponse } from "../src/eventStreamResponse.ts";
 import * as GitWorkflowService from "../src/git/GitWorkflowService.ts";
-import * as GuestShareService from "../src/guest/GuestShareService.ts";
 import * as ServerHttp from "../src/http.ts";
 import * as IssueService from "../src/issue/IssueService.ts";
 import * as IssueTrackerConnections from "../src/issue/IssueTrackerConnections.ts";
@@ -928,7 +926,7 @@ const SSE_BENCHMARK_EVENTS = Array.from({ length: 25 }, (_, index) => ({
   threadId: String(STREAM_THREAD_ID),
   summary: `Peer relay status update ${index + 1} for shared coding session`,
   payload:
-    `Streaming delta chunk ${index + 1}: verifying peer and guest SSE compression over remote transport links. `.repeat(
+    `Streaming delta chunk ${index + 1}: verifying peer SSE compression over remote transport links. `.repeat(
       6,
     ),
 }));
@@ -1001,7 +999,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
 ) {
   const remote = mode === "remote";
   const acceptEncoding = remote ? "zstd, gzip" : "identity";
-  const sessionSubject = remote ? "cloud-connect" : "desktop-bootstrap";
+  const sessionSubject = remote ? "paired-device" : "desktop-bootstrap";
 
   return yield* Effect.scoped(
     Effect.gen(function* () {
@@ -1373,7 +1371,6 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(ThreadIssueService.ThreadIssueService)({}),
         Layer.mock(IssueTrackerConnections.IssueTrackerConnections)({}),
         Layer.mock(PullRequestSyncReactor.PullRequestSyncReactor)({}),
-        Layer.mock(RelayClient.RelayClient)({}),
         Layer.mock(RepositoryIdentityResolver.RepositoryIdentityResolver)({}),
         Layer.mock(ReviewService.ReviewService)({
           getDiffPreview: () => Effect.succeed(reviewDiffFixture),
@@ -1383,7 +1380,6 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(WorkflowRuntime.WorkflowDefinitions)({}),
         Layer.mock(SecretRequests.SecretRequests)({}),
         Layer.mock(SecretResolver.SecretResolver)({}),
-        Layer.mock(GuestShareService.GuestShareService)({}),
         Layer.mock(ServerRuntimeStartup.ServerRuntimeStartup)({
           enqueueCommand: (effect) => effect,
         }),
@@ -2772,7 +2768,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         }),
       );
 
-      // Real eventStreamResponse SSE route (peer & guest SSE compression visibility).
+      // Real eventStreamResponse SSE route (peer SSE compression visibility).
       const sseHttp = yield* httpGet("/api/benchmark/sse");
       assert.equal(sseHttp.status, 200);
       const sseBody = Buffer.from(sseHttp.decodedBody).toString();

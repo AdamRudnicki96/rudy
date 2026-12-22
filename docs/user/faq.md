@@ -19,15 +19,11 @@ Yes.
 
 ## How much does Rudy cost?
 
-Nothing. You pay your own model/agent providers. Rudy Connect is free for up to 3 connected host machines per account (phones and browsers don't count). You can also self-host or use LAN/Tailscale.
+Nothing. You pay your own model/agent providers.
 
 ## Can I fork or redistribute Rudy?
 
 Yes, for the source code. The [MIT License](https://github.com/pingdotgg/t3code/blob/main/LICENSE) covers source code only—not Rudy's trademarks, name, wordmark, logos, or icons. Any public fork or build must use its own branding and clearly state that it is unofficial and not affiliated with T3 Tools, Inc. See [TRADEMARK.md](https://github.com/pingdotgg/t3code/blob/main/TRADEMARK.md).
-
-## Can I connect more than 3 machines with Rudy Connect?
-
-Yes. Link a paid T3 Chat account from your account menu → **T3 Chat → Link T3 Chat**: T3 Chat Pro raises the limit to 10 machines, and Premier raises it to 100. See [More machines with T3 Chat](./remote-access.md#more-machines-with-t3-chat).
 
 ## Why is my Claude 5-hour limit draining so fast?
 
@@ -35,15 +31,15 @@ Since v0.1.7, Claude in Rudy drains your 5-hour limit at the same rate as Claude
 
 ## How do I use Rudy remotely?
 
-Your agents run wherever the Rudy server runs (desktop, server, or VPS). Run `t3 up` on that machine and connect via Rudy Connect, LAN, Tailscale, or [app.t3.codes](https://app.t3.codes). See [Remote access](./remote-access.md).
+Your agents run wherever the Rudy server runs (desktop, server, or VPS). Run `t3 up` on that machine and connect over your LAN, Tailscale, or SSH. See [Remote access](./remote-access.md).
 
 ## How do I use Rudy on my phone?
 
-Install the [iOS](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Android](https://play.google.com/store/apps/details?id=com.t3tools.t3code) app and connect it to your computer with Rudy Connect or a pairing link. The phone is a remote control—your host computer runs the agents and must stay on. See [Mobile app](./install.md#mobile-app) and [Remote access](./remote-access.md).
+Install the [iOS](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Android](https://play.google.com/store/apps/details?id=com.t3tools.t3code) app and connect it to your computer with a pairing link. The phone is a remote control—your host computer runs the agents and must stay on. See [Mobile app](./install.md#mobile-app) and [Remote access](./remote-access.md).
 
-## Why does Rudy Connect keep disconnecting?
+## Why does a remote environment keep disconnecting?
 
-Open **Settings → Environments**, select the machine, and choose **Details**—the first failed check identifies the cause. See [Rudy Connect troubleshooting](./t3-connect-troubleshooting.md). Tailscale also works great as a direct fallback.
+Open **Settings → Environments**, select the machine, and choose **Details**. The first failed check identifies the cause.
 
 ## Will I get banned for using my subscription?
 
@@ -63,9 +59,9 @@ No. Rudy focuses on frontier coding agents.
 
 ## Does my code go to T3 servers?
 
-No. Code and prompts go directly from your machine to your chosen provider. With Rudy Connect, traffic travels over a Cloudflare tunnel (`cloudflared` on your machine); T3's relay coordinates the link without proxying your HTTP/WebSocket sessions.
+No. Code and prompts go directly from your machine to your chosen provider. Your devices connect to your machine directly, over your own network.
 
-Rudy sends no usage analytics, crash reports, or traces to T3. Traces and metrics go only to an OpenTelemetry receiver you configure (see [Export diagnostics](./diagnostics.md#export-diagnostics-to-your-own-opentelemetry-receiver)). **Settings → Sharing & access → Publish agent activity** sends project and thread titles, model names, and turn status to the Rudy Connect relay for [mobile notifications](./mobile-notifications.md); turn it off on the host if you don't want it.
+Rudy sends no usage analytics, crash reports, or traces to T3. Traces and metrics go only to an OpenTelemetry receiver you configure (see [Export diagnostics](./diagnostics.md#export-diagnostics-to-your-own-opentelemetry-receiver)).
 
 ## Worktrees are eating my disk. How do I clean them up?
 

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
 import { parseAppLink } from "./appLinks.ts";
-import { notificationLinkFromBody } from "./notificationLinks.ts";
 
 describe("parseAppLink", () => {
   it("maps apps/mobile paths across t3nitro, t3code, and https://app.t3.codes", () => {
@@ -191,18 +190,5 @@ describe("parseAppLink", () => {
     expect(parseAppLink("t3nitro://unknown/env/run")).toBeNull();
     expect(parseAppLink("t3nitro://workflows/env")).toBeNull();
     expect(parseAppLink("t3nitro://pull-requests/env/proj/repo/abc")).toBeNull();
-  });
-});
-
-describe("notificationLinkFromBody", () => {
-  it("opens the relay's thread deep link, falling back to its ids", () => {
-    expect(notificationLinkFromBody('{"deepLink":"/threads/e/t"}')).toEqual({
-      kind: "thread",
-      environmentId: "e",
-      threadId: "t",
-    });
-    expect(
-      notificationLinkFromBody('{"deepLink":"/settings","environmentId":"e","threadId":"t"}'),
-    ).toEqual({ kind: "thread", environmentId: "e", threadId: "t" });
   });
 });

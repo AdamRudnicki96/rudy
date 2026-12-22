@@ -22,7 +22,7 @@ Install the `t3` CLI first ([Command line](./install.md#command-line)), then run
 
 ## Local network access
 
-New services bind to localhost only. Run `t3 up --lan` (sets `T3CODE_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `t3 up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `T3CODE_HOST` overrides `T3CODE_LAN`. Hosted `app.t3.codes` always uses Rudy Connect.
+New services bind to localhost only. Run `t3 up --lan` (sets `T3CODE_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `t3 up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `T3CODE_HOST` overrides `T3CODE_LAN`. Hosted `app.t3.codes` needs an HTTPS address, such as [Tailscale HTTPS](./remote-access.md#tailscale-https).
 
 ## Configure the service environment
 
@@ -41,8 +41,6 @@ T3CODE_HOST=127.0.0.1
 - **Linux**: Requires systemd user services with lingering enabled so Rudy starts at boot and survives logout.
 - **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `t3` path in `~/Library/LaunchAgents/com.adamrudnicki96.rudy.service.plist`.
 - **Windows**: Runs windowless via Task Scheduler (`t3code-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
-
-> Note: Signing out of Rudy Connect does not stop or uninstall the background service.
 
 ## Keep the server responsive under memory pressure (Linux)
 
@@ -83,8 +81,6 @@ Run `t3 service status` on the host to see the log path and health checks:
 | `user-manager-unavailable`             | Run `systemctl --user status` in a login session to verify systemd user support.                                                             |
 | `service-disabled` / `service-stopped` | Check the log and `systemctl --user status rudy.service`, then run `t3 service install`.                                                     |
 | `restart-pending`                      | Run `t3 service restart` to switch to the newly installed version.                                                                           |
-
-For Rudy Connect issues, see [Rudy Connect troubleshooting](./t3-connect-troubleshooting.md).
 
 ## Reclaim database space
 

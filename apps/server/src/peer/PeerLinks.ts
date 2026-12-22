@@ -54,7 +54,7 @@ const PeerHttpApi = HttpApi.make(EnvironmentHttpApi.identifier)
 const LINK_REDIRECT_URI = "http://127.0.0.1/t3code-peer-link";
 /**
  * How long a peer's descriptor or MCP handshake may take before a route counts
- * as unreachable. A tailnet or relayed route to a machine that is waking up takes longer.
+ * as unreachable. A tailnet route to a machine that is waking up takes longer.
  */
 export const probeTimeout = (origin: string) =>
   isLocalLoopbackHost(new URL(origin).hostname) ? Duration.seconds(3) : Duration.seconds(10);

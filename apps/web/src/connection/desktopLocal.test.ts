@@ -1,7 +1,6 @@
 import {
   BearerConnectionTarget,
   PrimaryConnectionTarget,
-  RelayConnectionTarget,
 } from "@t3tools/client-runtime/connection";
 import {
   type DesktopEnvironmentBootstrap,
@@ -43,9 +42,6 @@ describe("runsOnThisDesktop", () => {
         new BearerConnectionTarget({ environmentId, label: "VPS", connectionId: "saved-vps" }),
       ),
     ).toBe(false);
-    expect(runsOnThisDesktop(new RelayConnectionTarget({ environmentId, label: "Studio" }))).toBe(
-      false,
-    );
   });
 });
 

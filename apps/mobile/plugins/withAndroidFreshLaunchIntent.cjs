@@ -1,11 +1,11 @@
 const { withMainActivity } = require("expo/config-plugins");
 
-// Android replays the task's initial deep-link, notification, or shortcut intent when reopening
+// Android replays the task's initial deep-link or shortcut intent when reopening
 // from Recents (FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) or recreating the activity after JS already
 // consumed it. Drop it before super.onCreate so stale threads do not reopen, while preserving
 // unconsumed launch intents across pre-boot activity recreations.
 const LAUNCH_INTENT_METHOD = `
-  // Drops a replayed deep-link, notification, or shortcut intent when launched from Recents
+  // Drops a replayed deep-link or shortcut intent when launched from Recents
   // or recreated after JS already consumed it; added by withAndroidFreshLaunchIntent.
   private var launchIntentConsumed = false
 

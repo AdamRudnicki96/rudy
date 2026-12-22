@@ -384,9 +384,8 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
   // Command rows stream their output, including the final output, from the server.
   const environmentStreamsOutput = useCommandOutputStreaming(props.environmentId);
   const streamsOutput =
-    (props.source === undefined
-      ? environmentStreamsOutput
-      : props.source.commandOutput !== undefined) &&
+    props.source === undefined &&
+    environmentStreamsOutput &&
     props.projectedItem.item.type === "command_execution";
   const fetched = useFetchedTurnItem(
     props.projectedItem,
@@ -438,7 +437,6 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
                 environmentId={props.environmentId}
                 threadId={props.projectedItem.sourceThreadId}
                 itemId={props.projectedItem.sourceItemId}
-                source={props.source?.commandOutput}
               />
             ) : undefined
           }

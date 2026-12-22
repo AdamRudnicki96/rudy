@@ -231,8 +231,6 @@ function computeConversationStatus(
         variant: "question",
         since: latestOf(thread.pendingUserInputAt) ?? activityAt,
       };
-    case "request":
-      return { state: "answer", variant: "question", since: activityAt };
     case "preparing":
     case "working":
     case "waiting":

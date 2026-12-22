@@ -77,7 +77,7 @@ const policies = (): ReadonlyArray<Policy> => [
   {
     id: "Clients",
     title: "Allowed clients",
-    help: "What may connect to Rudy on this machine.\n\nWithout Remote, Rudy only listens on this machine, does not create pairing links, signs out devices that paired earlier, and turns Rudy Connect off. Check at least one client.\n\nDisabled or Not Configured: no restriction.",
+    help: "What may connect to Rudy on this machine.\n\nWithout Remote, Rudy only listens on this machine, does not create pairing links, and signs out devices that paired earlier. Check at least one client.\n\nDisabled or Not Configured: no restriction.",
     elements: [
       {
         kind: "checkbox",
@@ -101,12 +101,6 @@ const policies = (): ReadonlyArray<Policy> => [
         defaultChecked: false,
       },
     ],
-  },
-  {
-    id: "Connect",
-    title: "Allow Rudy Connect",
-    help: "Disabled turns Rudy Connect off and unlinks this machine. Other remote access still follows Allowed clients.\n\nEnabled or Not Configured leaves Rudy Connect available.",
-    toggle: "Connect",
   },
   {
     id: "WebhookTasks",

@@ -73,7 +73,6 @@ Key constraints:
   "limits": {
     "maxRuntimeMode": "auto-accept-edits",
     "clients": ["desktop"],
-    "connect": false,
     "webhookTasks": false,
     "browserCookieImport": false,
     "previewTunnel": false,
@@ -98,12 +97,12 @@ Key constraints:
 
 When `maxRuntimeMode` is set, users cannot modify provider launch settings (`binaryPath`, `launchArgs`, config home, or env vars)—pin required values (including absolute `binaryPath`s so user `PATH` entries can't shadow them) in `providers.instances`. Leave `acpRegistry` out of `allowedDrivers` if you don't want users adding arbitrary ACP Registry agents.
 
-### Clients and Rudy Connect
+### Clients
 
 `clients` allows any subset of `desktop`, `local-browser`, and `remote` (keep `desktop` on desktop machines).
 
-- Omitting `remote` restricts the server to loopback, revokes paired devices, disables LAN/Tailscale Serve/Rudy Connect, and refuses startup if a Tailscale Serve route still forwards to Rudy (or if a legacy service has LAN enabled—run `t3 up --no-lan`).
-- Set `"connect": false` to disable Rudy Connect while allowing LAN/Tailscale remote access.
+- Omitting `remote` restricts the server to loopback, revokes paired devices, disables LAN and Tailscale Serve, and refuses startup if a Tailscale Serve route still forwards to Rudy (or if a legacy service has LAN enabled—run `t3 up --no-lan`).
+- `connect` is accepted so older policies keep loading, but has no effect.
 
 ### Other capabilities
 

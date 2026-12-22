@@ -102,28 +102,27 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))(
       }).pipe(Effect.provide(layerEnvironmentAuth())),
     );
 
-    it.effect("revokes only Rudy Connect clients when the policy keeps remote clients", () =>
+    it.effect("signs out clients of the retired Rudy Connect sign-in when it starts", () =>
       Effect.gen(function* () {
         const sessions = yield* SessionStore.SessionStore;
+        const pairingLinks = yield* PairingGrantStore.PairingGrantStore;
+        const environmentAuth = yield* EnvironmentAuth.EnvironmentAuth;
         const phone = yield* sessions.issue({ subject: "one-time-token" });
         const connect = yield* sessions.issue({ subject: "cloud-connect" });
+        const link = yield* environmentAuth.createPairingLink({ subject: "one-time-token" });
+        yield* environmentAuth.createPairingLink({ subject: "cloud-connect" });
 
         yield* EnvironmentAuth.make.pipe(
-          Effect.provide(
-            Layer.merge(
-              ManagedPolicy.layerTest({
-                schemaVersion: 1,
-                organization: "Example Corp",
-                limits: { connect: false },
-              }),
-              layerServerConfig(),
-            ),
-          ),
+          Effect.provide(Layer.merge(ManagedPolicy.layerTest(), layerServerConfig())),
         );
 
         const remaining = (yield* sessions.listActive()).map((session) => session.sessionId);
         assert.include(remaining, phone.sessionId);
         assert.notInclude(remaining, connect.sessionId);
+        assert.deepEqual(
+          (yield* pairingLinks.listActive()).map(({ id }) => id),
+          [link.id],
+        );
       }).pipe(Effect.provide(layerEnvironmentAuth())),
     );
 

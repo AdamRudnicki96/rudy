@@ -9,7 +9,9 @@ import { windowsAdmx } from "./policyTemplates.ts";
 
 it("gives every registry value the Windows reader accepts a Group Policy control", () => {
   const admx = windowsAdmx();
-  for (const name of Object.keys(WINDOWS_POLICY_VALUES)) {
+  // Connect is retired: older policies may still set it, so the reader takes it without a control.
+  const values = Object.keys(WINDOWS_POLICY_VALUES).filter((name) => name !== "Connect");
+  for (const name of values) {
     assert.include(admx, `valueName="${name}"`);
   }
   for (const key of Object.keys(WINDOWS_POLICY_LISTS)) {

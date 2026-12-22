@@ -21,7 +21,7 @@ export function webhookAddress(
     return {
       address: endpoint.path,
       copyable: false,
-      note: resolve(msg("Link this environment to Rudy Connect for a public URL.")),
+      note: resolve(msg("Connect to this environment to see the full URL.")),
     };
   }
   const url = new URL(endpoint.path, httpBaseUrl);
@@ -29,12 +29,10 @@ export function webhookAddress(
     address: url.href,
     copyable: true,
     note: isLocalLoopbackHost(url.hostname)
-      ? resolve(
-          msg("Only this computer can call this address. Link Rudy Connect for a public URL."),
-        )
+      ? resolve(msg("Only this computer can call this address."))
       : resolve(
           msg(
-            "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy. Link Rudy Connect for a public URL.",
+            "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy.",
           ),
         ),
   };

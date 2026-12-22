@@ -7,7 +7,7 @@ import * as MobileStorage from "../persistence/mobile-storage";
 const activity = BackgroundActivity.makeBackgroundActivity({
   clientKind: "mobile",
   clientId: MobileStorage.MobileStorage.pipe(
-    Effect.flatMap((storage) => storage.loadOrCreateAgentAwarenessDeviceId),
+    Effect.flatMap((storage) => storage.loadOrCreateDeviceId),
     Effect.map((deviceId) => `mobile-${deviceId}`),
     Effect.orElseSucceed(() => "ephemeral-mobile-client"),
   ),

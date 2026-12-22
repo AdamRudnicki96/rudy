@@ -5,25 +5,11 @@ export interface StartupTraceSink {
 
 let sink: StartupTraceSink | undefined;
 let liveShellSubmitted = false;
-let liveShellDrawn = false;
 let firstThreadRowsSubmitted = false;
 const submittedEnvironments = new Set<string>();
-const liveShellListeners = new Set<() => void>();
 
 export function setStartupTraceSink(next: StartupTraceSink): void {
   sink = next;
-}
-
-/** Runs `listener` once the frame holding the first live thread list has been drawn. */
-export function onLiveThreadShellDrawn(listener: () => void): () => void {
-  if (liveShellDrawn) {
-    listener();
-    return () => {};
-  }
-  liveShellListeners.add(listener);
-  return () => {
-    liveShellListeners.delete(listener);
-  };
 }
 
 export function markEnvironmentShellSubmitted(environmentId: string, registration: string): void {
@@ -59,13 +45,6 @@ export function markLiveThreadShellSubmitted(): void {
   liveShellSubmitted = true;
   submittedEnvironments.clear();
   sink?.markLiveThreadShellSubmitted();
-  // JavaScript shares the main thread with UIKit: work started now would delay the frame that
-  // draws these rows. The next animation frame comes after that frame is committed.
-  requestAnimationFrame(() => {
-    liveShellDrawn = true;
-    for (const listener of liveShellListeners) listener();
-    liveShellListeners.clear();
-  });
 }
 
 export function startupTraceIsActive(): boolean {

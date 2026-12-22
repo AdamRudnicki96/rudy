@@ -52,7 +52,6 @@ import {
   isProviderNativeSubagentThread,
   type RunId,
   type ScopedThreadRef,
-  type ThreadGuestMessage,
 } from "@t3tools/contracts";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
@@ -157,8 +156,6 @@ import {
   type ThreadInspectorPreviewTarget,
 } from "./threadInspectorContext.ts";
 import { BackgroundWorkLines } from "./ThreadBackgroundWorkScreen.tsx";
-import { ThreadGuestShareBar, useThreadGuestShare } from "./ThreadGuestShareBar.tsx";
-import { useCanShareWithGuest } from "./ThreadGuestShareScreen.tsx";
 import { ThreadHandoffCard } from "./ThreadHandoffCard.tsx";
 import {
   showThreadHostPressureNote,
@@ -177,7 +174,6 @@ import {
   automationRowId,
   isAutomationMessage,
   LoadEarlier,
-  PendingGuestMessageRow,
   type TimelineActions,
   TimelineContext,
   TimelineEntry,
@@ -234,7 +230,6 @@ function entryCellType(entry: TimelineRow["entry"]): EntryCellType {
 type Rows = { [Type in EntryCellType]: TimelineRow } & {
   history: { readonly loading: boolean; readonly error: string | null; readonly hasMore: boolean };
   worktreeSetup: { readonly setup: WorktreeSetupCardProps | null; readonly chipCarried: boolean };
-  pendingGuest: { readonly guestName: string; readonly message: ThreadGuestMessage };
 };
 
 const renderEntry = ({ item }: { readonly item: { readonly data: TimelineRow } }) => (
@@ -270,11 +265,6 @@ const sameWorktreeSetupRow = (
   left.data.setup?.turnStarted === right.data.setup?.turnStarted &&
   left.data.chipCarried === right.data.chipCarried;
 
-const samePendingGuestRow = (
-  left: { readonly data: Rows["pendingGuest"] },
-  right: { readonly data: Rows["pendingGuest"] },
-) => left.data.guestName === right.data.guestName && left.data.message === right.data.message;
-
 const renderers = {
   ...(Object.fromEntries(ENTRY_CELL_TYPES.map((type) => [type, renderEntry])) as Record<
     EntryCellType,
@@ -289,9 +279,6 @@ const renderers = {
     ) : (
       <WorktreeSetupCard {...item.data.setup} chipCarried={item.data.chipCarried} />
     ),
-  pendingGuest: ({ item }: { readonly item: { readonly data: Rows["pendingGuest"] } }) => (
-    <PendingGuestMessageRow guestName={item.data.guestName} message={item.data.message} />
-  ),
 } satisfies ListRenderers<Rows>;
 
 const sameIds = (left: ReadonlyArray<string>, right: ReadonlyArray<string>) =>
@@ -477,7 +464,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
         >),
         history: sameHistoryRow,
         worktreeSetup: sameWorktreeSetupRow,
-        pendingGuest: samePendingGuestRow,
       },
     }),
   );
@@ -575,11 +561,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     shell.lineage.relationshipToParent !== "subagent" &&
     threadCanStartHandoff(shell.handoff);
   const hostPressure = useThreadHostPressureNote(environmentId, threadId);
-  const guestShare = useThreadGuestShare(threadRef);
-  const pendingGuestMessages = useMemo(
-    () => guestShare?.messages.filter((message) => message.status === "pending") ?? [],
-    [guestShare],
-  );
 
   const { cwd } = useThreadWorkspace(threadRef);
   const activeInspectorMode: ThreadInspectorMode = (() => {
@@ -681,7 +662,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
         }
       : {}),
   });
-  const canShareWithGuest = useCanShareWithGuest(environmentId);
   const { totalCount: linkedPullRequests, hasOverflow: hasLinkedPullRequestOverflow } =
     gitMenu.linkedPullRequests;
   const childThreadInputs = useAtomValue(environmentThreadShells.childThreadInputsAtom(threadRef));
@@ -808,16 +788,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
               msg`${plural({ count: linkedPullRequests }, { other: part`${{ count: linkedPullRequests }} linked` })}`,
             ),
             onPress: () => navigation.push("ThreadPullRequests", threadRef),
-          },
-        ]
-      : []),
-    ...(canShareWithGuest
-      ? [
-          {
-            id: "thread-share-guest",
-            title: m(msg("Share with guest")),
-            icon: "person.badge.plus",
-            onPress: () => navigation.push("ThreadGuestShare", threadRef),
           },
         ]
       : []),
@@ -1379,16 +1349,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
         },
       });
     }
-    for (const pending of pendingGuestMessages) {
-      listed.push({
-        type: "pendingGuest",
-        key: `pending-guest:${pending.id}`,
-        data: {
-          guestName: guestShare?.guestName ?? m(msg("Guest")),
-          message: pending,
-        },
-      });
-    }
 
     const lastUserMessage = listed.findLast((item) => item.type === "user-message");
     // Setup and pending rows can arrive before the feed; only its own rows decide the anchor.
@@ -1424,13 +1384,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
             previous.type !== "worktreeSetup" ||
             item.type !== "worktreeSetup" ||
             !sameWorktreeSetupRow(previous, item)
-          );
-        }
-        if (previous.type === "pendingGuest" || item.type === "pendingGuest") {
-          return (
-            previous.type !== "pendingGuest" ||
-            item.type !== "pendingGuest" ||
-            !samePendingGuestRow(previous, item)
           );
         }
         return !sameEntryRow(previous, item);
@@ -1476,7 +1429,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     failedAnchorsByRun,
     feedCache,
     foldExpansion,
-    guestShare?.guestName,
     hasMoreHistory,
     childThreadInputs,
     hasSubagents,
@@ -1489,7 +1441,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     locale,
     m,
     pendingEntry,
-    pendingGuestMessages,
     preparingWorktree,
     projection,
     rows,
@@ -1682,7 +1633,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
           !preparingWorktree &&
           worktreeSetupProps === null &&
           activeWorkStartedAt === null &&
-          pendingGuestMessages.length === 0 &&
           pendingEntry === null &&
           !historyLoading &&
           !hasMoreHistory ? (
@@ -1780,7 +1730,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
                     />
                   ) : null}
                   <ChildThreadApprovals threadRef={threadRef} />
-                  <ThreadGuestShareBar threadRef={threadRef} canOperateThread={canOperate} />
                   <ThreadSideChatsRow
                     sideChats={accessory === "side-chats" ? sideChats : pendingSideChats}
                     onClose={accessory === "side-chats" ? hideAccessory : null}

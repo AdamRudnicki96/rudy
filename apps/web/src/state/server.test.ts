@@ -1,7 +1,6 @@
 import {
   BearerConnectionTarget,
   PrimaryConnectionTarget,
-  RelayConnectionTarget,
   type EnvironmentConnectionPhase,
 } from "@t3tools/client-runtime/connection";
 import { EnvironmentId, type KeybindingRule, type ServerConfig } from "@t3tools/contracts";
@@ -318,14 +317,9 @@ describe("web server config subscription options", () => {
       label: "Remote LAN",
       connectionId: "bearer:remote",
     });
-    const relayTarget = new RelayConnectionTarget({
-      environmentId: B,
-      label: "Remote Relay",
-    });
 
     expect(shouldSubscribeEnvironmentThemes(primaryTarget)).toBe(true);
     expect(shouldSubscribeEnvironmentThemes(bearerTarget)).toBe(false);
-    expect(shouldSubscribeEnvironmentThemes(relayTarget)).toBe(false);
 
     vi.stubGlobal("window", {
       desktopBridge: { getLocalEnvironmentEnabled: () => false },
@@ -333,7 +327,6 @@ describe("web server config subscription options", () => {
     try {
       expect(shouldSubscribeEnvironmentThemes(primaryTarget)).toBe(true);
       expect(shouldSubscribeEnvironmentThemes(bearerTarget)).toBe(true);
-      expect(shouldSubscribeEnvironmentThemes(relayTarget)).toBe(true);
     } finally {
       vi.unstubAllGlobals();
     }

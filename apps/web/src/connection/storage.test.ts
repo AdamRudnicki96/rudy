@@ -19,7 +19,6 @@ const emptyCatalog = {
   targets: [],
   profiles: [],
   credentials: [],
-  remoteDpopTokens: [],
   disabledEnvironmentIds: [],
   pinnedEnvironmentIds: [],
 } as const;
@@ -74,17 +73,16 @@ describe("ConnectionStorage.makeCatalogStore", () => {
       const first = yield* ConnectionStorage.makeCatalogStore(backend);
       const second = yield* ConnectionStorage.makeCatalogStore(backend);
       yield* second.read;
-      const removed = EnvironmentId.make("removed");
+      const pinned = EnvironmentId.make("pinned");
+      const alsoPinned = EnvironmentId.make("also-pinned");
 
-      yield* first.update((document) => ({ ...document, removedEnvironmentIds: [removed] }));
-      yield* second.update((document) => ({ ...document, disabledEnvironmentIds: [removed] }));
+      yield* first.update((document) => ({ ...document, pinnedEnvironmentIds: [pinned] }));
+      yield* second.update((document) => ({
+        ...document,
+        pinnedEnvironmentIds: [...document.pinnedEnvironmentIds, alsoPinned],
+      }));
 
-      expect(decodeCatalog(stored)).toMatchObject({
-        disabledEnvironmentIds: [removed],
-        removedEnvironmentIds: [removed],
-      });
-      expect((yield* first.read).disabledEnvironmentIds).toEqual([]);
-      expect((yield* first.readStored).disabledEnvironmentIds).toEqual([removed]);
+      expect(decodeCatalog(stored).pinnedEnvironmentIds).toEqual([pinned, alsoPinned]);
     }),
   );
 });

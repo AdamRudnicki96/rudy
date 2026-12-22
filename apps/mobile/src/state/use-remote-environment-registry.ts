@@ -1,14 +1,12 @@
 import * as Dialog from "../components/ui/Dialog";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
-import { Discovery } from "@t3tools/client-runtime/relay";
 import type { EnvironmentId } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
-import { msg, type Msg } from "gt-react-native";
+import { msg } from "gt-react-native";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 
-import { hasCloudPublicConfig } from "../features/cloud/publicConfig";
 import { m } from "../i18n/messages";
 import { useConnectionController } from "../features/connection/useConnectionController";
 import { useRetryEnvironment } from "../features/connection/useRetryEnvironment";
@@ -24,15 +22,7 @@ import {
   createSavedEnvironmentLabelsAtom,
 } from "./remote-environment-projections";
 import { serverEnvironment } from "./server";
-import { relayEnvironmentDiscovery } from "./relay";
 import { connectPairingUrl as connectPairingUrlCommand } from "../connection/onboarding";
-import { openAccount as openAccountSheet } from "../features/layout/account-presentation";
-
-const RELAY_REMOVAL_ACCOUNT_NOTE: Record<Discovery.RelayEnvironmentRegistration, string | Msg> = {
-  registered: msg`It stays on your ${{ connect: "Rudy Connect" }} account and keeps its host space. Deregister it under ${{ account: "T3 Account" }} → ${{ connect: "Rudy Connect" }} to free it.`,
-  unregistered: msg`It's no longer on your ${{ connect: "Rudy Connect" }} account.`,
-  unknown: msg`This doesn't change your ${{ connect: "Rudy Connect" }} account. To deregister it there, use ${{ account: "T3 Account" }} → ${{ connect: "Rudy Connect" }}.`,
-};
 
 const connectionPairingUrlAtom = Atom.make("").pipe(
   Atom.keepAlive,
@@ -195,40 +185,21 @@ export function useRemoteConnections() {
     if (!environment) {
       return;
     }
-    const remove = {
-      text: m(msg("Remove")),
-      style: "destructive",
-      onPress: () => {
-        void controller.removeEnvironment(environmentId);
-      },
-    } as const;
-    if (environment.isRelayManaged) {
-      const registration = Discovery.relayEnvironmentRegistration(
-        appAtomRegistry.get(relayEnvironmentDiscovery.stateValueAtom),
-        environmentId,
-      );
-      const openAccount = {
-        text: m(msg`Open ${{ account: "T3 Account" }}`),
-        onPress: openAccountSheet,
-      };
-      const cancel = { text: m(msg("Cancel")), style: "cancel" } as const;
-      Dialog.alert(
-        m(msg("Remove from this device?")),
-        `${m(
-          msg`Forget ${{ name: environment.environmentLabel }} and its cached threads on this device.`,
-        )}\n\n${m(RELAY_REMOVAL_ACCOUNT_NOTE[registration])}`,
-        registration === "unregistered" || !hasCloudPublicConfig()
-          ? [cancel, remove]
-          : [cancel, openAccount, remove],
-      );
-      return;
-    }
     Dialog.alert(
       m(msg("Remove from this device?")),
       m(
         msg`Forget ${{ name: environment.environmentLabel }} and its cached threads on this device. Switch it off instead to keep it saved.`,
       ),
-      [{ text: m(msg("Cancel")), style: "cancel" }, remove],
+      [
+        { text: m(msg("Cancel")), style: "cancel" },
+        {
+          text: m(msg("Remove")),
+          style: "destructive",
+          onPress: () => {
+            void controller.removeEnvironment(environmentId);
+          },
+        },
+      ],
     );
   };
 

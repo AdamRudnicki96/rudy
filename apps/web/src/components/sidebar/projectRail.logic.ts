@@ -10,16 +10,15 @@ import {
 
 export const HOME_RAIL_KEY = "home";
 
-export type ProjectRailAttentionNeed = "approval" | "input" | "request" | "limited";
+export type ProjectRailAttentionNeed = "approval" | "input" | "limited";
 export type ProjectRailNeed = ProjectRailAttentionNeed | "failed" | "unread";
 
 const NEED_RANK: Record<ProjectRailNeed, number> = {
   approval: 0,
   input: 1,
-  request: 2,
-  limited: 3,
-  failed: 4,
-  unread: 5,
+  limited: 2,
+  failed: 3,
+  unread: 4,
 };
 
 export interface ProjectRailThread extends ThreadListRowStatusInput {
@@ -40,7 +39,7 @@ export interface ProjectRailAttention {
 
 export interface ProjectRailSummary<TThread> {
   readonly dot: ProjectFolderDot | null;
-  /** Threads waiting on the user: approvals, questions, guest requests and usage limits. */
+  /** Threads waiting on the user: approvals, questions and usage limits. */
   readonly attentionCount: number;
   /** Attention counts per kind, most urgent first. */
   readonly attention: ReadonlyArray<ProjectRailAttention>;
@@ -70,7 +69,6 @@ function resolveProjectRailNeed(thread: ThreadListRowStatusInput): ProjectRailNe
   switch (status) {
     case "approval":
     case "input":
-    case "request":
     case "limited":
     case "failed":
       return status;

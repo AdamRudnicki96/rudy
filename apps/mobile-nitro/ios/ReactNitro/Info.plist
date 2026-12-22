@@ -34,10 +34,6 @@
 	<string>Allow Rudy to use your microphone for voice input.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Allow Rudy to save images and videos to your photo library.</string>
-	<key>NSSupportsLiveActivities</key>
-	<true/>
-	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
-	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

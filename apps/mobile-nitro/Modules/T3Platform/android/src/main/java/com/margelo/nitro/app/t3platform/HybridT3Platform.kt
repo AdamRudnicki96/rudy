@@ -1,13 +1,11 @@
 package com.margelo.nitro.app.t3platform
 
-import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -27,12 +25,6 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.util.Log
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.ActivityCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
-import com.google.firebase.FirebaseApp
-import com.google.firebase.messaging.FirebaseMessaging
 import com.margelo.nitro.core.ArrayBuffer
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
@@ -60,14 +52,10 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
-import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
@@ -326,107 +314,11 @@ class HybridT3Platform : HybridT3PlatformSpec() {
       version = version,
       systemVersion = Build.VERSION.SDK_INT.toString(),
       deviceName = Build.MODEL ?: "Android device",
-      apsEnvironment = "",
     )
   }
 
   override fun setOpenURLListener(listener: Callback<(url: String) -> Unit>?) {
     AndroidAppEvents.setOpenURLListener(listener)
-  }
-
-  override fun getNotificationPermission(): Promise<String> =
-    Promise.resolved(currentNotificationPermission())
-
-  override fun requestNotificationPermission(): Promise<String> =
-    Promise.async {
-      val current = currentNotificationPermission()
-      if (current == "granted" || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        return@async current
-      }
-      suspendCancellableCoroutine { cont ->
-        mainHandler.post {
-          val activity = runCatching { AndroidHost.activity }.getOrNull()
-          if (activity == null) {
-            if (cont.isActive) cont.resume(currentNotificationPermission())
-            return@post
-          }
-          AndroidHost.context
-            .getSharedPreferences(PERMS_PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(KEY_ASKED_NOTIF, true)
-            .apply()
-          val key = "t3_platform_notif_${requestSeq.incrementAndGet()}"
-          val launcher = activity.activityResultRegistry.register(
-            key,
-            ActivityResultContracts.RequestPermission(),
-          ) {
-            if (cont.isActive) cont.resume(currentNotificationPermission())
-          }
-          cont.invokeOnCancellation { mainHandler.post { launcher.unregister() } }
-          launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-      }
-    }
-
-  override fun registerForPushNotifications(): Promise<String> =
-    Promise.async {
-      cachedPushToken?.takeIf { it.isNotEmpty() }?.let { return@async it }
-      val context = AndroidHost.context.applicationContext
-      val hasFirebase = runCatching {
-        FirebaseApp.getApps(context).isNotEmpty() || FirebaseApp.initializeApp(context) != null
-      }.getOrDefault(false)
-      if (!hasFirebase) {
-        throw IllegalStateException(
-          "Firebase Messaging is not configured in this build (missing google-services.json)",
-        )
-      }
-      suspendCancellableCoroutine { cont ->
-        try {
-          FirebaseMessaging.getInstance().token
-            .addOnSuccessListener { token ->
-              if (!token.isNullOrEmpty()) {
-                cachedPushToken = token
-                if (cont.isActive) cont.resume(token)
-              } else if (cont.isActive) {
-                cont.resumeWithException(IllegalStateException("FCM returned an empty token"))
-              }
-            }
-            .addOnFailureListener { error ->
-              if (cont.isActive) cont.resumeWithException(error)
-            }
-        } catch (error: Throwable) {
-          if (cont.isActive) cont.resumeWithException(error)
-        }
-      }
-    }
-
-  override fun setNotificationResponseListener(listener: Callback<(body: String) -> Unit>?) {
-    AndroidAppEvents.setNotificationResponseListener(listener)
-  }
-
-  override fun setForegroundSuppressedDeepLink(deepLink: String?) {
-    AndroidAppEvents.setForegroundSuppressedDeepLink(deepLink)
-    T3AgentNotifications.setThreadOnScreen(deepLink)
-  }
-
-  private fun currentNotificationPermission(): String {
-    val context = AndroidHost.context
-    val notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-      return if (notificationsEnabled) "granted" else "denied"
-    }
-    if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-      PackageManager.PERMISSION_GRANTED
-    ) {
-      return if (notificationsEnabled) "granted" else "denied"
-    }
-    val prefs = context.getSharedPreferences(PERMS_PREFS, Context.MODE_PRIVATE)
-    val askedBefore = prefs.getBoolean(KEY_ASKED_NOTIF, false)
-    if (!askedBefore) return "undetermined"
-    val activity = runCatching { AndroidHost.activity }.getOrNull()
-    val rationale = activity != null &&
-      ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
-    return if (rationale) "undetermined" else "denied"
   }
 
   override fun setAccelerometerListener(
@@ -505,46 +397,6 @@ class HybridT3Platform : HybridT3PlatformSpec() {
   override fun hasInstalledWidget(kind: String): Promise<Boolean> =
     Promise.async { T3AndroidWidgetStore.hasInstalledWidget(AndroidHost.context, kind) }
 
-  override fun areLiveActivitiesEnabled(): Boolean =
-    NotificationManagerCompat.from(AndroidHost.context).areNotificationsEnabled()
-
-  override fun startAgentLiveActivity(propsJson: String, staleDateMs: Double): Promise<String?> =
-    Promise.resolved(null)
-
-  override fun updateAgentLiveActivity(
-    activityId: String,
-    propsJson: String,
-    staleDateMs: Double,
-  ): Promise<Unit> = Promise.resolved(Unit)
-
-  override fun endAllAgentLiveActivities(): Promise<Unit> = Promise.resolved(Unit)
-
-  override fun dismissEndedAgentLiveActivities() {}
-
-  override fun getActiveAgentLiveActivityIds(): Array<String> = emptyArray()
-
-  override fun getAgentLiveActivityPushToken(activityId: String): String? = null
-
-  override fun setLiveActivityPushTokenListener(
-    listener: Callback<(activityId: String, pushToken: String) -> Unit>?,
-  ) {}
-
-  override fun configureAndroidAgentNotifications(
-    deviceId: String,
-    userId: String,
-    scheme: String,
-    ongoingEnabled: Boolean,
-  ) {
-    T3AgentNotifications.configure(AndroidHost.context, deviceId, userId, scheme, ongoingEnabled)
-  }
-
-  override fun clearAndroidAgentNotifications() {
-    T3AgentNotifications.clear(AndroidHost.context)
-  }
-
-  override fun openAndroidLiveUpdateSettings(): Boolean =
-    T3AgentNotifications.openLiveUpdateSettings(AndroidHost.context)
-
   override fun getIncomingSharePayloads(): Array<IncomingSharePayload> =
     T3AndroidIncomingShareStore.getPayloads(AndroidHost.context)
 
@@ -573,17 +425,12 @@ class HybridT3Platform : HybridT3PlatformSpec() {
     KeyFactory.getInstance("EC").generatePrivate(ECPrivateKeySpec(BigInteger(1, scalar.toByteArray()), P256))
 
   companion object : HybridT3PlatformSpec.Companion {
-    const val EXTRA_NOTIFICATION_BODY = "com.t3tools.nitrotrial.NOTIFICATION_BODY"
     const val EXTRA_SHORTCUT_HREF = T3AndroidAppShortcutsStore.EXTRA_SHORTCUT_HREF
     private const val STARTUP_TAG = "T3Startup"
-    private const val PERMS_PREFS = "com.t3tools.nitrotrial.permissions"
-    private const val KEY_ASKED_NOTIF = "asked_post_notifications"
     private val DIGESTS = setOf("MD5", "SHA-1", "SHA-256", "SHA-384", "SHA-512")
     private val mainHandler = Handler(Looper.getMainLooper())
     private val uploadClient = OkHttpClient()
     private val activeUploads = ConcurrentHashMap<String, Call>()
-    private val requestSeq = AtomicInteger(0)
-    @Volatile private var cachedPushToken: String? = null
 
     private val P256: ECParameterSpec =
       AlgorithmParameters.getInstance("EC").run {
@@ -599,25 +446,11 @@ class HybridT3Platform : HybridT3PlatformSpec() {
       AndroidAppEvents.emitURL(url)
     }
 
-    fun handleNotificationResponse(bodyJson: String) {
-      AndroidAppEvents.emitNotificationResponse(bodyJson)
-    }
-
     fun handleIncomingShareIntent(context: Context, intent: Intent): Boolean =
       T3AndroidIncomingShareStore.handleIntent(context, intent)
 
     fun handleAppShortcut(href: String) {
       T3AndroidAppShortcutsStore.emitShortcut(href)
-    }
-
-    fun handlePushToken(token: String) {
-      if (token.isNotEmpty()) cachedPushToken = token
-    }
-
-    fun isDeepLinkForegroundSuppressed(deepLink: String?): Boolean {
-      if (deepLink.isNullOrEmpty()) return false
-      if (AndroidDeviceSignals.appState != "active") return false
-      return AndroidAppEvents.suppressedDeepLink == deepLink
     }
 
     private fun cacheFile(path: String): File {
@@ -868,10 +701,6 @@ private object AndroidAppEvents {
   private val lock = Any()
   private var urlListener: Callback<(url: String) -> Unit>? = null
   private val pendingUrls = mutableListOf<String>()
-  private var notifListener: Callback<(body: String) -> Unit>? = null
-  private val pendingNotifs = mutableListOf<String>()
-  @Volatile var suppressedDeepLink: String? = null
-    private set
 
   fun emitURL(url: String) {
     val target = synchronized(lock) {
@@ -895,34 +724,6 @@ private object AndroidAppEvents {
     if (next != null) {
       for (url in queued) next.callAndForget(url)
     }
-  }
-
-  fun emitNotificationResponse(body: String) {
-    val target = synchronized(lock) {
-      val current = notifListener
-      if (current == null) {
-        pendingNotifs.add(body)
-        null
-      } else {
-        current
-      }
-    }
-    target?.callAndForget(body)
-  }
-
-  fun setNotificationResponseListener(next: Callback<(body: String) -> Unit>?) {
-    val queued = synchronized(lock) {
-      notifListener = next
-      if (next == null || pendingNotifs.isEmpty()) emptyList()
-      else pendingNotifs.toList().also { pendingNotifs.clear() }
-    }
-    if (next != null) {
-      for (body in queued) next.callAndForget(body)
-    }
-  }
-
-  fun setForegroundSuppressedDeepLink(deepLink: String?) {
-    suppressedDeepLink = deepLink
   }
 }
 

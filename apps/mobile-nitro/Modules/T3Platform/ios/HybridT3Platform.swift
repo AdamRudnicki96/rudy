@@ -7,7 +7,6 @@ internal import NitroModules
 internal import os
 internal import Security
 internal import UIKit
-internal import UserNotifications
 
 final class HybridT3Platform: HybridT3PlatformSpec {
   private static let launchLog = OSLog(subsystem: "com.t3tools.nitrotrial", category: .pointsOfInterest)
@@ -247,51 +246,17 @@ final class HybridT3Platform: HybridT3PlatformSpec {
 
   func getAppBuild() throws -> AppBuild {
     let info = Bundle.main.infoDictionary ?? [:]
-    #if DEBUG
-    let apsEnvironment = "sandbox"
-    #else
-    let apsEnvironment = "production"
-    #endif
     return MainActor.assumeIsolated {
       AppBuild(
         bundleId: Bundle.main.bundleIdentifier ?? "",
         version: info["CFBundleShortVersionString"] as? String ?? "",
         systemVersion: UIDevice.current.systemVersion,
-        deviceName: UIDevice.current.name,
-        apsEnvironment: apsEnvironment)
+        deviceName: UIDevice.current.name)
     }
   }
 
   func setOpenURLListener(listener: (any Callback<(String), Void>)?) throws {
     T3AppEvents.shared.setOpenURLListener(listener)
-  }
-
-  func getNotificationPermission() throws -> any Promise<String> {
-    return .async {
-      Self.describe(await UNUserNotificationCenter.current().notificationSettings().authorizationStatus)
-    }
-  }
-
-  func requestNotificationPermission() throws -> any Promise<String> {
-    return .async {
-      let center = UNUserNotificationCenter.current()
-      if await center.notificationSettings().authorizationStatus == .notDetermined {
-        _ = try? await center.requestAuthorization(options: [.alert, .badge, .sound])
-      }
-      return Self.describe(await center.notificationSettings().authorizationStatus)
-    }
-  }
-
-  func registerForPushNotifications() throws -> any Promise<String> {
-    return .async { try await T3AppEvents.shared.registerForPushNotifications() }
-  }
-
-  func setNotificationResponseListener(listener: (any Callback<(String), Void>)?) throws {
-    T3AppEvents.shared.setNotificationResponseListener(listener)
-  }
-
-  func setForegroundSuppressedDeepLink(deepLink: String?) throws {
-    T3AppEvents.shared.setForegroundSuppressedDeepLink(deepLink)
   }
 
   func setAccelerometerListener(
@@ -344,59 +309,6 @@ final class HybridT3Platform: HybridT3PlatformSpec {
     return .async { await T3AppGroupStore.hasInstalledWidget(kind: kind) }
   }
 
-  func areLiveActivitiesEnabled() throws -> Bool {
-    T3LiveActivityManager.shared.areLiveActivitiesEnabled()
-  }
-
-  func startAgentLiveActivity(propsJson: String, staleDateMs: Double) throws
-    -> any Promise<String?>
-  {
-    return .async {
-      await T3LiveActivityManager.shared.start(propsJson: propsJson, staleDateMs: staleDateMs)
-    }
-  }
-
-  func updateAgentLiveActivity(activityId: String, propsJson: String, staleDateMs: Double) throws
-    -> any Promise<Void>
-  {
-    return .async {
-      await T3LiveActivityManager.shared.update(
-        activityId: activityId, propsJson: propsJson, staleDateMs: staleDateMs)
-    }
-  }
-
-  func endAllAgentLiveActivities() throws -> any Promise<Void> {
-    return .async {
-      await T3LiveActivityManager.shared.endAll()
-    }
-  }
-
-  func dismissEndedAgentLiveActivities() throws {
-    T3LiveActivityManager.shared.dismissEnded()
-  }
-
-  func getActiveAgentLiveActivityIds() throws -> [String] {
-    T3LiveActivityManager.shared.activeIds()
-  }
-
-  func getAgentLiveActivityPushToken(activityId: String) throws -> String? {
-    T3LiveActivityManager.shared.pushToken(for: activityId)
-  }
-
-  func setLiveActivityPushTokenListener(
-    listener: (any Callback<(String, String), Void>)?
-  ) throws {
-    T3LiveActivityManager.shared.setPushTokenListener(listener)
-  }
-
-  func configureAndroidAgentNotifications(
-    deviceId: String, userId: String, scheme: String, ongoingEnabled: Bool
-  ) throws {}
-
-  func clearAndroidAgentNotifications() throws {}
-
-  func openAndroidLiveUpdateSettings() throws -> Bool { false }
-
   func getIncomingSharePayloads() throws -> [IncomingSharePayload] {
     T3AppGroupStore.getIncomingSharePayloads()
   }
@@ -421,14 +333,6 @@ final class HybridT3Platform: HybridT3PlatformSpec {
 
   func setAppShortcutListener(listener: (any Callback<(String), Void>)?) throws {
     T3AppEvents.shared.setAppShortcutListener(listener)
-  }
-
-  private static func describe(_ status: UNAuthorizationStatus) -> String {
-    switch status {
-    case .authorized, .provisional, .ephemeral: return "granted"
-    case .denied: return "denied"
-    default: return "undetermined"
-    }
   }
 
   /// Caches/t3code/<path>. The system may purge it, which only costs a refetch.

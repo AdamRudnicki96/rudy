@@ -71,10 +71,6 @@ function LinkedThreadComposer(props: {
 /** Environments an unasked connect was tried for; a failed one waits for the button after that. */
 const autoConnectTried = new Set<string>();
 
-const NO_ATTACHMENT_URLS: ReadonlyMap<string, string> = new Map();
-const noAttachmentUrls = () => NO_ATTACHMENT_URLS;
-const ignore = () => {};
-
 /**
  * A linked environment's thread, streamed through the environment this client is connected to
  * and drawn by the timeline every thread uses. The client never connects to the linked one, so
@@ -232,35 +228,28 @@ export function LinkedThread(props: {
           projection={projection}
           historyControls={historyControls}
           turnItemSource={turnItemSource}
-          attachmentUrls={noAttachmentUrls}
-          onImageExpand={ignore}
-          onFileOpen={ignore}
           renderHtmlRender={renderHtmlRender}
         >
-          {() => (
-            <>
-              {failure === null ? null : (
-                <div className="chat-composer-lane shrink-0 pb-2">
-                  <div className="chat-content-lane">
-                    <Alert variant="warning">
-                      <AlertTitle>{failure.title}</AlertTitle>
-                      <AlertDescription>
-                        {failure.detail} <T>Showing what was read before.</T>
-                      </AlertDescription>
-                      {retryAction}
-                    </Alert>
-                  </div>
-                </div>
-              )}
-              <LinkedThreadComposer
-                label={label}
-                via={via}
-                working={working}
-                notice={connectNotice}
-                action={connectAction}
-              />
-            </>
+          {failure === null ? null : (
+            <div className="chat-composer-lane shrink-0 pb-2">
+              <div className="chat-content-lane">
+                <Alert variant="warning">
+                  <AlertTitle>{failure.title}</AlertTitle>
+                  <AlertDescription>
+                    {failure.detail} <T>Showing what was read before.</T>
+                  </AlertDescription>
+                  {retryAction}
+                </Alert>
+              </div>
+            </div>
           )}
+          <LinkedThreadComposer
+            label={label}
+            via={via}
+            working={working}
+            notice={connectNotice}
+            action={connectAction}
+          />
         </ReadOnlyThreadTimeline>
       )}
     </div>

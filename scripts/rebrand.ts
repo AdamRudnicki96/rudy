@@ -16,10 +16,7 @@ import * as Stream from "effect/Stream";
 import { Argument, Command } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-const replacements: ReadonlyArray<readonly [RegExp, string]> = [
-  [/T3 Code/g, "Rudy"],
-  [/T3 Connect/g, "Rudy Connect"],
-];
+const replacements: ReadonlyArray<readonly [RegExp, string]> = [[/T3 Code/g, "Rudy"]];
 
 const skippedPaths: ReadonlyArray<RegExp> = [
   /^\.repos\//,
@@ -51,9 +48,6 @@ const keptLines: ReadonlyArray<RegExp> = [
 const legacyProfileFile = /^apps\/desktop\/src\/app\/DesktopUserData(\.test)?\.ts$/;
 const legacyProfileLine = /T3 Code \((Alpha|Beta|Nightly|Dev)\)/;
 
-// Troubleshooting headings are anchors that upstream clients link to.
-const keptHeadingFiles: ReadonlyArray<string> = ["docs/user/t3-connect-troubleshooting.md"];
-
 const catalogDirectories: ReadonlyArray<string> = [
   "apps/web/src/i18n/translations",
   "apps/mobile/src/i18n/translations",
@@ -72,9 +66,6 @@ export const rebrandLine = (line: string): string => {
 };
 
 const isKeptInFile = (line: string, filePath: string): boolean => {
-  if (keptHeadingFiles.includes(filePath) && line.startsWith("#")) {
-    return true;
-  }
   return legacyProfileFile.test(filePath) && legacyProfileLine.test(line);
 };
 
@@ -262,7 +253,7 @@ export const rebrandTranslations = Effect.fn("rebrand.translations")(function* (
 });
 
 const sourceCommand = Command.make("source", {}, () => rebrandSource()).pipe(
-  Command.withDescription("Rename T3 Code and T3 Connect to Rudy in tracked source text."),
+  Command.withDescription("Rename T3 Code to Rudy in tracked source text."),
 );
 
 const translationsCommand = Command.make(

@@ -129,7 +129,7 @@ export function BranchNamingSettings() {
           serverScoped
           settingKeys={["branchNameInstructions"]}
           title={gt`Branch naming instructions`}
-          description={gt`Appended to the naming prompt. The model returns the complete branch name; no prefix or suffix is added.`}
+          description={gt`Appended to the naming prompt. The model returns the complete branch name; a number is added only if the name is taken.`}
           resetAction={
             instructionsMixed || settings.branchNameInstructions !== "" ? (
               <SettingResetButton

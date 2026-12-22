@@ -23,7 +23,6 @@ final class AppDelegate: NitroUIAppDelegate {
     T3RenderWarmup.start()
     nitroUIRegisterAppModules()
     registerDevLoader()
-    T3AppEvents.shared.install()
     // apps/mobile's GLASS_HEADER_OPTIONS: transparent bar with no hairline shadow and 18 pt heavy title.
     let barAppearance = UINavigationBarAppearance()
     if #available(iOS 26.0, *) {
@@ -43,20 +42,6 @@ final class AppDelegate: NitroUIAppDelegate {
     navigationBar.compactScrollEdgeAppearance = barAppearance
     Self.markStartupPhase("Native runtime starting")
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
-  }
-
-  func application(
-    _ application: UIApplication,
-    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
-  ) {
-    T3AppEvents.shared.didRegisterForRemoteNotifications(deviceToken: deviceToken)
-  }
-
-  func application(
-    _ application: UIApplication,
-    didFailToRegisterForRemoteNotificationsWithError error: Error
-  ) {
-    T3AppEvents.shared.didFailToRegisterForRemoteNotifications(error: error)
   }
 
   override var keyCommands: [UIKeyCommand]? {

@@ -8,7 +8,6 @@ import type * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 /** Not a secret. The secret store is the one file store both the check and the descriptor reach. */
 const UPTIME_HISTORY_SECRET = "environment-uptime";
 
-// One slot per periodic reachability check.
 const SLOT_MILLIS = 5 * 60_000;
 const SLOTS_PER_DAY = 288;
 const HISTORY_DAYS = 3;
@@ -69,7 +68,7 @@ const readHistory = (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
  * Saves that this machine answered now. A failed read or write loses one slot of 288; a
  * write after a failed read would replace the saved days with one slot.
  */
-export const saveUptime = Effect.fn("alwaysOn.saveUptime")(
+const saveUptime = Effect.fn("alwaysOn.saveUptime")(
   function* (secrets: ServerSecretStore.ServerSecretStore["Service"]) {
     const history = Option.getOrNull(yield* readHistory(secrets));
     const next = recordUptime(history, yield* Clock.currentTimeMillis);
@@ -78,6 +77,10 @@ export const saveUptime = Effect.fn("alwaysOn.saveUptime")(
   },
   Effect.ignoreCause({ log: true }),
 );
+
+/** Records every slot this server runs through. A machine that sleeps leaves the gap. */
+export const trackUptime = (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
+  Effect.sleep(SLOT_MILLIS).pipe(Effect.andThen(saveUptime(secrets)), Effect.forever);
 
 export const readAlwaysOn = Effect.fn("alwaysOn.readAlwaysOn")(function* (
   secrets: ServerSecretStore.ServerSecretStore["Service"],

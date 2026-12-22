@@ -34,7 +34,6 @@ import { shortcutLabelForCommand } from "../../keybindings";
 import { copyThreadReference } from "../../lib/copyThreadReference";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
 import { readLocalApi } from "../../localApi";
-import { appAtomRegistry } from "../../rpc/atomRegistry";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import {
   readConversationGroupName,
@@ -60,8 +59,6 @@ import {
   getThreadKeysToDeselectAfterDelete,
   useThreadSelectionStore,
 } from "../../threadSelectionStore";
-import { canShareWithGuestAtom } from "../chat/guestShareAvailability";
-import { openGuestShareDialog } from "../chat/guestShareDialogState";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import {
   buildBulkTitleRegenerationContextMenuItem,
@@ -458,7 +455,6 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
           isRegeneratingTitle,
           isRunning: !threadRuntimeCanArchive(thread.runtime),
           hasCompletedRun: canMarkLatestRunUnread(thread.latestRun),
-          canShareWithGuest: appAtomRegistry.get(canShareWithGuestAtom(threadRef.environmentId)),
           canMoveWorkspace: canMoveThreadWorkspace(thread),
           canContinueElsewhere:
             threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId),
@@ -570,9 +566,6 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
       }
       case "rename":
         actions.startRename(threadRef, thread.title);
-        return;
-      case "share-guest":
-        openGuestShareDialog(threadRef);
         return;
       case "move-workspace":
         openThreadWorkspaceDialog(threadRef, "project");
