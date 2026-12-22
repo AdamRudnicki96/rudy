@@ -637,22 +637,22 @@ export function AddEnvironmentDialog({
         </DialogHeader>
         <DialogPanel>
           <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {renderConnectionModeCard({
-                mode: "remote",
-                title: gt`Remote link`,
-                description: gt`Enter a backend host and pairing code.`,
-                icon: <ChevronsLeftRightEllipsisIcon aria-hidden className="size-4" />,
-              })}
-              {desktopBridge
-                ? renderConnectionModeCard({
-                    mode: "ssh",
-                    title: SSH_PROTOCOL_NAME,
-                    description: gt`Use local SSH config, agent, and tunnels for the backend.`,
-                    icon: <TerminalIcon aria-hidden className="size-4" />,
-                  })
-                : null}
-            </div>
+            {desktopBridge ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {renderConnectionModeCard({
+                  mode: "remote",
+                  title: gt`Remote link`,
+                  description: gt`Enter a backend host and pairing code.`,
+                  icon: <ChevronsLeftRightEllipsisIcon aria-hidden className="size-4" />,
+                })}
+                {renderConnectionModeCard({
+                  mode: "ssh",
+                  title: SSH_PROTOCOL_NAME,
+                  description: gt`Use local SSH config, agent, and tunnels for the backend.`,
+                  icon: <TerminalIcon aria-hidden className="size-4" />,
+                })}
+              </div>
+            ) : null}
             <div>{savedBackendMode === "ssh" ? renderSshFields() : renderRemoteModeBody()}</div>
           </div>
         </DialogPanel>
