@@ -51,7 +51,6 @@ import {
   ThreadModelSwitchDivider,
 } from "./thread-handoff-row";
 import { GuestBubbleTint, GuestMessageName } from "./guestMessageStyle";
-import { ThreadGuestPendingMessage, useThreadGuestShare } from "./ThreadGuestShareBar";
 import { LinkRequestCard } from "./LinkRequestCard";
 import { HandoffRequestCard } from "./HandoffRequestCard";
 import { SecretRequestCard } from "./SecretRequestCard";
@@ -321,7 +320,6 @@ import {
 } from "./thread-work-log";
 import { ThreadSubagentGroup } from "./thread-subagent-group";
 import {
-  appendGuestPendingMessages,
   appendPendingThreadMessages,
   createPendingTurnAppender,
   createThreadFeedGrouping,
@@ -1286,7 +1284,6 @@ function UserMessageVideo(props: {
   );
 }
 
-/** A message's files as its bubble shows them; a guest's waiting message uses it too. */
 function MessageAttachmentList(props: {
   readonly attachments: ReadonlyArray<ChatAttachment>;
   readonly environmentId: EnvironmentId;
@@ -2188,25 +2185,6 @@ function renderFeedEntry(
 ) {
   const entry = info.item;
   const { markdownStyles, iconSubtleColor, userBubbleColor, m } = props;
-
-  if (entry.type === "guest-pending") {
-    return (
-      <ThreadGuestPendingMessage
-        threadRef={scopeThreadRef(props.environmentId, props.threadId)}
-        guestName={entry.guestName}
-        message={entry.message}
-        bubbleMaxWidth={props.duoColumns ? "85%" : props.userBubbleMaxWidth}
-        renderAttachments={(attachments) => (
-          <MessageAttachmentList
-            attachments={attachments}
-            environmentId={props.environmentId}
-            onPressPreview={props.onPressPreview}
-            onPlaybackStart={props.onPlaybackStart}
-          />
-        )}
-      />
-    );
-  }
 
   if (entry.type === "pending-fold") {
     return (
@@ -3473,7 +3451,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   );
   const { listRef, onIsAtEndChange, onHeaderMaterialVisibilityChange } = props;
   const workflowOpening = useWorkflowOpening(props.detailRef);
-  const guestShare = useThreadGuestShare(props.detailRef);
   const deviceType = useDeviceType();
   const duoColumns = useNativeWorkspaceColumnsSupported() && isDuoDevice(deviceType);
   const openPullRequest = useOpenPullRequest();
@@ -4285,13 +4262,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     setInteractionState((current) => ({ ...current, revealedMessageId: jumpToMessageId }));
   }
   const [appendPendingTurn] = useState(createPendingTurnAppender);
-  const presentedFeed = appendGuestPendingMessages(
-    appendPendingTurn(
-      useThreadFeedPresentation(props, expandedTurnIds, expandedWorkGroups, revealedMessageId),
-      { zen: props.toolCallVisibility === "zen" },
-      m,
-    ),
-    guestShare,
+  const presentedFeed = appendPendingTurn(
+    useThreadFeedPresentation(props, expandedTurnIds, expandedWorkGroups, revealedMessageId),
+    { zen: props.toolCallVisibility === "zen" },
     m,
   );
   const pendingFoldMessageId =
@@ -4337,10 +4310,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const gapSeamsByRow = historyGapSeamsByRow(
     props.historyControls?.gaps,
     groupedFeed,
-    (row) =>
-      row.type === "guest-pending" || row.type === "pending-fold"
-        ? undefined
-        : feedEntryHistoryEndOrdinal(row),
+    (row) => (row.type === "pending-fold" ? undefined : feedEntryHistoryEndOrdinal(row)),
     (row) => (row.type === "run-fold" && !row.expanded ? row.runId : undefined),
   );
   const gapRowsKey = gapSeamsByRow.size === 0 ? "" : JSON.stringify([...gapSeamsByRow]);
@@ -4902,7 +4872,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   // corrects each row's height as it mounts — the feed visibly jumps.
   const getFixedItemSize = (entry: ThreadFeedRow) => {
     if (gapSeamsByRow.has(entry.id)) return undefined;
-    if (entry.type === "guest-pending") return undefined;
     if (entry.type === "pending-fold") {
       return workRowSizing.fixedRowHeight === undefined
         ? undefined
@@ -5024,7 +4993,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       // Messages waiting to send are this device's own, so they stay clear.
       dimmed={
         props.syncing === true &&
-        info.item.type !== "guest-pending" &&
         info.item.type !== "pending-fold" &&
         info.item.pendingMessage === undefined
       }

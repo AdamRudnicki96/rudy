@@ -32,7 +32,6 @@ import { appAtomRegistry } from "../state/registry.ts";
 import { environmentProjects, environmentThreadShells } from "../state/threads.ts";
 import { setComposeTabHidden } from "../ui/uikit.ts";
 import { type AppLink, parseAppLink } from "./appLinks.ts";
-import { notificationLinkFromBody } from "./notificationLinks.ts";
 import { isPresentedRoute } from "./routePresentations.ts";
 import {
   getTabSplitController,
@@ -680,29 +679,18 @@ export function recordRootNavigationState(): void {
     if (changed) appAtomRegistry.set(selectedSplitDetailsAtom, nextMap);
   }
 
-  const onScreen =
-    route?.name === "Thread" && threadRef !== null
-      ? `/threads/${encodeURIComponent(threadRef.environmentId)}/${encodeURIComponent(threadRef.threadId)}`
-      : undefined;
-  t3Platform().setForegroundSuppressedDeepLink(onScreen);
-
   resolvePendingNewTaskPromptLink(promptLinkNav);
   resolvePendingThreadPromptLink(isThreadOnActiveStack);
 }
 
 let installed = false;
 
-/** Opens deep links, universal links, and tapped notifications, including cold-start ones. */
+/** Opens deep links and universal links, including cold-start ones. */
 export function installAppLinks(): void {
   if (installed) return;
   installed = true;
-  const platform = t3Platform();
-  platform.setOpenURLListener((url) => {
+  t3Platform().setOpenURLListener((url) => {
     const link = parseAppLink(url);
-    if (link !== null) openAppLink(link);
-  });
-  platform.setNotificationResponseListener((body) => {
-    const link = notificationLinkFromBody(body);
     if (link !== null) openAppLink(link);
   });
 }

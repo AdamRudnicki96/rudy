@@ -51,9 +51,6 @@ const keptLines: ReadonlyArray<RegExp> = [
 const legacyProfileFile = /^apps\/desktop\/src\/app\/DesktopUserData(\.test)?\.ts$/;
 const legacyProfileLine = /T3 Code \((Alpha|Beta|Nightly|Dev)\)/;
 
-// Troubleshooting headings are anchors that upstream clients link to.
-const keptHeadingFiles: ReadonlyArray<string> = ["docs/user/t3-connect-troubleshooting.md"];
-
 const catalogDirectories: ReadonlyArray<string> = [
   "apps/web/src/i18n/translations",
   "apps/mobile/src/i18n/translations",
@@ -72,9 +69,6 @@ export const rebrandLine = (line: string): string => {
 };
 
 const isKeptInFile = (line: string, filePath: string): boolean => {
-  if (keptHeadingFiles.includes(filePath) && line.startsWith("#")) {
-    return true;
-  }
   return legacyProfileFile.test(filePath) && legacyProfileLine.test(line);
 };
 

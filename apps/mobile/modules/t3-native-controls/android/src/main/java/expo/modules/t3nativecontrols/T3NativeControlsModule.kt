@@ -133,8 +133,7 @@ class T3NativeControlsModule : Module() {
     val consumable = isConsumableLaunchIntent(
       currentIntent.action,
       currentIntent.dataString,
-      kind,
-      currentIntent.extras?.containsKey("google.message_id") == true
+      kind
     )
     if (consumable) {
       activity.intent = Intent(Intent.ACTION_MAIN)
@@ -150,8 +149,7 @@ private const val EXTRA_LAUNCH_INTENT_CONSUMED = "com.t3tools.t3code.LAUNCH_INTE
 internal fun isConsumableLaunchIntent(
   action: String?,
   dataString: String?,
-  kind: String,
-  hasNotification: Boolean
+  kind: String
 ): Boolean = when (kind) {
   "url" -> {
     val host = dataString?.let { Uri.parse(it).host }
@@ -161,12 +159,6 @@ internal fun isConsumableLaunchIntent(
       (action == Intent.ACTION_VIEW || action == "android.nfc.action.NDEF_DISCOVERED")
   }
   "shortcut" -> action == "expo.modules.quickactions.SHORTCUT"
-  "notification" -> {
-    val host = dataString?.let { Uri.parse(it).host }
-    hasNotification &&
-      host !in setOf("expo-development-client", "expo-sharing") &&
-      action !in setOf(Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE)
-  }
   else -> false
 }
 

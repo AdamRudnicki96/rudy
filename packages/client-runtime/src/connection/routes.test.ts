@@ -10,10 +10,9 @@ import {
   type ConnectionRoute,
 } from "./catalog.ts";
 import { pullRequestRoutingConnectionKey } from "./pullRequestRoutingPermissions.ts";
-import { BearerConnectionTarget, RelayConnectionTarget } from "./model.ts";
+import { BearerConnectionTarget, SshConnectionTarget } from "./model.ts";
 import {
   connectionRouteId,
-  connectionRouteKind,
   connectionRouteLabelText,
   credentialConnectionId,
   insertRoute,
@@ -48,8 +47,12 @@ function direct(id: string, httpBaseUrl: string): ConnectionRoute {
   };
 }
 
-const RELAY: ConnectionRoute = {
-  target: new RelayConnectionTarget({ environmentId: ENVIRONMENT_ID, label: "Desk" }),
+const SSH: ConnectionRoute = {
+  target: new SshConnectionTarget({
+    environmentId: ENVIRONMENT_ID,
+    label: "Desk",
+    connectionId: "ssh",
+  }),
   profile: Option.none(),
 };
 const LAN = direct("lan", "http://192.168.1.10:3773/");
@@ -83,7 +86,7 @@ describe("connection routes", () => {
     expect(routeKeepsItsHost(tailnetIp)).toBe(false);
     expect(routeKeepsItsHost(LAN)).toBe(false);
     expect(routeKeepsItsHost(direct("http", "http://desk.example.com/"))).toBe(false);
-    expect(routeKeepsItsHost(RELAY)).toBe(false);
+    expect(routeKeepsItsHost(SSH)).toBe(false);
   });
 
   it("takes large uploads only on loopback and Tailscale routes it reaches itself", () => {
@@ -100,8 +103,8 @@ describe("connection routes", () => {
     // A short MagicDNS name also resolves on a LAN, so only the server's view of the peer counts.
     expect(direct("http://desk:3773/")).toBe(false);
     expect(isDirectUploadConnection(connection(LAN, "http://desk:3773/"), true)).toBe(true);
-    // A relay's address says nothing about the path the bytes take.
-    expect(isDirectUploadConnection(connection(RELAY, "http://127.0.0.1:3773/"), true)).toBe(false);
+    // An SSH forward listens on loopback, which says nothing about the path the bytes take.
+    expect(isDirectUploadConnection(connection(SSH, "http://127.0.0.1:3773/"), true)).toBe(false);
     expect(isDirectUploadConnection(null)).toBe(false);
   });
 
@@ -116,11 +119,11 @@ describe("connection routes", () => {
     ).toBe("Tailscale");
   });
 
-  it("places a new route after faster kinds and ahead of Rudy Connect", () => {
-    expect(insertRoute([RELAY], LAN)).toEqual([LAN, RELAY]);
-    expect(insertRoute([LAN, RELAY], TAILNET)).toEqual([LAN, TAILNET, RELAY]);
+  it("places a new route after faster kinds and ahead of SSH", () => {
+    expect(insertRoute([SSH], LAN)).toEqual([LAN, SSH]);
+    expect(insertRoute([LAN, SSH], TAILNET)).toEqual([LAN, TAILNET, SSH]);
     expect(insertRoute([TAILNET], LAN)).toEqual([LAN, TAILNET]);
-    expect(insertRoute([LAN, TAILNET], RELAY)).toEqual([LAN, TAILNET, RELAY]);
+    expect(insertRoute([LAN, TAILNET], SSH)).toEqual([LAN, TAILNET, SSH]);
   });
 
   it("puts a newly paired route ahead of saved routes of the same kind", () => {
@@ -130,91 +133,66 @@ describe("connection routes", () => {
 });
 
 describe("learned routes", () => {
-  const relayOnly: ConnectionCatalogEntry = {
-    target: RELAY.target,
-    profile: RELAY.profile,
+  const lanEntry: ConnectionCatalogEntry = {
+    target: LAN.target,
+    profile: LAN.profile,
+    alternateRoutes: [SSH],
     enabled: true,
   };
+  const reportedLan = { httpBaseUrl: "http://192.168.1.10:3773/" };
   const ids = (routes: ReadonlyArray<ConnectionRoute> | null) =>
     routes?.map((route) => connectionRouteId(route.target)) ?? null;
-  const profileOf = (route: ConnectionRoute) => Option.getOrThrow(route.profile);
+  const learnOverLan = (
+    entry: ConnectionCatalogEntry,
+    reported: ReadonlyArray<{ readonly httpBaseUrl: string }>,
+  ) => mergeLearnedRoutes({ entry, activeRoute: LAN, reported, allowInsecure: true }) ?? [];
 
-  it("learns a LAN address over Rudy Connect, ahead of it, using the Rudy Connect credential", () => {
-    const routes = mergeLearnedRoutes({
-      entry: relayOnly,
-      activeRoute: RELAY,
-      reported: [{ httpBaseUrl: "http://192.168.1.10:3773/" }],
-      allowInsecure: true,
-    });
-    expect(ids(routes)).toEqual([`learned:${ENVIRONMENT_ID}:http://192.168.1.10:3773`, "relay"]);
-    expect(profileOf(routes![0]!)).toMatchObject({
+  it("learns another LAN address over a route paired over plain HTTP, borrowing its token", () => {
+    const routes = learnOverLan(lanEntry, [{ httpBaseUrl: "http://10.0.0.42:3773/" }]);
+    expect(ids(routes)).toEqual([
+      "lan",
+      `learned:${ENVIRONMENT_ID}:http://10.0.0.42:3773@lan`,
+      "ssh",
+    ]);
+    const learnedRoute = routes[1];
+    if (learnedRoute === undefined) {
+      throw new Error("Expected a learned route.");
+    }
+    expect(Option.getOrThrow(learnedRoute.profile)).toMatchObject({
       learned: true,
-      authorization: "t3-connect",
-      wsBaseUrl: "ws://192.168.1.10:3773/",
+      wsBaseUrl: "ws://10.0.0.42:3773/",
     });
+    expect(credentialConnectionId(connectionRouteId(learnedRoute.target))).toBe("lan");
   });
 
-  it("replaces a learned LAN address when the server reports a new one", () => {
-    const first = mergeLearnedRoutes({
-      entry: relayOnly,
-      activeRoute: RELAY,
-      reported: [{ httpBaseUrl: "http://192.168.1.10:3773/" }],
-      allowInsecure: true,
-    })!;
-    const entry: ConnectionCatalogEntry = {
-      ...relayOnly,
-      target: first[0]!.target,
-      profile: first[0]!.profile,
-      alternateRoutes: first.slice(1),
-    };
-    const moved = mergeLearnedRoutes({
-      entry,
-      activeRoute: RELAY,
-      reported: [{ httpBaseUrl: "http://10.0.0.42:3773/" }],
-      allowInsecure: true,
-    });
-    expect(ids(moved)).toEqual([`learned:${ENVIRONMENT_ID}:http://10.0.0.42:3773`, "relay"]);
+  it("replaces a learned address when the server reports a new one", () => {
+    const first = learnOverLan(lanEntry, [reportedLan, { httpBaseUrl: "http://10.0.0.5:3773/" }]);
+    const moved = learnOverLan(entryWithRoutes(lanEntry, first), [
+      reportedLan,
+      { httpBaseUrl: "http://10.0.0.42:3773/" },
+    ]);
+    expect(ids(moved)).toEqual([
+      "lan",
+      `learned:${ENVIRONMENT_ID}:http://10.0.0.42:3773@lan`,
+      "ssh",
+    ]);
   });
 
-  it("leaves user routes alone and does not learn an address already saved", () => {
-    const entry: ConnectionCatalogEntry = {
-      target: LAN.target,
-      profile: LAN.profile,
-      alternateRoutes: [RELAY],
-      enabled: true,
-    };
-    expect(
+  it("leaves user routes alone and does not learn an address already saved, or any over SSH", () => {
+    const merge = (activeRoute: ConnectionRoute, reported: ReadonlyArray<string>) =>
       mergeLearnedRoutes({
-        entry,
-        activeRoute: RELAY,
-        reported: [{ httpBaseUrl: "http://192.168.1.10:3773" }],
+        entry: lanEntry,
+        activeRoute,
+        reported: reported.map((httpBaseUrl) => ({ httpBaseUrl })),
         allowInsecure: true,
-      }),
-    ).toBeNull();
-    expect(
-      mergeLearnedRoutes({ entry, activeRoute: RELAY, reported: [], allowInsecure: true }),
-    ).toBeNull();
-  });
-
-  it("borrows the paired token when learned over a bearer route", () => {
-    const entry: ConnectionCatalogEntry = {
-      ...relayOnly,
-      target: LAN.target,
-      profile: LAN.profile,
-    };
-    const routes = mergeLearnedRoutes({
-      entry,
-      activeRoute: LAN,
-      reported: [{ httpBaseUrl: "https://desk.tail1234.ts.net/" }],
-      allowInsecure: true,
-    })!;
-    const learned = routes.find((route) => connectionRouteKind(route) === "tailnet")!;
-    expect(profileOf(learned)).not.toHaveProperty("authorization");
-    expect(credentialConnectionId(connectionRouteId(learned.target))).toBe("lan");
+      });
+    expect(merge(LAN, ["http://192.168.1.10:3773"])).toBeNull();
+    expect(merge(LAN, [])).toBeNull();
+    expect(merge(SSH, ["https://desk.tail1234.ts.net/"])).toBeNull();
   });
 
   it("keeps a token paired over HTTPS off plain HTTP addresses outside the tailnet", () => {
-    const entry = entryWithRoutes(relayOnly, [PUBLIC, RELAY]);
+    const entry = entryWithRoutes(lanEntry, [PUBLIC, SSH]);
     const routes = mergeLearnedRoutes({
       entry,
       activeRoute: PUBLIC,
@@ -229,125 +207,71 @@ describe("learned routes", () => {
       `learned:${ENVIRONMENT_ID}:http://100.101.102.103:3773@public`,
       `learned:${ENVIRONMENT_ID}:https://desk.tail1234.ts.net@public`,
       "public",
-      "relay",
+      "ssh",
     ]);
   });
 
-  it("drops a stale plain HTTP route borrowing an HTTPS-paired token while another route is active", () => {
+  it("drops a stale plain HTTP route borrowing an HTTPS-paired token", () => {
     const lanOrigin = "http://10.0.0.42:3773";
     const stale = learned(`learned:${ENVIRONMENT_ID}:${lanOrigin}@public`, `${lanOrigin}/`);
-    const entry = entryWithRoutes(relayOnly, [stale, PUBLIC, RELAY]);
-    expect(sendsTokenInClear([stale, PUBLIC, RELAY], stale)).toBe(true);
-    expect(ids(usableRoutes(entry))).toEqual(["public", "relay"]);
+    const entry = entryWithRoutes(lanEntry, [stale, PUBLIC, SSH]);
+    expect(sendsTokenInClear([stale, PUBLIC, SSH], stale)).toBe(true);
+    expect(ids(usableRoutes(entry))).toEqual(["public", "ssh"]);
     const routes = mergeLearnedRoutes({
       entry,
-      activeRoute: RELAY,
+      activeRoute: PUBLIC,
       reported: [{ kind: "lan", httpBaseUrl: `${lanOrigin}/` }],
       allowInsecure: true,
     });
-    // The stale route is gone; the address is learned again with Rudy Connect's credential.
-    expect(ids(routes)).toEqual([`learned:${ENVIRONMENT_ID}:${lanOrigin}`, "public", "relay"]);
-    expect(profileOf(routes![0]!)).toMatchObject({ authorization: "t3-connect" });
-  });
-
-  it("learns plain HTTP LAN addresses over a token paired over plain HTTP", () => {
-    const entry = entryWithRoutes(relayOnly, [LAN, RELAY]);
-    const routes = mergeLearnedRoutes({
-      entry,
-      activeRoute: LAN,
-      reported: [{ kind: "lan", httpBaseUrl: "http://10.0.0.42:3773/" }],
-      allowInsecure: true,
-    });
-    expect(ids(routes)).toEqual([
-      "lan",
-      `learned:${ENVIRONMENT_ID}:http://10.0.0.42:3773@lan`,
-      "relay",
-    ]);
+    expect(ids(routes)).toEqual(["public", "ssh"]);
   });
 
   it("skips plain HTTP from an HTTPS page and never learns loopback", () => {
-    expect(
+    const merge = (allowInsecure: boolean, httpBaseUrl: string) =>
       mergeLearnedRoutes({
-        entry: relayOnly,
-        activeRoute: RELAY,
-        reported: [
-          { httpBaseUrl: "http://192.168.1.10:3773/" },
-          { httpBaseUrl: "http://127.0.0.1:3773/" },
-        ],
-        allowInsecure: false,
-      }),
-    ).toBeNull();
+        entry: lanEntry,
+        activeRoute: LAN,
+        reported: [{ httpBaseUrl }],
+        allowInsecure,
+      });
+    expect(merge(false, "http://10.0.0.42:3773/")).toBeNull();
+    expect(merge(true, "http://127.0.0.1:3773/")).toBeNull();
   });
 
   it("removes learned routes along with the route whose credential they borrow", () => {
-    const overRelay = mergeLearnedRoutes({
-      entry: relayOnly,
-      activeRoute: RELAY,
-      reported: [{ httpBaseUrl: "http://192.168.1.10:3773/" }],
-      allowInsecure: true,
-    })!;
-    expect(routesAfterRemoving(overRelay, "relay")).toEqual([]);
-
-    const paired: ConnectionCatalogEntry = {
-      ...relayOnly,
-      target: LAN.target,
-      profile: LAN.profile,
-      alternateRoutes: [RELAY],
-    };
-    const overLan = mergeLearnedRoutes({
-      entry: paired,
-      activeRoute: LAN,
-      reported: [{ httpBaseUrl: "https://desk.tail1234.ts.net/" }],
-      allowInsecure: true,
-    })!;
-    expect(ids(routesAfterRemoving(overLan, "lan"))).toEqual(["relay"]);
-    expect(ids(routesAfterRemoving(overLan, "relay"))).toHaveLength(2);
+    const routes = learnOverLan(lanEntry, [{ httpBaseUrl: "https://desk.tail1234.ts.net/" }]);
+    expect(ids(routesAfterRemoving(routes, "lan"))).toEqual(["ssh"]);
+    expect(ids(routesAfterRemoving(routes, "ssh"))).toHaveLength(2);
   });
 
   it("keeps pull request routing trust when a route is learned", () => {
-    const learned = mergeLearnedRoutes({
-      entry: relayOnly,
-      activeRoute: RELAY,
-      reported: [{ httpBaseUrl: "http://192.168.1.10:3773/" }],
-      allowInsecure: true,
-    })!;
-    const withLearned: ConnectionCatalogEntry = {
-      ...relayOnly,
-      target: learned[0]!.target,
-      profile: learned[0]!.profile,
-      alternateRoutes: learned.slice(1),
-    };
-    expect(pullRequestRoutingConnectionKey(withLearned)).toBe(
-      pullRequestRoutingConnectionKey(relayOnly),
+    const routes = learnOverLan(lanEntry, [{ httpBaseUrl: "http://10.0.0.42:3773/" }]);
+    expect(routes).toHaveLength(3);
+    expect(pullRequestRoutingConnectionKey(entryWithRoutes(lanEntry, routes))).toBe(
+      pullRequestRoutingConnectionKey(lanEntry),
     );
   });
 
-  it("keeps the Rudy Connect credential when learning over a learned Rudy Connect route", () => {
-    const first = mergeLearnedRoutes({
-      entry: relayOnly,
-      activeRoute: RELAY,
-      reported: [{ httpBaseUrl: "http://192.168.1.10:3773/" }],
-      allowInsecure: true,
-    })!;
-    const learnedLan = first[0]!;
-    const entry: ConnectionCatalogEntry = {
-      ...relayOnly,
-      target: learnedLan.target,
-      profile: learnedLan.profile,
-      alternateRoutes: first.slice(1),
-    };
+  it("keeps borrowing the paired token when learning over a learned route", () => {
+    const first = learnOverLan(lanEntry, [{ httpBaseUrl: "http://10.0.0.42:3773/" }]);
+    const active = first[1];
+    if (active === undefined) {
+      throw new Error("Expected a learned route.");
+    }
     const next = mergeLearnedRoutes({
-      entry,
-      activeRoute: learnedLan,
+      entry: entryWithRoutes(lanEntry, first),
+      activeRoute: active,
       reported: [
-        { httpBaseUrl: "http://192.168.1.10:3773/" },
+        { httpBaseUrl: "http://10.0.0.42:3773/" },
         { httpBaseUrl: "https://desk.tail1234.ts.net/" },
       ],
       allowInsecure: true,
-    })!;
-    for (const route of next.filter((candidate) => connectionRouteKind(candidate) !== "relay")) {
-      expect(profileOf(route)).toMatchObject({ authorization: "t3-connect" });
-      expect(connectionRouteId(route.target)).not.toContain("@");
-    }
+    });
+    expect(ids(next)).toEqual([
+      "lan",
+      `learned:${ENVIRONMENT_ID}:http://10.0.0.42:3773@lan`,
+      `learned:${ENVIRONMENT_ID}:https://desk.tail1234.ts.net@lan`,
+      "ssh",
+    ]);
   });
 });

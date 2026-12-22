@@ -812,7 +812,7 @@ export const layerAttachmentUploadRoute = HttpRouter.add(
     }
 
     const large = claims.sizeBytes > PROVIDER_SEND_TURN_MAX_FILE_BYTES;
-    // A relay or tunnel has its own body limit, and the bytes travel on this request.
+    // A tunnel has its own body limit, and the bytes travel on this request.
     if (large && !isDirectRouteRequest(request)) {
       return HttpServerResponse.text("This connection accepts files up to 50 MB.", {
         status: 413,

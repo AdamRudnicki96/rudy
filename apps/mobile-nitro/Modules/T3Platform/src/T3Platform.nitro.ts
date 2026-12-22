@@ -8,14 +8,12 @@ export interface NetworkPath {
   readonly kind: string;
 }
 
-/** What the relay needs to know about this build to reach it with pushes. */
+/** The installed build and the device it runs on. */
 export interface AppBuild {
   readonly bundleId: string;
   readonly version: string;
   readonly systemVersion: string;
   readonly deviceName: string;
-  /** `sandbox` for Debug builds, `production` for Release (TestFlight and the App Store). */
-  readonly apsEnvironment: string;
 }
 
 /** A prefetched startup HTTP GET response captured before JS booted. */
@@ -169,24 +167,6 @@ export declare class T3Platform extends HybridObject {
    */
   setOpenURLListener(listener: ((url: string) => void) | undefined): void;
 
-  /** `granted`, `denied` or `undetermined`. */
-  getNotificationPermission(): Promise<string>;
-
-  /** Asks for alerts, badges and sounds when undetermined; resolves the resulting permission. */
-  requestNotificationPermission(): Promise<string>;
-
-  /** Registers with APNs; resolves the device token as hex, or rejects with APNs' error. */
-  registerForPushNotifications(): Promise<string>;
-
-  /**
-   * Calls `listener` with the JSON of each opened notification's `body` (the relay's
-   * `{ environmentId, threadId, deepLink }`), starting with the tap that launched the app.
-   */
-  setNotificationResponseListener(listener: ((body: string) => void) | undefined): void;
-
-  /** A notification whose `deepLink` is this path is not shown while the app is in front. */
-  setForegroundSuppressedDeepLink(deepLink: string | undefined): void;
-
   /**
    * Streams accelerometer samples in g (gravity included) at ~20 Hz while set; stops the sensor
    * immediately when cleared (`undefined`). Used for shake detection in DevicePreview.
@@ -208,64 +188,14 @@ export declare class T3Platform extends HybridObject {
   registerFontAsset(assetName: string): boolean;
 
   /**
-   * Publishes a JSON widget snapshot for `kind` (`AgentActivity` or `SubscriptionUsage`) and asks
-   * the OS widget host to reload. `expiryTimestampsMs` schedules future refresh/expiry wakeups.
-   * Always performs disk/IPC work off the JS/main critical path.
+   * Publishes a JSON widget snapshot for `kind` (`SubscriptionUsage`) and asks the OS widget host to
+   * reload. `expiryTimestampsMs` schedules future refresh/expiry wakeups. Always performs disk/IPC
+   * work off the JS/main critical path.
    */
   setWidgetSnapshot(kind: string, json: string, expiryTimestampsMs: number[]): void;
 
   /** Whether the user has a widget of `kind` on a Home Screen. True when the OS cannot say. */
   hasInstalledWidget(kind: string): Promise<boolean>;
-
-  /** Whether iOS ActivityKit Live Activities (or Android notifications) are currently enabled. */
-  areLiveActivitiesEnabled(): boolean;
-
-  /**
-   * Starts a new `AgentActivity` Live Activity with initial `propsJson` and `staleDateMs` epoch
-   * timestamp. Returns the ActivityKit activity id, or `undefined` when unavailable.
-   */
-  startAgentLiveActivity(propsJson: string, staleDateMs: number): Promise<string | undefined>;
-
-  /** Updates an existing `AgentActivity` Live Activity by id. */
-  updateAgentLiveActivity(
-    activityId: string,
-    propsJson: string,
-    staleDateMs: number,
-  ): Promise<void>;
-
-  /** Immediately ends all active or ended `AgentActivity` Live Activities. */
-  endAllAgentLiveActivities(): Promise<void>;
-
-  /** Dismisses any `.ended` `AgentActivity` Live Activities still frozen on the Lock Screen. */
-  dismissEndedAgentLiveActivities(): void;
-
-  /** Returns ids of currently active or stale `AgentActivity` Live Activities. */
-  getActiveAgentLiveActivityIds(): string[];
-
-  /** Returns the current hex push token for `activityId`, or `undefined` if not yet minted. */
-  getAgentLiveActivityPushToken(activityId: string): string | undefined;
-
-  /**
-   * Observes Live Activity push token generation and rotation (`activityId`, `pushToken` hex).
-   * Pass `undefined` to stop listening.
-   */
-  setLiveActivityPushTokenListener(
-    listener: ((activityId: string, pushToken: string) => void) | undefined,
-  ): void;
-
-  /** Configures Android native agent-activity FCM push handling and ongoing Live Updates card. */
-  configureAndroidAgentNotifications(
-    deviceId: string,
-    userId: string,
-    scheme: string,
-    ongoingEnabled: boolean,
-  ): void;
-
-  /** Clears Android native agent-activity notifications and stored relay identity. */
-  clearAndroidAgentNotifications(): void;
-
-  /** Opens Android 16+ Live Update / promoted notification settings; returns false when unsupported. */
-  openAndroidLiveUpdateSettings(): boolean;
 
   /** Returns pending payloads handed off by the iOS Share Extension or Android Share Intent. */
   getIncomingSharePayloads(): IncomingSharePayload[];

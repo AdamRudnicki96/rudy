@@ -1,4 +1,5 @@
 export const WITHHELD = "[withheld]";
+// Older threads still hold the `/v1/hooks/` form a retired relay handed out, with the same token.
 const WEBHOOK_URL_TOKEN =
   /(\/(?:v1\/hooks\/[0-9a-f]{16}|api\/hooks)\/[^/\s"'\\]+\/)[A-Za-z0-9_-]+/g;
 

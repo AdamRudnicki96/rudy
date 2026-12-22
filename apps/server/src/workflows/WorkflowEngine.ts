@@ -118,7 +118,6 @@ const DELIVERY_HEADERS = [
   "webhook-id",
   "idempotency-key",
 ];
-// The relay's limit for one hook, kept here too: a hook's URL can be called without the relay.
 const HOOK_RUNS_PER_MINUTE = 60;
 const CANCEL_WAITS = Duration.seconds(30);
 const decodeTurnWatch = Schema.decodeUnknownEffect(Schema.toCodecJson(TurnWatch));
@@ -740,7 +739,6 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
       const key =
         authored ??
         (sent === undefined ? undefined : `${sent}:${delivery.request.headers[sent]}`) ??
-        delivery.deliveryId ??
         (yield* random.uuidV4());
       const idempotencyKey = `hook:${hook.hookId}:${key}`;
       // A retry of a run that exists starts nothing, so it takes none of the minute.

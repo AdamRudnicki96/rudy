@@ -30,7 +30,6 @@ import {
   ThreadId,
   TurnItemId,
   isLiveSubagentShell,
-  isListedThreadLineage,
 } from "@t3tools/contracts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -46,7 +45,6 @@ import * as Schema from "effect/Schema";
 import * as Tracer from "effect/Tracer";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Statement from "effect/sql/Statement";
-import { projectThreadAwarenessV2 } from "@t3tools/shared/agentAwareness";
 import { MCP_APP_OUTPUT_KEY } from "@t3tools/shared/mcpApp";
 
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -130,38 +128,6 @@ const assertShellIndexCoversShells = Effect.fnUntraced(function* () {
   const snapshot = yield* store.getShellSnapshot();
   const shells = snapshot.threads;
   const index = yield* store.listActiveShellIndex();
-  const { tracer, statements, queryTransactions } = traceSqlStatements();
-  const activity = yield* store.getAgentAwarenessSnapshot().pipe(Effect.withTracer(tracer));
-  const awareness = (thread: Parameters<typeof projectThreadAwarenessV2>[0]["thread"]) =>
-    projectThreadAwarenessV2({
-      environmentId: EnvironmentId.make("test"),
-      project: { title: "Test" },
-      thread,
-    });
-  assert.deepEqual(
-    activity.threads.map(awareness),
-    shells.filter((thread) => isListedThreadLineage(thread.lineage)).map(awareness),
-  );
-  assert.deepEqual(
-    activity.threads.map((thread) => [thread.id, thread.projectId, thread.latestRunCompletedAt]),
-    shells
-      .filter((thread) => isListedThreadLineage(thread.lineage))
-      .map((thread) => [thread.id, thread.projectId, thread.latestRunCompletedAt]),
-  );
-  assert.isFalse(statements.some((statement) => /COUNT\(\*\)|GROUP BY/i.test(statement)));
-  assert.isTrue(queryTransactions.every((transaction) => transaction !== null));
-  assert.equal(new Set(queryTransactions).size, 1);
-  for (const shell of [...shells, ...snapshot.archivedThreads]) {
-    const targeted = yield* store
-      .getAgentAwarenessSnapshot(shell.id)
-      .pipe(Effect.withTracer(tracer));
-    assert.deepEqual(targeted.threads.map(awareness), [awareness(shell)]);
-    assert.deepEqual(targeted.threads[0]?.archivedAt, shell.archivedAt);
-  }
-  assert.isFalse(statements.some((statement) => /COUNT\(\*\)|GROUP BY/i.test(statement)));
-  // The relay reads this per thread event; the event log is not awareness state.
-  assert.isFalse(statements.some((statement) => /\borchestration_events\b/i.test(statement)));
-
   const iso = (value: DateTime.Utc | null | undefined) =>
     value == null ? null : DateTime.formatIso(value);
   const trimmed = (
@@ -377,7 +343,6 @@ it.effect("routes full projection reads to readers and retains uncommitted write
       },
     });
     const { queries, trace } = traceSqlRouting();
-    yield* store.getAgentAwarenessSnapshot().pipe(trace);
     const projection = yield* store.getThreadProjection(threadId).pipe(trace);
     assert.equal(projection.thread.id, threadId);
     assert.deepEqual(
@@ -449,12 +414,6 @@ it.effect("routes full projection reads to readers and retains uncommitted write
         assert.equal(
           (yield* store.getMessagesById(threadId, [messageId])).get(messageId)?.text,
           "Uncommitted message",
-        );
-        assert.equal(
-          (yield* store.getAgentAwarenessSnapshot()).threads.find(
-            (thread) => thread.id === threadId,
-          )?.title,
-          "Uncommitted title",
         );
         assert.equal(
           (yield* store.getThreadProjection(threadId)).thread.title,
@@ -12824,302 +12783,6 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
   );
 
   it.effect(
-    "getAgentAwarenessSnapshot filters catch-up candidates by live work and completedAfter cutoff",
-    () =>
-      Effect.gen(function* () {
-        const store = yield* ProjectionStore.ProjectionStoreV2;
-        const projectId = ProjectId.make("project:awareness-catchup");
-        const cutoff = DateTime.makeUnsafe("2026-09-29T14:00:00.000Z");
-        const beforeCutoff = DateTime.makeUnsafe("2026-09-29T13:59:59.000Z");
-        const afterCutoff = DateTime.makeUnsafe("2026-09-29T14:00:01.000Z");
-
-        const idleOldId = ThreadId.make("thread:awareness-catchup:idle-old");
-        const exactCutoffId = ThreadId.make("thread:awareness-catchup:exact-cutoff");
-        const recentCompletedId = ThreadId.make("thread:awareness-catchup:recent-completed");
-        const runningParentId = ThreadId.make("thread:awareness-catchup:running-parent");
-        const liveChildId = ThreadId.make("thread:awareness-catchup:live-child");
-        const idleChildId = ThreadId.make("thread:awareness-catchup:idle-child");
-        const delegatedDeliveryParentId = ThreadId.make(
-          "thread:awareness-catchup:delegated-delivery-parent",
-        );
-
-        const createThread = (
-          id: ThreadId,
-          at: DateTime.Utc,
-          lineage: {
-            readonly parentThreadId: ThreadId | null;
-            readonly relationshipToParent: "subagent" | null;
-            readonly rootThreadId: ThreadId;
-          },
-        ) =>
-          store.apply({
-            id: EventId.make(`event:awareness-catchup:thread:${id}`),
-            type: "thread.created",
-            threadId: id,
-            occurredAt: at,
-            payload: {
-              createdBy: "user",
-              creationSource: "web",
-              id,
-              projectId,
-              title: id,
-              providerInstanceId,
-              modelSelection,
-              runtimeMode: "full-access",
-              interactionMode: "default",
-              branch: null,
-              worktreePath: null,
-              activeProviderThreadId: null,
-              lineage,
-              forkedFrom: null,
-              createdAt: at,
-              updatedAt: at,
-              archivedAt: null,
-              settledOverride: null,
-              settledAt: null,
-              lastVisitedAt: null,
-              deletedAt: null,
-            },
-          });
-
-        const createRun = (
-          threadId: ThreadId,
-          status: "completed" | "running",
-          completedAt: DateTime.Utc | null,
-          occurredAt: DateTime.Utc = completedAt ?? afterCutoff,
-        ) =>
-          store.apply({
-            id: EventId.make(`event:awareness-catchup:run:${threadId}`),
-            type: "run.created",
-            threadId,
-            runId: RunId.make(`run:awareness-catchup:${threadId}`),
-            driver,
-            providerInstanceId,
-            occurredAt,
-            payload: {
-              id: RunId.make(`run:awareness-catchup:${threadId}`),
-              threadId,
-              ordinal: 1,
-              providerInstanceId,
-              modelSelection,
-              providerThreadId: null,
-              userMessageId: MessageId.make(`message:awareness-catchup:${threadId}`),
-              rootNodeId: null,
-              activeAttemptId: null,
-              status,
-              requestedAt: beforeCutoff,
-              startedAt: beforeCutoff,
-              completedAt,
-              checkpointId: null,
-              contextHandoffId: null,
-            },
-          });
-
-        yield* createThread(idleOldId, beforeCutoff, {
-          parentThreadId: null,
-          relationshipToParent: null,
-          rootThreadId: idleOldId,
-        });
-        yield* createRun(idleOldId, "completed", beforeCutoff);
-
-        yield* createThread(exactCutoffId, cutoff, {
-          parentThreadId: null,
-          relationshipToParent: null,
-          rootThreadId: exactCutoffId,
-        });
-        yield* createRun(exactCutoffId, "completed", cutoff);
-
-        // Keep updatedAt before cutoff so only the run completion proves recency.
-        yield* createThread(recentCompletedId, beforeCutoff, {
-          parentThreadId: null,
-          relationshipToParent: null,
-          rootThreadId: recentCompletedId,
-        });
-        yield* createRun(recentCompletedId, "completed", afterCutoff, beforeCutoff);
-
-        yield* createThread(runningParentId, afterCutoff, {
-          parentThreadId: null,
-          relationshipToParent: null,
-          rootThreadId: runningParentId,
-        });
-        yield* createRun(runningParentId, "running", null);
-
-        yield* createThread(liveChildId, beforeCutoff, {
-          parentThreadId: runningParentId,
-          relationshipToParent: "subagent",
-          rootThreadId: runningParentId,
-        });
-        yield* createRun(liveChildId, "running", null);
-
-        yield* createThread(idleChildId, afterCutoff, {
-          parentThreadId: runningParentId,
-          relationshipToParent: "subagent",
-          rootThreadId: runningParentId,
-        });
-        yield* createRun(idleChildId, "completed", afterCutoff);
-
-        // Older completed parent with a claimed app-owned delegated task delivery still holds running.
-        const delegatedRunId = RunId.make(`run:awareness-catchup:${delegatedDeliveryParentId}`);
-        const delegatedRootNodeId = NodeId.make("node:awareness-catchup:root");
-        const delegatedTaskId = NodeId.make("subagent:awareness-catchup:claimed");
-        yield* createThread(delegatedDeliveryParentId, beforeCutoff, {
-          parentThreadId: null,
-          relationshipToParent: null,
-          rootThreadId: delegatedDeliveryParentId,
-        });
-        yield* store.apply({
-          id: EventId.make(`event:awareness-catchup:run:${delegatedDeliveryParentId}`),
-          type: "run.created",
-          threadId: delegatedDeliveryParentId,
-          runId: delegatedRunId,
-          driver,
-          providerInstanceId,
-          occurredAt: beforeCutoff,
-          payload: {
-            id: delegatedRunId,
-            threadId: delegatedDeliveryParentId,
-            ordinal: 1,
-            providerInstanceId,
-            modelSelection,
-            providerThreadId: null,
-            userMessageId: MessageId.make(`message:awareness-catchup:${delegatedDeliveryParentId}`),
-            rootNodeId: delegatedRootNodeId,
-            activeAttemptId: null,
-            status: "completed",
-            requestedAt: beforeCutoff,
-            startedAt: beforeCutoff,
-            completedAt: beforeCutoff,
-            checkpointId: null,
-            contextHandoffId: null,
-            delegatedCompletion: {
-              disposition: "open",
-              nextGeneration: 2,
-              delivery: {
-                generation: 1,
-                messageId: MessageId.make("message:awareness-catchup:delivery"),
-                taskIds: [delegatedTaskId],
-              },
-            },
-          },
-        });
-        yield* store.apply({
-          id: EventId.make("event:awareness-catchup:subagent:claimed"),
-          type: "subagent.updated",
-          threadId: delegatedDeliveryParentId,
-          runId: delegatedRunId,
-          nodeId: delegatedTaskId,
-          driver,
-          providerInstanceId,
-          occurredAt: beforeCutoff,
-          payload: {
-            id: delegatedTaskId,
-            threadId: delegatedDeliveryParentId,
-            runId: delegatedRunId,
-            parentNodeId: delegatedRootNodeId,
-            origin: "app_owned",
-            createdBy: "agent",
-            driver,
-            providerInstanceId,
-            providerThreadId: null,
-            childThreadId: null,
-            nativeTaskRef: null,
-            prompt: "Finish task",
-            title: "Claimed delegate",
-            model: null,
-            completionWake: "always",
-            completionDelivery: { state: "claimed", observedByRunId: null },
-            status: "completed",
-            result: null,
-            startedAt: beforeCutoff,
-            completedAt: beforeCutoff,
-            updatedAt: beforeCutoff,
-          },
-        });
-        yield* store.apply({
-          id: EventId.make("event:awareness-catchup:item:claimed"),
-          type: "turn-item.updated",
-          threadId: delegatedDeliveryParentId,
-          runId: delegatedRunId,
-          nodeId: delegatedTaskId,
-          driver,
-          providerInstanceId,
-          occurredAt: beforeCutoff,
-          payload: {
-            id: TurnItemId.make("item:awareness-catchup:claimed"),
-            type: "subagent",
-            threadId: delegatedDeliveryParentId,
-            runId: delegatedRunId,
-            nodeId: delegatedTaskId,
-            providerThreadId: null,
-            providerTurnId: null,
-            nativeItemRef: null,
-            parentItemId: null,
-            ordinal: 1,
-            status: "completed",
-            title: "Claimed delegate",
-            startedAt: beforeCutoff,
-            completedAt: beforeCutoff,
-            updatedAt: beforeCutoff,
-            subagentId: delegatedTaskId,
-            origin: "app_owned",
-            driver,
-            providerInstanceId,
-            childThreadId: null,
-            prompt: "Finish task",
-            result: null,
-          },
-        });
-
-        const awarenessStatements: Array<readonly [string, ReadonlyArray<unknown>]> = [];
-        const filtered = yield* store
-          .getAgentAwarenessSnapshot(undefined, {
-            completedAfter: DateTime.formatIso(cutoff),
-          })
-          .pipe(
-            Effect.provideService(Statement.CurrentTransformer, (statement) => {
-              awarenessStatements.push(statement.compile());
-              return Effect.succeed(statement);
-            }),
-          );
-        const matched = filtered.threads.filter((thread) => thread.projectId === projectId);
-        assert.deepEqual(
-          matched.map((thread) => thread.id),
-          [delegatedDeliveryParentId, recentCompletedId, runningParentId, liveChildId],
-        );
-        const delegatedParent = matched.find((thread) => thread.id === delegatedDeliveryParentId);
-        assert.isNotEmpty(delegatedParent?.pendingBackgroundTasks ?? []);
-
-        const sql = yield* SqlClient.SqlClient;
-        const [recentThreadRow] = yield* sql<{ readonly updated_at: string }>`
-          SELECT updated_at FROM orchestration_v2_projection_threads
-          WHERE thread_id = ${recentCompletedId}
-        `;
-        assert.equal(recentThreadRow?.updated_at, DateTime.formatIso(beforeCutoff));
-        const [candidateQuery, candidateParams] = awarenessStatements.find(([statement]) =>
-          statement.includes("$.delegatedCompletion.delivery"),
-        )!;
-        const plan = (yield* sql.unsafe<{ readonly detail: string }>(
-          `EXPLAIN QUERY PLAN ${candidateQuery}`,
-          candidateParams,
-        )).map((row) => row.detail);
-        assert.isTrue(
-          plan.some((detail) =>
-            detail.includes("USING INDEX orchestration_v2_projection_runs_delegated_delivery_idx"),
-          ),
-          `Expected delegated delivery partial index in awareness catch-up query, got: ${plan.join(" | ")}`,
-        );
-        assert.isTrue(
-          plan.some((detail) =>
-            /USING INDEX orchestration_v2_projection_runs_last_executed_idx \(thread_id=\? AND <expr>=\? AND completed_at>\?\)/.test(
-              detail,
-            ),
-          ),
-          `Expected completedAfter seek keys in awareness catch-up query, got: ${plan.join(" | ")}`,
-        );
-      }),
-  );
-
-  it.effect(
     "getThreadRecords filters a message's current run and first user_message item through the message index",
     () =>
       Effect.gen(function* () {
@@ -16594,30 +16257,6 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
         const bytecode = yield* sql.unsafe<{ readonly p4: string | null }>(`EXPLAIN ${query}`);
         assert.isFalse(
           bytecode.some((op) => typeof op.p4 === "string" && op.p4.includes("$.delegatedFrom")),
-        );
-
-        const awarenessTrace = traceSqlStatements();
-        yield* store.getAgentAwarenessSnapshot().pipe(Effect.withTracer(awarenessTrace.tracer));
-        const awarenessQuery = awarenessTrace.statements.find((statement) =>
-          statement.includes("FROM orchestration_v2_projection_threads t"),
-        );
-        assert.isDefined(awarenessQuery);
-        const awarenessPlan = (yield* sql.unsafe<{ readonly detail: string }>(
-          `EXPLAIN QUERY PLAN ${awarenessQuery}`,
-        ))
-          .map((row) => row.detail)
-          .join("\n");
-        assert.include(awarenessPlan, "orchestration_v2_projection_threads_active_shell_idx");
-        const awarenessBytecode = yield* sql.unsafe<{ readonly p4: string | null }>(
-          `EXPLAIN ${awarenessQuery}`,
-        );
-        assert.isFalse(
-          awarenessBytecode.some(
-            (op) =>
-              typeof op.p4 === "string" &&
-              (op.p4.includes("$.lineage.relationshipToParent") ||
-                op.p4.includes("$.lineage.sideChat")),
-          ),
         );
 
         const unsettledTrace = traceSqlStatements();

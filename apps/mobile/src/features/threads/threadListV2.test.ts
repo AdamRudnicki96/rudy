@@ -83,7 +83,7 @@ describe("layoutThreadListV2RowMenuActions", () => {
         "move-up",
         "move-down",
       ),
-      handOff: actions("continue-elsewhere", "share-guest"),
+      handOff: actions("continue-elsewhere"),
       trailing: actions("copy-thread", "copy-thread-id", "auto-settle", "archive"),
       destructive: actions("delete"),
     };
@@ -103,7 +103,7 @@ describe("layoutThreadListV2RowMenuActions", () => {
       "mark-unread",
       "regenerate-title",
       "organize-menu",
-      "hand-off-menu",
+      "continue-elsewhere",
       "copy-thread",
       "copy-thread-id",
       "auto-settle",
@@ -126,7 +126,6 @@ describe("layoutThreadListV2RowMenuActions", () => {
     const singleChild = layoutThreadListV2RowMenuActions({
       ...full,
       organize: actions("arrange"),
-      handOff: actions("continue-elsewhere"),
     });
     expect(
       singleChild.find((action) => action.id === "more")?.subactions?.map((a) => a.id),
@@ -243,18 +242,6 @@ describe("resolveThreadListV2Status", () => {
     expect(resolveThreadListV2Status(failed)).toBe("failed");
     expect(resolveThreadListV2RowStatus(failed)).toBe("ready");
     expect(resolveThreadListV2RowStatus({ ...failed, lastVisitedAt: null })).toBe("failed");
-  });
-
-  it("shows a waiting guest message as Request, after the agent's own requests", () => {
-    const thread = presentThreadShell(
-      environmentId,
-      decodeThreadShell(makeRawThreadShell({ status: "running" })),
-    );
-    const guest = { ...thread, pendingGuestMessageCount: 1 };
-
-    expect(resolveThreadListV2Status(guest)).toBe("request");
-    expect(resolveThreadListV2Status({ ...guest, hasPendingUserInput: true })).toBe("input");
-    expect(resolveThreadListV2Status({ ...guest, hasPendingApprovals: true })).toBe("approval");
   });
 
   it.each([

@@ -20,8 +20,7 @@ import * as Schema from "effect/Schema";
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { resolveServerInstallation } from "../cli/invocation.ts";
-import { readAlwaysOn } from "../cloud/alwaysOn.ts";
-import { readAgentActivityPublishingActive } from "../cloud/config.ts";
+import { readAlwaysOn, trackUptime } from "../cloud/alwaysOn.ts";
 import { resolveServerSelfUpdateCapability } from "../cloud/selfUpdate.ts";
 import { resolveServiceLauncherMode } from "../cloud/serviceLauncherClient.ts";
 import * as ServerConfig from "../config.ts";
@@ -321,7 +320,6 @@ export const make = Effect.gen(function* () {
       runScopedThreadWait: true,
       mcpApprovalCodes: true,
       peerLinkPairingCodes: true,
-      mcpHostedApproval: true,
       shellThreadFamilies: true,
       shellOlderSettled: true,
       htmlPreviewTheme: true,
@@ -329,25 +327,22 @@ export const make = Effect.gen(function* () {
     },
   };
 
-  // Publishing opt-in, relay links and uptime change at runtime (also from the `t3 connect` CLI),
-  // so they are read per request. The descriptor is the clients' liveness probe: when file I/O
-  // stalls, answer with the last values read and keep one shared read in flight instead of hanging.
+  yield* trackUptime(secrets).pipe(Effect.forkScoped);
+
+  // Uptime changes at runtime, so it is read per request. The descriptor is the clients' liveness
+  // probe: when file I/O stalls, answer with the last value read and keep one shared read in
+  // flight instead of hanging.
   const scope = yield* Effect.scope;
-  const readRuntimeFields = Effect.all({
-    agentActivityPublishing: readAgentActivityPublishingActive(secrets),
-    alwaysOn: readAlwaysOn(secrets),
-  });
-  type RuntimeFields = Effect.Success<typeof readRuntimeFields>;
-  let lastRuntimeFields: RuntimeFields = { agentActivityPublishing: false, alwaysOn: undefined };
-  let pendingRead: Deferred.Deferred<RuntimeFields> | undefined;
+  let lastAlwaysOn: boolean | undefined;
+  let pendingRead: Deferred.Deferred<boolean | undefined> | undefined;
   const startRead = Effect.suspend(() => {
     if (pendingRead !== undefined) return Effect.succeed(pendingRead);
-    const read = Deferred.makeUnsafe<RuntimeFields>();
+    const read = Deferred.makeUnsafe<boolean | undefined>();
     pendingRead = read;
-    return readRuntimeFields.pipe(
-      Effect.tap((fields) =>
+    return readAlwaysOn(secrets).pipe(
+      Effect.tap((value) =>
         Effect.sync(() => {
-          lastRuntimeFields = fields;
+          lastAlwaysOn = value;
         }),
       ),
       Effect.ensuring(
@@ -360,9 +355,9 @@ export const make = Effect.gen(function* () {
       Effect.as(read),
     );
   }).pipe(Effect.uninterruptible);
-  const runtimeFields = startRead.pipe(
+  const currentAlwaysOn = startRead.pipe(
     Effect.flatMap((read) => Deferred.await(read).pipe(Effect.timeoutOption("1 second"))),
-    Effect.map(Option.getOrElse(() => lastRuntimeFields)),
+    Effect.map(Option.getOrElse(() => lastAlwaysOn)),
   );
 
   // A settings `environmentName` renames this environment live; empty uses the machine's name.
@@ -381,10 +376,12 @@ export const make = Effect.gen(function* () {
   return ServerEnvironment.of({
     getEnvironmentId: Effect.succeed(environmentId),
     getDescriptor: Effect.gen(function* () {
-      const [{ label: machineLabel, machine }, { agentActivityPublishing, alwaysOn }, name] =
-        yield* Effect.all([Fiber.join(hostMetadataFiber), runtimeFields, environmentName], {
+      const [{ label: machineLabel, machine }, alwaysOn, name] = yield* Effect.all(
+        [Fiber.join(hostMetadataFiber), currentAlwaysOn, environmentName],
+        {
           concurrency: "unbounded",
-        });
+        },
+      );
       return {
         ...baseDescriptor,
         label: name || machineLabel,
@@ -394,7 +391,6 @@ export const make = Effect.gen(function* () {
           ...(machine === null ? {} : { machine }),
         },
         ...(alwaysOn === undefined ? {} : { alwaysOn }),
-        capabilities: { ...baseDescriptor.capabilities, agentActivityPublishing },
       };
     }),
   });

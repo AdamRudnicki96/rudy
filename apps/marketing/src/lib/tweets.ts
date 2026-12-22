@@ -80,11 +80,6 @@ export const tweets = [
     link: "https://x.com/ex0t1clol/status/2054666870008021197",
   },
   {
-    handle: "mweinbach",
-    content: "T3 Code with connect in just a web browser is so killer I love it so much",
-    link: "https://x.com/mweinbach/status/2077595624707395636",
-  },
-  {
     handle: "ryanrhughes",
     content:
       "I think I've finally found the one AI harness to steal me away from the terminal — @t3dotcodes.",

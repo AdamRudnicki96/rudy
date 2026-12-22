@@ -26,13 +26,6 @@ describe("rebrandLine", () => {
 });
 
 describe("rebrandText", () => {
-  it("keeps troubleshooting headings that upstream clients link to", () => {
-    const text = "## T3 Connect returned an error\nT3 Connect said no.";
-    expect(rebrandText(text, "docs/user/t3-connect-troubleshooting.md")).toBe(
-      "## T3 Connect returned an error\nRudy Connect said no.",
-    );
-  });
-
   it("keeps legacy profile names only where user data is migrated", () => {
     const line = 'path.join(directory, "T3 Code (Alpha)")';
     expect(rebrandText(line, "apps/desktop/src/app/DesktopUserData.test.ts")).toBe(line);

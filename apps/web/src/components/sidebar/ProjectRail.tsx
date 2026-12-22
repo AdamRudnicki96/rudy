@@ -53,7 +53,6 @@ const RAIL_TILE_SELECTED_CLASS_NAME =
 const ATTENTION_BADGE_CLASS_NAME: Record<ProjectRailAttentionNeed, string> = {
   approval: "bg-warning text-black",
   input: "bg-indigo-500 text-white",
-  request: "bg-guest text-white",
   limited: "bg-warning text-black",
 };
 
@@ -285,14 +284,6 @@ function RailProject(props: RailProjectProps): ReactElement {
         return gt`${plural(
           { count },
           { one: part`${{ count }} question`, other: part`${{ count }} questions` },
-        )}`;
-      case "request":
-        return gt`${plural(
-          { count },
-          {
-            one: part`${{ count }} guest request`,
-            other: part`${{ count }} guest requests`,
-          },
         )}`;
       case "limited":
         return gt`${plural(

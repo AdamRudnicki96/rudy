@@ -20,9 +20,9 @@ const sections = [
   title="Privacy Policy | T3 Code"
   description="How T3 Tools, Inc. handles information when you use T3 Code, app.t3.codes, and t3.codes."
   heading="T3 Code Privacy Policy"
-  lede="This Privacy Policy describes how T3 Tools, Inc. collects, uses, and shares personal information when you use the T3 Code desktop, mobile, and hosted web applications, visit the t3.codes marketing site, or use the optional T3 Connect service."
-  effectiveDate="2026-11-27"
-  lastUpdated="2026-11-27"
+  lede="This Privacy Policy describes how T3 Tools, Inc. collects, uses, and shares personal information when you use the T3 Code desktop, mobile, and hosted web applications or visit the t3.codes marketing site."
+  effectiveDate="2026-12-21"
+  lastUpdated="2026-12-21"
   sections={sections}
 >
   <section id="introduction">
@@ -31,9 +31,9 @@ const sections = [
           <p>
             This Privacy Policy (the “Policy”) describes how T3 Tools, Inc. (the “Company,” “T3
             Tools,” “we,” or “us”) collects, uses, and shares personal information when you use the T3
-            Code desktop and mobile applications, the hosted T3 Code web application located at
-            {" "}<a href="https://app.t3.codes">https://app.t3.codes</a>, or the optional T3 Connect
-            service (together, the “Services”), or visit the T3 Code marketing website located at
+            Code desktop and mobile applications or the hosted T3 Code web application located at
+            {" "}<a href="https://app.t3.codes">https://app.t3.codes</a>
+            (together, the “Services”), or visit the T3 Code marketing website located at
             {" "}<a href="https://t3.codes">https://t3.codes</a> (the “Site”). This Policy applies to
             personal information we collect through the Site and the Services, as well as personal
             information you provide to us directly.
@@ -41,9 +41,9 @@ const sections = [
           <p>
             By using the Site or the Services, you acknowledge the practices described in this
             Policy. If you do not agree with this Policy, please do not use the Site or the Services.
-            This Policy does not govern third-party coding agents, artificial-intelligence providers,
-            identity providers, or environments that you choose to connect to T3 Code; those third
-            parties process information under their own terms and privacy policies.
+            This Policy does not govern third-party coding agents, artificial-intelligence
+            providers, or environments that you choose to connect to T3 Code; those third parties
+            process information under their own terms and privacy policies.
           </p>
         </section>
 
@@ -63,31 +63,12 @@ const sections = [
           </p>
           <ul>
             <li>
-              <strong>Account information.</strong> If you create or sign in to a T3 account, we
-              receive general identifiers and profile information from our authentication provider
-              and the identity provider you select. This may include your name, email address,
-              profile image, user ID, sign-in method, and authentication credentials or tokens.
-            </li>
-            <li>
-              <strong>Environment and device information.</strong> If you enable T3 Connect, we
-              process information needed to connect and secure your environments and devices,
-              including identifiers, labels you assign, public keys, connection endpoints,
-              credential hashes, connection status, app and operating-system versions, and
-              notification preferences.
-            </li>
-            <li>
-              <strong>Agent activity and notifications.</strong> If you enable notifications or Live
-              Activities, we process push tokens and limited activity information needed to provide
-              those features, such as project and thread titles, model name, status, and activity
-              headline.
-            </li>
-            <li>
               <strong>Product usage data.</strong> By default, T3 Code sends us pseudonymous product
               usage data, such as which provider and model a turn used, whether it succeeded, and
               your app version and operating system. Events are linked to a hashed random install
-              ID, hashed random IDs of the devices that connect to it, and, when you are signed in to
-              T3 Connect, a hashed account ID. We use this data to improve the product. You can turn
-              this off at any time; see “Product Usage Data” under Your Choices below.
+              ID and hashed random IDs of the devices that connect to it. We use this data to
+              improve the product. You can turn this off at any time; see “Product Usage Data”
+              under Your Choices below.
             </li>
             <li>
               <strong>Agent feedback reports.</strong> If you turn on Agent feedback in Settings,
@@ -99,24 +80,11 @@ const sections = [
               remotes, and secret-like strings are removed before a report is saved.
             </li>
             <li>
-              <strong>Held webhooks.</strong> If you turn on holding webhooks while your environment
-              is offline, T3 Connect stores incoming webhook requests to your scheduled tasks,
-              including their headers and body, for up to 24 hours so they can be delivered when
-              the environment reconnects.
-            </li>
-            <li>
-              <strong>T3 Chat account linking.</strong> If you link a T3 Chat account to your T3
-              account, we send your T3 account user ID and its primary email address to T3 Chat to
-              verify the link and apply your T3 Chat plan to T3 Connect.
-            </li>
-            <li>
               <strong>Mobile crash reports and diagnostics.</strong> By default, the mobile app
               sends crash and error reports, which contain the error message, stack trace, app
               version, and device model and operating-system version, along with startup timings,
-              under a random ID for the install. It also sends connection traces when it connects
-              through T3 Connect, which contain step timings, error types, an app-session ID, and
-              the app version. These never include your threads, prompts, or code. You can turn
-              each off; see “Product Usage Data” under Your Choices below.
+              under a random ID for the install. These never include your threads, prompts, or
+              code. You can turn this off; see “Product Usage Data” under Your Choices below.
             </li>
             <li>
               <strong>Information you provide to us.</strong> We collect information that you choose
@@ -141,7 +109,7 @@ const sections = [
           <h3>Information We Get From Others</h3>
           <p>
             We may receive personal information from service providers that help us operate the
-            Services, such as authentication and identity providers, app stores, device-platform
+            Services, such as app stores, device-platform
             providers, and coding-agent providers you choose to use. We may combine this information
             with information we collect through the Site and the Services.
           </p>
@@ -173,10 +141,6 @@ const sections = [
               transcription provider you configure.
             </li>
             <li>
-              <strong>Notifications.</strong> Used only if you enable agent-status notifications or
-              Live Activities.
-            </li>
-            <li>
               <strong>Local network.</strong> Used to discover or connect to T3 Code environments
               accessible from your machine over the network.
             </li>
@@ -191,8 +155,6 @@ const sections = [
             services, we may use personal information for the following purposes:
           </p>
           <ul>
-            <li>To establish and verify your identity and authenticate your account;</li>
-            <li>To link and protect devices and environments and deliver optional notifications;</li>
             <li>To process and fulfill requests you make through the Services;</li>
             <li>To provide customer service and respond to support requests and feedback;</li>
             <li>To communicate with you about the Services and your relationship with us;</li>
@@ -244,12 +206,6 @@ const sections = [
             Those providers process information under their own terms and privacy policies.
           </p>
 
-          <h3>Accounts You Link</h3>
-          <p>
-            If you link a T3 Chat account, we share your T3 account user ID and primary email
-            address with T3 Chat to verify the link, as described above.
-          </p>
-
           <h3>Third-Party Service Providers</h3>
           <p>
             We use third-party service providers to help provide the Services and operate our
@@ -257,26 +213,11 @@ const sections = [
           </p>
           <ul class="provider-list">
             <li>
-              <strong>Clerk</strong> <em>(Clerk, Inc.)</em>.<br />
-              We use Clerk to provide account authentication.<br />
-              You can view Clerk's privacy policy here:{" "}<a href="https://clerk.com/legal/privacy"
-                >https://clerk.com/legal/privacy</a
-              >.
-            </li>
-            <li>
               <strong>Cloudflare</strong> <em>(Cloudflare, Inc.)</em>.<br />
-              We use Cloudflare for networking, T3 Connect infrastructure, and content delivery.<br />
+              We use Cloudflare for networking and content delivery.<br />
               You can view Cloudflare's privacy policy here:{" "}<a
                 href="https://www.cloudflare.com/policies/privacy/"
                 >https://www.cloudflare.com/policies/privacy/</a
-              >.
-            </li>
-            <li>
-              <strong>PlanetScale</strong> <em>(PlanetScale, Inc.)</em>.<br />
-              We use PlanetScale to host the database that supports T3 Connect.<br />
-              You can view PlanetScale's privacy policy here:{" "}<a
-                href="https://planetscale.com/legal/privacy"
-                >https://planetscale.com/legal/privacy</a
               >.
             </li>
             <li>
@@ -295,14 +236,6 @@ const sections = [
               >.
             </li>
             <li>
-              <strong>Axiom</strong> <em>(Axiom, Inc.)</em>.<br />
-              We use Axiom for operational diagnostics that help us maintain and troubleshoot the
-              Services.<br />
-              You can view Axiom's privacy policy here:{" "}<a
-                href="https://axiom.co/docs/legal/privacy">https://axiom.co/docs/legal/privacy</a
-              >.
-            </li>
-            <li>
               <strong>Expo</strong> <em>(650 Industries, Inc.)</em>.<br />
               We use Expo for application updates and related mobile-app services.<br />
               You can view Expo's privacy policy here:{" "}<a href="https://expo.dev/privacy"
@@ -311,16 +244,14 @@ const sections = [
             </li>
             <li>
               <strong>Apple</strong> <em>(Apple Inc.)</em>.<br />
-              We use Apple services for app distribution, optional authentication, and platform
-              notifications.<br />
+              We use Apple services for app distribution.<br />
               You can view Apple's privacy policy here:{" "}<a
                 href="https://www.apple.com/legal/privacy/">https://www.apple.com/legal/privacy/</a
               >.
             </li>
             <li>
               <strong>Google</strong> <em>(Google LLC)</em>.<br />
-              We use Google services for app distribution, optional authentication, and Android
-              notifications.<br />
+              We use Google services for app distribution.<br />
               You can view Google's privacy policy here:{" "}<a
                 href="https://policies.google.com/privacy">https://policies.google.com/privacy</a
               >.
@@ -376,31 +307,28 @@ const sections = [
           <p class="section-number">05</p>
           <h2>Your Choices Regarding Your Personal Information</h2>
 
-          <h3>Account and Connection Choices</h3>
+          <h3>Connection Choices</h3>
           <p>
-            You may use local or direct connections without signing in to a T3 account. You can
-            disconnect environments, sign out, disable optional notifications and Live Activities,
-            and clear local caches from Settings. You can grant or revoke camera, microphone, photo,
-            local-network, and notification permissions in your device settings.
+            T3 Code connects to your environments directly and does not require an account. You can
+            disconnect environments and clear local caches from Settings. You can grant or revoke
+            camera, microphone, photo, and local-network permissions in your device settings.
           </p>
 
           <h3>Product Usage Data</h3>
           <p>
-            To stop sending product usage data and T3 Connect diagnostic traces from the desktop app
+            To stop sending product usage data from the desktop app
             or server, set the environment variable{" "}<code>T3CODE_TELEMETRY_ENABLED=false</code
             >{" "}or{" "}<code>DO_NOT_TRACK=1</code>{" "}where T3 Code runs, for example in your
             shell profile, and restart T3 Code. Administrators can also turn this off with a
             managed policy.
           </p>
           <p>
-            In the mobile app, turn off <strong>Send crash reports</strong> and
-            {" "}<strong>Send connection traces</strong>{" "}under
+            In the mobile app, turn off <strong>Send crash reports</strong>{" "}under
             {" "}<strong>Settings → About T3 Code → Diagnostics</strong>.
           </p>
           <p>
             Agent feedback is off unless you turn it on, and you can turn it off again under
-            {" "}<strong>Settings → Labs → Agent feedback</strong>. Holding webhooks while offline is
-            off unless you turn it on under <strong>Settings → Sharing &amp; access</strong>.
+            {" "}<strong>Settings → Labs → Agent feedback</strong>.
           </p>
 
           <h3>Cookies and Local Data</h3>
@@ -414,20 +342,17 @@ const sections = [
 
           <h3>Retention and Deletion</h3>
           <p>
-            We retain account, environment-link, device-registration, notification, and security
-            information while your account or the relevant feature is active and for as long as
-            reasonably necessary to provide the Services, protect them from abuse, comply with law,
-            and resolve disputes. Operational diagnostic traces are configured to expire after 30
-            days. Some records may remain longer in backups or where retention is required for
-            security, fraud prevention, or legal compliance.
+            We retain personal information for as long as reasonably necessary to provide the
+            Services, protect them from abuse, comply with law, and resolve disputes. Some records
+            may remain longer in backups or where retention is required for security, fraud
+            prevention, or legal compliance.
           </p>
           <p>
-            To request deletion of your T3 account and associated T3 Connect data, email{" "}<a
+            To request deletion of personal information we hold about you, email{" "}<a
               href="mailto:privacy@t3.tools">privacy@t3.tools</a
-            >{" "}from the email address associated with your account. We may need to verify your
-            identity. Deleting a T3 account does not delete information held by an environment or
-            coding-agent provider you control; contact those providers or delete that information
-            directly.
+            >. We may need to verify your identity. Deletion does not cover information held by an
+            environment or coding-agent provider you control; contact those providers or delete
+            that information directly.
           </p>
 
           <h3>Your Privacy Rights</h3>
@@ -448,8 +373,7 @@ const sections = [
             administrative, technical, and organizational safeguards designed to protect personal
             information from unauthorized access, use, or disclosure. These safeguards include
             encrypted network transport, scoped and proof-bound access tokens for supported
-            connection flows, protected credential storage, and redaction of authorization headers
-            from relay diagnostics.
+            connection flows, and protected credential storage.
           </p>
           <p>
             No method of transmission over the Internet or method of electronic storage is completely
@@ -488,7 +412,7 @@ const sections = [
           <p>
             We currently do not respond to browser “Do Not Track” signals. The T3 Code desktop app
             and server honor the <code>DO_NOT_TRACK=1</code> environment variable, which turns off
-            product usage data and T3 Connect diagnostic traces. T3 Code does not use
+            product usage data. T3 Code does not use
             personal information for cross-context behavioral or targeted advertising.
           </p>
         </section>

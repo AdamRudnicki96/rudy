@@ -54,7 +54,6 @@ import {
   type ReviewCommentContextRecord,
   type RunId,
   type ScopedThreadRef,
-  type ThreadGuestMessage,
 } from "@t3tools/contracts";
 import {
   assistantCitationLabel,
@@ -106,7 +105,6 @@ import { userMessageMarkdown } from "./userMessageText.ts";
 import { TimelineHtmlRender } from "./HtmlRender.tsx";
 import { TimelineMcpApp } from "./McpApp.tsx";
 import { useMcpSignIn } from "./McpSignInSheet.tsx";
-import { ThreadGuestPendingMessage } from "./ThreadGuestShareBar.tsx";
 import {
   ContextDividerLabel,
   ThreadHandoffRow,
@@ -1935,44 +1933,6 @@ function McpAppEntry(props: { readonly entry: Extract<ThreadFeedEntry, { type: "
       itemId={entry.itemId}
       revision={entry.revision}
       app={entry.app}
-    />
-  );
-}
-
-/** Pending guest message row rendered at the bottom of the feed with attachments. */
-export function PendingGuestMessageRow(props: {
-  readonly guestName: string;
-  readonly message: ThreadGuestMessage;
-}) {
-  const { threadRef } = useActions();
-  // Inside the pending bubble's 14 pt padding and 1 pt border.
-  const mediaWidth = Math.max(0, useTimelineEmbedWidth() - 40 - 30);
-  return (
-    <ThreadGuestPendingMessage
-      threadRef={threadRef}
-      guestName={props.guestName}
-      message={props.message}
-      renderAttachments={(attachments) => {
-        if (attachments.length === 0) return null;
-        const media = attachments.filter(isMediaAttachment);
-        return (
-          <View layout={{ gap: 6, alignItems: "flex-end" }}>
-            {media.length > 0 ? (
-              <UserMessageMedia threadRef={threadRef} attachments={media} maxWidth={mediaWidth} />
-            ) : null}
-            {attachments
-              .filter((attachment) => !isMediaAttachment(attachment))
-              .map((attachment) => (
-                <AttachmentFileCard
-                  key={attachment.id}
-                  threadRef={threadRef}
-                  attachment={attachment}
-                  maxWidth={mediaWidth}
-                />
-              ))}
-          </View>
-        );
-      }}
     />
   );
 }

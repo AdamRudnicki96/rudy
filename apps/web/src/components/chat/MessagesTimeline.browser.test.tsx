@@ -61,6 +61,12 @@ const environmentQuery = vi.hoisted(() => ({
   data: null as unknown,
   titles: null as Atom.Atom<AsyncResult.AsyncResult<Record<ThreadId, string>, never>> | null,
   titleEnvironments: [] as EnvironmentId[],
+  streamsCommandOutput: false,
+  listeners: new Set<() => void>(),
+}));
+vi.mock(import("./CommandOutputPanel"), async (original) => ({
+  ...(await original()),
+  useCommandOutputStreaming: () => environmentQuery.streamsCommandOutput,
 }));
 vi.mock(import("~/state/orchestration"), async (original) => {
   const actual = await original();
@@ -94,18 +100,25 @@ vi.mock(import("~/state/presentation"), async (original) => {
     },
   };
 });
-vi.mock(import("~/state/query"), async (original) => ({
-  ...(await original()),
-  useEnvironmentQuery: (() => ({
-    data: environmentQuery.data,
-    dataUpdatedAt: 0,
-    error: environmentQuery.error,
-    failure: null,
-    isPending: false,
-    isSuccess: false,
-    refresh: () => {},
-  })) as never,
-}));
+vi.mock(import("~/state/query"), async (original) => {
+  const { useSyncExternalStore } = await import("react");
+  const subscribe = (listener: () => void) => {
+    environmentQuery.listeners.add(listener);
+    return () => environmentQuery.listeners.delete(listener);
+  };
+  return {
+    ...(await original()),
+    useEnvironmentQuery: (() => ({
+      data: useSyncExternalStore(subscribe, () => environmentQuery.data),
+      dataUpdatedAt: 0,
+      error: environmentQuery.error,
+      failure: null,
+      isPending: false,
+      isSuccess: false,
+      refresh: () => {},
+    })) as never,
+  };
+});
 
 const stubbedAsset = vi.hoisted(() => ({ url: "", failed: false }));
 vi.mock(import("~/assets/assetUrls"), async (original) => {
@@ -1165,6 +1178,10 @@ describe("MessagesTimeline messages", () => {
           }
         : null;
     environmentQuery.error = null;
+    environmentQuery.streamsCommandOutput = !inline;
+    onTestFinished(() => {
+      environmentQuery.streamsCommandOutput = false;
+    });
     const props = baseProps();
     const composerOverlayHeight = mode === "grouped-end" ? 140 : 200;
     const tallEntries = Array.from({ length: 12 }, (_, index) =>
@@ -1175,10 +1192,6 @@ describe("MessagesTimeline messages", () => {
       ),
     );
     const projectedItem = makeStreamingTimelineFixture().visibleTurnItems[1]!;
-    const source = {
-      detail: () => Atom.make(AsyncResult.initial()),
-      commandOutput: () => Atom.make(AsyncResult.initial()),
-    };
     let routeThreadKey = props.routeThreadKey;
     const timeline = () => (
       <MessagesTimeline
@@ -1186,14 +1199,6 @@ describe("MessagesTimeline messages", () => {
         routeThreadKey={routeThreadKey}
         liveFollowEnabled={mode === "at-end"}
         isWorking={mode === "at-end"}
-        {...(inline
-          ? {}
-          : {
-              turnItemSource: {
-                detail: () => source.detail(),
-                commandOutput: () => source.commandOutput(),
-              },
-            })}
         contentInsetEndAdjustment={composerOverlayHeight}
         timelineEntries={[
           ...tallEntries.slice(0, 6),
@@ -1349,7 +1354,7 @@ describe("MessagesTimeline messages", () => {
         output: { text: `${"output line\n".repeat(20)}TOOL_INPUT_END`, truncated: false },
         running: false,
       };
-      await screen.rerender(timeline());
+      await act(() => environmentQuery.listeners.forEach((listener) => listener()));
     }
     await vi.waitFor(() => {
       expect(screen.text()).toContain("TOOL_INPUT_END");
