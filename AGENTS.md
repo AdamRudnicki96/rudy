@@ -87,6 +87,10 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
 
 `evals/` checks how real models behave with Rudy's model-facing text: agent instructions, MCP tool descriptions and schemas, and generated titles. Before changing that text, read [evals/README.md](evals/README.md) and run the evals it names. When fixing a model behavior bug, add a case that fails before the fix.
 
+## Merging upstream
+
+Before merging T3 Code, resolving a conflict with it, or porting a change from it, read [FORK.md](FORK.md). It records what Rudy removed or does differently and what to do about it. When the maintainer decides something that departs from upstream, add it there in the same change.
+
 ## Pull requests
 
 - Never make a PR unless the developer explicitly asks you to do so.

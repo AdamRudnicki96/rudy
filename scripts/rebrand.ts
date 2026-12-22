@@ -16,10 +16,7 @@ import * as Stream from "effect/Stream";
 import { Argument, Command } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-const replacements: ReadonlyArray<readonly [RegExp, string]> = [
-  [/T3 Code/g, "Rudy"],
-  [/T3 Connect/g, "Rudy Connect"],
-];
+const replacements: ReadonlyArray<readonly [RegExp, string]> = [[/T3 Code/g, "Rudy"]];
 
 const skippedPaths: ReadonlyArray<RegExp> = [
   /^\.repos\//,
@@ -256,7 +253,7 @@ export const rebrandTranslations = Effect.fn("rebrand.translations")(function* (
 });
 
 const sourceCommand = Command.make("source", {}, () => rebrandSource()).pipe(
-  Command.withDescription("Rename T3 Code and T3 Connect to Rudy in tracked source text."),
+  Command.withDescription("Rename T3 Code to Rudy in tracked source text."),
 );
 
 const translationsCommand = Command.make(

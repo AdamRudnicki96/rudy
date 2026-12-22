@@ -113,6 +113,10 @@ jobs:
       - name: Check generated Linear GraphQL operations
         run: vp run --filter @t3tools/issue-tracker-linear generate --check
 
+      # FORK.md lists what an upstream merge must not bring back.
+      - name: Check fork decisions
+        run: vp run fork:check
+
       - name: Check i18n catalogs
         run: vp run i18n:check
 

@@ -4,8 +4,8 @@ import { carryTranslations, isRebrandedPath, rebrandLine, rebrandText } from "./
 
 describe("rebrandLine", () => {
   it("renames the product and its tunnel", () => {
-    expect(rebrandLine("Restart T3 Code, then open T3 Connect.")).toBe(
-      "Restart Rudy, then open Rudy Connect.",
+    expect(rebrandLine("Restart T3 Code, then open T3 Code again.")).toBe(
+      "Restart Rudy, then open Rudy again.",
     );
   });
 
