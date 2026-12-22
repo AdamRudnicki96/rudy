@@ -22,7 +22,7 @@ It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, M
 - **Your subscriptions.** Rudy does not resell tokens. It drives the agents you are already signed in to.
 - **Every agent in one place.** Change models in the middle of a thread. Let Claude hand a task to Codex.
 - **Desktop, web, and phone.** One server, and every client shows the same threads.
-- **Remote ready.** Run agents on any machine. Connect over your local network, Tailscale, or [Rudy Connect](./docs/user/remote-access.md).
+- **Remote ready.** Run agents on any machine. Connect over your local network, Tailscale, or SSH. See [remote access](./docs/user/remote-access.md).
 - **Git built in.** Each thread can work in its own worktree. Review the diff, then commit, push, and open a pull request with one button.
 - **Fast.** Performance is a feature here. A dropped frame is a bug.
 

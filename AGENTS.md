@@ -18,7 +18,7 @@ Lots of apps have gotten bogged down with bad tech decisions and "slop". We have
 
 ### 3. Remote ready
 
-The architecture of Rudy's websocket layer (`t3`) enables a lot of awesome remote features. These have become core to the product. Whether users are connecting directly over their local network, using Tailscale, or leaning in fully with Rudy Connect (our tunnel solution, also in this repo), we need to make sure new features are properly supported.
+The architecture of Rudy's websocket layer (`t3`) enables a lot of awesome remote features. These have become core to the product. Whether users are connecting directly over their local network, using Tailscale, or going through SSH, we need to make sure new features are properly supported.
 
 ### 4. Multi-surface
 
@@ -43,7 +43,7 @@ Of note: Most Rudy contributions will come from Rudy itself, often controlled re
 ## Terminology
 
 - **you** = the agent reading this file. **we / us / maintainers** = the people building Rudy (upstream T3 Code is built by Theo, Julius, and team). **user** = person driving coding agents in Rudy. **agent** = coding agent running inside Rudy.
-- **Brand.** The product is **Rudy**, tagline **Ginger Dev**. Write "Rudy" (and "Rudy Connect") in new copy, never "T3 Code". Package and CLI identifiers (`@t3tools/*`, the `t3` CLI, `T3CODE_*`) intentionally keep upstream names. The desktop app's own identity (bundle id, URL schemes, Electron profiles, `~/.rudy`) comes from `APP_IDENTITY` in `packages/shared/src/appIdentity.ts`, so Rudy can run beside T3 Code.
+- **Brand.** The product is **Rudy**, tagline **Ginger Dev**. Write "Rudy" in new copy, never "T3 Code". Package and CLI identifiers (`@t3tools/*`, the `t3` CLI, `T3CODE_*`) intentionally keep upstream names. The desktop app's own identity (bundle id, URL schemes, Electron profiles, `~/.rudy`) comes from `APP_IDENTITY` in `packages/shared/src/appIdentity.ts`, so Rudy can run beside T3 Code.
 - Domain terms (environment, project, thread, turn, provider, checkpoint, etc.): [00_glossary.md](docs/internals/00_glossary.md).
 
 ## The three ways to hurt yourself
@@ -62,7 +62,7 @@ The most common defect in this repo is a change that works on the path you teste
 - **Agents.** Capabilities a user triggers should be service methods reachable by MCP tools and scheduled tasks, not inline handler code.
 - **Contracts.** Wire changes go in `packages/contracts` so server, web, mobile, and desktop follow.
 - **Reverse states.** Every way in needs a way out and a way to see it (snooze/unsnooze, close/reopen). A one-way door is a bug.
-- **Connection modes.** Local, remote/relay, and tunnel; multi-device and multi-environment.
+- **Connection modes.** Local, LAN/Tailscale, SSH, and linked environments; multi-device and multi-environment.
 - **Languages.** Translate user-facing copy in `apps/{web,mobile}/src/i18n/translations` (`vp run i18n:generate` / `vp run i18n:check`) and `apps/marketing/src/i18n`. See [14_i18n.md](docs/internals/14_i18n.md).
 - **Docs.** Check whether the change makes existing guidance inaccurate. Follow [Documentation](#documentation).
 
@@ -131,9 +131,8 @@ Read the matching doc before changing code in that area; code review enforces th
 | Architecture & orchestration               | [00_glossary.md](docs/internals/00_glossary.md), [01_architecture.md](docs/internals/01_architecture.md)                                                                                          |
 | Server Effect services & errors            | [02_effect-services.md](docs/internals/02_effect-services.md)                                                                                                                                     |
 | Providers & ACP                            | [03_providers.md](docs/internals/03_providers.md)                                                                                                                                                 |
-| Auth, MCP, guest links, assets, security   | [04_environment-auth.md](docs/internals/04_environment-auth.md), [SECURITY.md](SECURITY.md)                                                                                                       |
+| Auth, MCP, assets, security                | [04_environment-auth.md](docs/internals/04_environment-auth.md), [SECURITY.md](SECURITY.md)                                                                                                       |
 | Remote routes, peer links, previews        | [05_remote.md](docs/internals/05_remote.md)                                                                                                                                                       |
-| Rudy Connect & relay                       | [06_t3-connect.md](docs/internals/06_t3-connect.md)                                                                                                                                               |
 | Server updates & crash recovery            | [07_server-updates.md](docs/internals/07_server-updates.md)                                                                                                                                       |
 | Client connection & sync runtime           | [09_connection-runtime.md](docs/internals/09_connection-runtime.md)                                                                                                                               |
 | Web UI primitives, styles & React Compiler | [10_web-ui.md](docs/internals/10_web-ui.md)                                                                                                                                                       |
