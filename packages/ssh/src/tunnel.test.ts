@@ -9,6 +9,7 @@ import * as NodePath from "node:path";
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { APP_IDENTITY } from "@t3tools/shared/appIdentity";
 import { DATABASE_MIGRATION_PROGRESS_MESSAGE } from "@t3tools/shared/databaseMigrationLog";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
@@ -1367,7 +1368,7 @@ const canBind = (port) =>
   } else if (helper === "wait-ready") {
     const timeout = path.join(process.env.HOME, "migration-timeouts");
     if (fs.existsSync(timeout)) {
-      const log = path.join(process.env.HOME, ".t3/ssh-launch/test-state/server.log");
+      const log = path.join(process.env.HOME, "${APP_IDENTITY.homeDirectoryName}/ssh-launch/test-state/server.log");
       fs.appendFileSync(log, "${DATABASE_MIGRATION_PROGRESS_MESSAGE} (4 of 14, long step)\\n");
       const remaining = Number(fs.readFileSync(timeout, "utf8")) - 1;
       if (remaining > 0) fs.writeFileSync(timeout, String(remaining));

@@ -22,6 +22,22 @@ die() {
   exit 1
 }
 
+# Zig 0.17 sometimes aborts with a general protection fault on GitHub runners.
+run_zig() {
+  local attempt=1
+  while true; do
+    if "${GHOSTTY_ZIG}" "$@"; then
+      return 0
+    fi
+    local status=$?
+    if [[ "${status}" -ne 134 || "${attempt}" -ge 3 ]]; then
+      return "${status}"
+    fi
+    log "Zig aborted; retrying (${attempt}/3)"
+    attempt=$((attempt + 1))
+  done
+}
+
 require_cmd() {
   command -v "$1" >/dev/null 2>&1 || die "missing required command: $1"
 }
@@ -137,7 +153,7 @@ for entry in "${targets[@]}"; do
   log "building ${abi} (${target})"
   (
     cd "${GHOSTTY_SOURCE_DIR}"
-    ANDROID_NDK_HOME="${ANDROID_NDK_HOME}" "${GHOSTTY_ZIG}" build \
+    ANDROID_NDK_HOME="${ANDROID_NDK_HOME}" run_zig build \
       -Demit-lib-vt \
       -Dtarget="${target}" \
       -Doptimize=ReleaseFast \

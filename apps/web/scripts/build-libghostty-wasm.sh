@@ -22,6 +22,22 @@ die() {
   exit 1
 }
 
+# Zig 0.17 sometimes aborts with a general protection fault on GitHub runners.
+run_zig() {
+  local attempt=1
+  while true; do
+    if "${GHOSTTY_ZIG}" "$@"; then
+      return 0
+    fi
+    local status=$?
+    if [[ "${status}" -ne 134 || "${attempt}" -ge 3 ]]; then
+      return "${status}"
+    fi
+    log "Zig aborted; retrying (${attempt}/3)"
+    attempt=$((attempt + 1))
+  done
+}
+
 require_cmd() {
   command -v "$1" >/dev/null 2>&1 || die "missing required command: $1"
 }
@@ -105,7 +121,7 @@ log "building ${GHOSTTY_REVISION} for wasm32-freestanding"
   # VERSION file stays the single source of truth for the pin.
   # The web terminal never calls the snapshot, search, or color C APIs;
   # dropping them keeps the download inside the runtime ABI test budget.
-  "${GHOSTTY_ZIG}" build \
+  run_zig build \
     -Demit-lib-vt \
     -Dtarget=wasm32-freestanding \
     -Doptimize=ReleaseSmall \
@@ -117,7 +133,7 @@ log "building ${GHOSTTY_REVISION} for wasm32-freestanding"
 
 mkdir -p "${VENDOR_DIR}"
 cp "${build_root}/bin/ghostty-vt.wasm" "${VENDOR_DIR}/ghostty-vt.wasm"
-"${GHOSTTY_ZIG}" build-exe \
+run_zig build-exe \
   "${SCRIPT_DIR}/ghostty-write-pty.zig" \
   -target wasm32-freestanding \
   -O ReleaseSmall \
