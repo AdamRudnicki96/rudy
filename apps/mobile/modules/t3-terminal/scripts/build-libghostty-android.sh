@@ -25,11 +25,13 @@ die() {
 # Zig 0.17 sometimes aborts with a general protection fault on GitHub runners.
 run_zig() {
   local attempt=1
+  local status=0
   while true; do
-    if "${GHOSTTY_ZIG}" "$@"; then
+    status=0
+    "${GHOSTTY_ZIG}" "$@" || status=$?
+    if [[ "${status}" -eq 0 ]]; then
       return 0
     fi
-    local status=$?
     if [[ "${status}" -ne 134 || "${attempt}" -ge 3 ]]; then
       return "${status}"
     fi

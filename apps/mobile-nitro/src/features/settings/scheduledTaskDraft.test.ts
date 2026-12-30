@@ -258,8 +258,16 @@ describe("scheduledTaskDraft", () => {
     };
 
     // The server dropped the filters and key with the webhook, so leaving them out loses them.
+    // A local schedule edit keeps the form on webhook when the live task changed type.
     const openedWebhook = editorSession(webhook);
-    expect(toSave(openedWebhook, task)).toMatchObject({ filters, dedupe });
+    const editedWebhook = {
+      ...openedWebhook,
+      draft: {
+        ...openedWebhook.draft,
+        schedule: { ...openedWebhook.draft.schedule, maxDeliveryAgeMinutes: "5" },
+      },
+    };
+    expect(toSave(editedWebhook, task)).toMatchObject({ filters, dedupe });
     // Still a webhook on both sides: untouched settings stay out, so the server keeps its own.
     expect(toSave(openedWebhook, webhook)).toStrictEqual({
       type: "webhook",
