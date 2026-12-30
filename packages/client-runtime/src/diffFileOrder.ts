@@ -309,7 +309,7 @@ function orderByImportsAndTier<F extends OrderableDiffFile>(
 }
 
 /** Where each file, and each directory (with a trailing slash), first appears in `paths`. */
-export function diffFileTreePositions(paths: ReadonlyArray<string>): ReadonlyMap<string, number> {
+function diffFileTreePositions(paths: ReadonlyArray<string>): ReadonlyMap<string, number> {
   const positions = new Map<string, number>();
   paths.forEach((path, index) => {
     positions.set(path, index);
@@ -350,8 +350,7 @@ function orderLikeTree<F>(files: ReadonlyArray<F>, pathOf: (file: F) => string):
 
 /**
  * Review order shared by every client: dependencies before dependents, tests after their source,
- * generated files last, then regrouped so each directory stays contiguous and a file tree built
- * from `diffFileTreePositions` lists files in the same order.
+ * generated files last, then regrouped so each directory stays contiguous in the file list.
  */
 export function orderDiffFilesForReview<F extends OrderableDiffFile>(
   files: ReadonlyArray<F>,

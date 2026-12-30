@@ -2,14 +2,7 @@ import type { GitStatusEntry } from "@pierre/trees";
 import { FileTree, useFileTree } from "@pierre/trees/react";
 import { T, useGT } from "gt-react";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useTheme } from "~/hooks/useTheme";
@@ -30,13 +23,10 @@ import { useFileTreeSpeedSearch } from "../files/useFileTreeSpeedSearch";
 import { Button } from "../ui/button";
 import {
   buildDiffFileTreeUpdates,
-  compareDiffFileTreeEntries,
   collectDirectoryPaths,
   diffFileTreeModel,
   type DiffFileTreeEntry,
-  keepsSiblingOrder,
 } from "./diffFileTree.logic";
-import { diffFileTreePositions } from "@t3tools/client-runtime/diff-file-order";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export type { DiffFileTreeEntry } from "./diffFileTree.logic";
@@ -75,17 +65,6 @@ export function DiffFileTree({
   const modelPaths = presented.paths;
   const icons = presented.icons;
   const directoryPaths = collectDirectoryPaths(modelPaths);
-  const positions = diffFileTreePositions(modelPaths);
-  const [ordering] = useState(() => {
-    let currentPositions = positions;
-    return {
-      sort: compareDiffFileTreeEntries(() => currentPositions),
-      current: () => currentPositions,
-      update: (nextPositions: ReadonlyMap<string, number>) => {
-        currentPositions = nextPositions;
-      },
-    };
-  });
   const gitStatus: ReadonlyArray<GitStatusEntry> = entries.map((entry) => ({
     path: presented.modelPath(entry.path),
     status: entry.status,
@@ -117,7 +96,6 @@ export function DiffFileTree({
     paths: modelPaths,
     search: false,
     stickyFolders: true,
-    sort: ordering.sort,
     unsafeCSS: PIERRE_TREE_UNSAFE_CSS,
   });
   const speedSearch = useFileTreeSpeedSearch({ model });
@@ -154,7 +132,7 @@ export function DiffFileTree({
     model.setIcons(icons);
   }, [icons, model]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- applies path updates, ordering, open folders and git status to the imperative Pierre file tree model before paint
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- applies path updates, open folders and git status to the imperative Pierre file tree model before paint
   useLayoutEffect(() => {
     const mounted = mountedPresentationRef.current;
     if (mounted?.paths === modelPaths) return;
@@ -192,16 +170,14 @@ export function DiffFileTree({
     cancelRowAnchorRef.current = keepRowInPlace(model, anchorPath, () => {
       // The tree was built from the first paths, so only later ones change it.
       if (mounted !== null) {
-        const previousPositions = ordering.current();
-        ordering.update(positions);
         const nextPaths = new Set(modelPaths);
         // A file that gains a folder of the same name moves to an alias path, which the tree can
-        // only take through a reset; so does a page that reorders the files already shown.
+        // only take through a reset.
         const realiased = mounted.paths.some((path) => {
           const next = presented.modelPath(mounted.selectionPath(path));
           return next !== path && nextPaths.has(next);
         });
-        if (realiased || !keepsSiblingOrder(previousPositions, positions)) {
+        if (realiased) {
           resetTree(mounted);
         } else {
           const updates = buildDiffFileTreeUpdates(mounted.paths, modelPaths);
@@ -223,7 +199,7 @@ export function DiffFileTree({
       }
       model.setGitStatus(gitStatus);
     });
-  }, [directoryPaths, expansionKey, gitStatus, model, modelPaths, ordering, positions, presented]);
+  }, [directoryPaths, expansionKey, gitStatus, model, modelPaths, presented]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- expands ancestors, selects and scrolls to the requested file in the Pierre tree model
   useEffect(() => {
