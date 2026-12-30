@@ -80,7 +80,9 @@ vi.mock("~/hooks/useWorkspaceMutationRefresh", () => ({ useWorkspaceMutationRefr
 
 function findTreeRow(path: string): HTMLElement | null {
   for (const host of document.querySelectorAll("*")) {
-    const row = host.shadowRoot?.querySelector<HTMLElement>(`[data-item-path="${path}"]`);
+    const row = host.shadowRoot?.querySelector<HTMLElement>(
+      `[data-item-path="${path}"]:not([data-file-tree-sticky-row])`,
+    );
     if (row) return row;
   }
   return null;
@@ -338,12 +340,12 @@ describe("FileBrowserPanel", () => {
       ),
     );
 
-    directory.entries = [
+    setDirectoryListing([
       { path: "packages", kind: "directory" },
       { path: "packages/app", kind: "directory" },
       { path: "packages/app/dist", kind: "directory", ignored: true },
       { path: "packages/app/dist/assets", kind: "directory", ignored: true },
-    ];
+    ]);
     await screen.rerender(renderPanel());
     await vi.waitFor(() => expect(load).toHaveBeenCalledWith("packages/app/dist/assets"));
     await expect.element(search).toHaveValue("dist");

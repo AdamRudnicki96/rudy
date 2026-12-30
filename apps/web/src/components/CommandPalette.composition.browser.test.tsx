@@ -93,6 +93,7 @@ vi.mock("../hooks/useHandleNewThread", () => ({
     activeThread: null,
     defaultProjectRef: null,
     handleNewThread: scopes.openDraft,
+    readActiveGroup: () => null,
   }),
   useNewThreadHandler: () => async () => undefined,
 }));
@@ -350,5 +351,7 @@ it("starts a grouped project's thread on the checkout whose machine has a usable
   await page.getByRole("option", { name: /demo/ }).click();
 
   await vi.waitFor(() => expect(scopes.openDraft).toHaveBeenCalledOnce());
-  expect(scopes.openDraft).toHaveBeenCalledWith(scopeProjectRef(usable.environmentId, usable.id));
+  expect(scopes.openDraft).toHaveBeenCalledWith(scopeProjectRef(usable.environmentId, usable.id), {
+    group: null,
+  });
 });

@@ -210,7 +210,7 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
       name: "up",
       shortDescription: "Set up remote access and the Rudy background service.",
       description:
-        "Set up remote access and the Rudy background service. Access flags skip the question, and routes not named keep their settings. Without a terminal, a needed restart runs without asking and stops running agent turns.",
+        "Set up remote access and the Rudy background service. --lan and --no-lan skip the question. Without a terminal, a needed restart runs without asking and stops running agent turns.",
       load: () => import("./cli/up.ts").then((m) => m.upCommand),
     },
     {

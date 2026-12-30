@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import { lazy, type ComponentProps, type ReactNode } from "react";
 
 import {
   type ThreadWorkspace,
@@ -7,7 +7,10 @@ import {
   useWorkspaceMutationId,
 } from "../../hooks/useWorkspaceRevision";
 import { FilePreviewDialogHost } from "../files/FilePreviewDialog";
+import type { DiffPanelProps } from "../DiffPanel";
 import { WorkspaceMutationIdContext } from "./ChatMarkdownMedia";
+import { ChatLeftPanel, type ChatLeftPanelProps } from "./ChatLeftPanel";
+import { ChatPreviewPane, type ChatPreviewPaneProps } from "./ChatPreviewPane";
 import { RightPanelSurfaceContent } from "./RightPanelSurfaceContent";
 import { ThreadDetailsPanel } from "./ThreadDetailsPanel";
 
@@ -65,4 +68,29 @@ export function ThreadFilePreviewDialogHost(
       workspaceMutationId={useThreadFilesMutationId(workspace.detailRef, filesHead)}
     />
   );
+}
+
+export function ThreadChatLeftPanel(
+  props: Omit<ChatLeftPanelProps, "workspaceMutationId"> & { readonly workspace: ThreadWorkspace },
+) {
+  const { workspace, ...rest } = props;
+  return <ChatLeftPanel {...rest} workspaceMutationId={useThreadWorkspaceRevision(workspace)} />;
+}
+
+export function ThreadChatPreviewPane(
+  props: Omit<ChatPreviewPaneProps, "workspaceMutationId"> & {
+    readonly workspace: ThreadWorkspace;
+  },
+) {
+  const { workspace, ...rest } = props;
+  return <ChatPreviewPane {...rest} workspaceMutationId={useThreadWorkspaceRevision(workspace)} />;
+}
+
+const LazyDiffPanel = lazy(() => import("../DiffPanel"));
+
+export function ThreadDiffPanel(
+  props: Omit<DiffPanelProps, "workspaceMutationId"> & { readonly workspace: ThreadWorkspace },
+) {
+  const { workspace, ...rest } = props;
+  return <LazyDiffPanel {...rest} workspaceMutationId={useThreadWorkspaceRevision(workspace)} />;
 }

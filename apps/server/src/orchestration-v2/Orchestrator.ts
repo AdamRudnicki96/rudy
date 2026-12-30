@@ -5263,14 +5263,20 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           delivery: null,
         } as const);
     // The command's projection can be stale if the parent finished while this dispose ran.
+    // The store can also still hold the pre-command snapshot after this command ended the run.
+    const storedParent = (yield* projectionStore
+      .getThreadRecords(parentRun.threadId, ["runs"], { runIds: [parentRun.id] })
+      .pipe(
+        Effect.mapError(
+          (cause) => new OrchestratorProjectionError({ threadId: parentRun.threadId, cause }),
+        ),
+      )).runs.find((candidate) => candidate.id === parentRun.id);
     const recordedParent =
-      (yield* projectionStore
-        .getThreadRecords(parentRun.threadId, ["runs"], { runIds: [parentRun.id] })
-        .pipe(
-          Effect.mapError(
-            (cause) => new OrchestratorProjectionError({ threadId: parentRun.threadId, cause }),
-          ),
-        )).runs.find((candidate) => candidate.id === parentRun.id) ?? parentRun;
+      storedParent !== undefined &&
+      delegatedTaskTerminalStatus(storedParent.status) !== null &&
+      delegatedTaskTerminalStatus(parentRun.status) === null
+        ? storedParent
+        : parentRun;
     yield* emitEvent({
       type: "run.updated",
       threadId: recordedParent.threadId,

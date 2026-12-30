@@ -252,6 +252,19 @@ export function restoreFocusOnThreadEnter(
   };
 }
 
+/**
+ * Navigating to the thread a window already shows changes no route state, so
+ * thread entry never reruns; this restores its focus as entry would have.
+ */
+export function restoreFocusOnThreadReenter(threadRef: ScopedThreadRef, doc: Document): void {
+  const threadKey = scopedThreadKey(threadRef);
+  for (const target of reentryTargets) {
+    if (target.threadKey !== threadKey || target.doc !== doc) continue;
+    cancelTerminalFocus(threadRef);
+    target.restore();
+  }
+}
+
 function cancelTerminalFocus(threadRef: ScopedThreadRef): void {
   if (pendingFocus?.threadKey === scopedThreadKey(threadRef)) pendingFocus = null;
 }

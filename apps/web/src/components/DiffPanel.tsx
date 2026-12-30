@@ -275,7 +275,7 @@ function useRetainedScopedValue<T>(
   return retain && scopeKey !== null && retained?.scopeKey === scopeKey ? retained.value : null;
 }
 
-interface DiffPanelProps {
+export interface DiffPanelProps {
   /** Where the changed-file list renders; null while the left column shows something else. */
   listSlot: HTMLElement | null;
   /** Where the diff renders; null while the preview pane shows something else. */

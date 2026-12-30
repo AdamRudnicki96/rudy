@@ -62,6 +62,9 @@ import { useLogicalProjectEnvironments } from "../hooks/useLogicalProjectEnviron
 import { useStableCallback } from "../hooks/useStableCallback";
 import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
 import {
+  ThreadChatLeftPanel,
+  ThreadChatPreviewPane,
+  ThreadDiffPanel,
   ThreadDetailsPanelHost,
   ThreadFilePreviewDialogHost,
   ThreadRightPanelSurfaceContent,
@@ -193,7 +196,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  lazy,
   Suspense,
 } from "react";
 import { BackgroundThreadContext } from "./chat/backgroundThread";
@@ -229,11 +231,7 @@ import {
   type TimelineEntry,
 } from "../session-logic";
 import { type LegendListRef } from "@legendapp/list/react";
-import {
-  useThreadChatGitStatus,
-  useThreadWorkspaceRevision,
-  useWorkspaceVisit,
-} from "../hooks/useWorkspaceRevision";
+import { useThreadChatGitStatus, useWorkspaceVisit } from "../hooks/useWorkspaceRevision";
 import { DEFAULT_INTERACTION_MODE, type ChatMessage } from "../types";
 import { isCommandPaletteOpen } from "../commandPaletteBus";
 import { useTheme } from "../hooks/useTheme";
@@ -494,8 +492,7 @@ import { observeResize } from "~/lib/observeResize";
 import { ThreadVisitWatermark } from "./chat/ThreadVisitWatermark";
 import { ChatTerminalDrawers } from "./chat/ChatTerminalDrawers";
 import { RightPanelTerminalReconciler } from "./PersistentThreadTerminals";
-import { ChatLeftPanel } from "./chat/ChatLeftPanel";
-import { ChatPreviewPane, ChatPreviewPaneControls } from "./chat/ChatPreviewPane";
+import { ChatPreviewPaneControls } from "./chat/ChatPreviewPane";
 import { ChatRightPanel } from "./chat/ChatRightPanel";
 import type { RightPanelTabsHandle } from "./RightPanelTabs";
 import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
@@ -533,8 +530,6 @@ import {
   codexArtifactTemplatePromptToAppend,
   type CodexArtifactTemplate,
 } from "@t3tools/shared/codexArtifactTemplates";
-
-const DiffPanel = lazy(() => import("./DiffPanel"));
 
 const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
 const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
@@ -2070,7 +2065,6 @@ export default function ChatView(props: ChatViewProps) {
       !threadRuntimeIsActive(serverThreadShell?.runtime),
   });
   const threadWorkspace = { detailRef: routeThreadDetailRef, visit: workspaceVisit };
-  const workspaceMutationId = useThreadWorkspaceRevision(threadWorkspace);
   const gitStatusQuery = {
     data: useThreadChatGitStatus(environmentId, gitStatusCwd, threadWorkspace),
     refresh: useEnvironmentQueryRefresh(gitStatusAtom).refresh,
@@ -4244,7 +4238,7 @@ export default function ChatView(props: ChatViewProps) {
     activeThreadRef &&
     activeProject &&
     activeWorkspaceRoot ? (
-      <ChatLeftPanel
+      <ThreadChatLeftPanel
         sheet={prefersPlanSidebarSheet}
         activeView={leftPanelView}
         environmentId={activeThread.environmentId}
@@ -4253,7 +4247,7 @@ export default function ChatView(props: ChatViewProps) {
         selectedPath={previewSurface?.kind === "file" ? previewSurface.relativePath : null}
         selectedPathRevealId={previewSurface?.kind === "file" ? previewSurface.revealRequestId : 0}
         onOpenFile={openFileFromLeftPanelStable}
-        workspaceMutationId={workspaceMutationId}
+        workspace={threadWorkspace}
         onDiffListSlot={setDiffListSlot}
         onSelectView={selectLeftPanelViewStable}
         onClose={closeLeftPanelStable}
@@ -4306,7 +4300,7 @@ export default function ChatView(props: ChatViewProps) {
   };
   const previewPaneElement =
     previewPaneOpen && activeThreadRef && previewSurface ? (
-      <ChatPreviewPane
+      <ThreadChatPreviewPane
         surface={previewSurface}
         onDiffContentSlot={setDiffContentSlot}
         threadRef={activeThreadRef}
@@ -4328,7 +4322,7 @@ export default function ChatView(props: ChatViewProps) {
         selectedFilePending={
           previewSurface.kind === "file" && pendingFileSurfaceIds.has(previewSurface.id)
         }
-        workspaceMutationId={workspaceMutationId}
+        workspace={threadWorkspace}
         sheet={prefersPlanSidebarSheet}
         coversChat={previewCoversChat}
         collapsed={!prefersPlanSidebarSheet && rightPanelMaximized}
@@ -4339,14 +4333,14 @@ export default function ChatView(props: ChatViewProps) {
   const diffPanelElement =
     activeThreadRef && (diffOpen || diffContentOpen) ? (
       <Suspense fallback={null}>
-        <DiffPanel
+        <ThreadDiffPanel
           listSlot={diffOpen ? diffListSlot : null}
           contentSlot={diffContentOpen ? diffContentSlot : null}
           contentControls={<ChatPreviewPaneControls {...previewPaneControlProps} />}
           onShowContent={showDiffContentStable}
           threadRef={routeKind === "server" ? routeThreadRef : null}
           composerDraftTarget={composerDraftTarget}
-          workspaceMutationId={workspaceMutationId}
+          workspace={threadWorkspace}
           visible
         />
       </Suspense>
