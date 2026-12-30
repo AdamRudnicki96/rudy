@@ -1,7 +1,6 @@
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
-import { foldSearchText } from "@t3tools/shared/path";
 import {
   legacyThreadPullRequestKey,
   resolveThreadCurrentPullRequestLink,
@@ -306,30 +305,6 @@ export function threadGroupName(raw: string) {
     .replace(/\p{Surrogate}$/u, "")
     .trim();
   return name.length > 0 ? name : null;
-}
-
-/** Groups with their names prepared for `threadGroupSearch`, so typing does not fold them again. */
-export function searchableThreadGroups(groups: readonly ThreadGroup[]) {
-  return groups.map((group) => {
-    const lowercaseName = group.name.toLowerCase();
-    const foldedName = foldSearchText(group.name);
-    // Null when folding changes nothing, so most names need only one search.
-    return { group, lowercaseName, foldedName: foldedName === lowercaseName ? null : foldedName };
-  });
-}
-
-/** Whether a group's name contains `query`, as typed or without Latin accents, ignoring case. */
-export function threadGroupSearch(query: string) {
-  const lowercaseQuery = query.toLowerCase();
-  const foldedQuery = foldSearchText(query);
-  return ({
-    lowercaseName,
-    foldedName,
-  }: ReturnType<typeof searchableThreadGroups>[number]): boolean =>
-    foldedName === null
-      ? lowercaseName.includes(foldedQuery)
-      : // Folding composes か + U+3099 into が, which alone would hide it from か.
-        lowercaseName.includes(lowercaseQuery) || foldedName.includes(foldedQuery);
 }
 
 export interface ThreadGroupDestination {

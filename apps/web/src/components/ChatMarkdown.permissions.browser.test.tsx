@@ -8,6 +8,7 @@ import { userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../test/render";
 import { useChatPreviewStore } from "../chatPreviewStore";
+import { FileLinkOpenerContext } from "./files/fileLinkOpener";
 
 const state = vi.hoisted(() => ({
   allowed: true,
@@ -189,7 +190,13 @@ function setup() {
 }
 
 async function renderMarkdown(text: string) {
-  const screen = await render(<ChatMarkdown cwd="/work" threadRef={threadRef} text={text} />);
+  const screen = await render(
+    <FileLinkOpenerContext
+      value={(ref, path, line) => useChatPreviewStore.getState().openFile(ref, path, line)}
+    >
+      <ChatMarkdown cwd="/work" threadRef={threadRef} text={text} />
+    </FileLinkOpenerContext>,
+  );
   const anchor = () => screen.container.querySelector("a")!;
   return Object.assign(screen, {
     anchor,

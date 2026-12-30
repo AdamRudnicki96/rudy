@@ -104,7 +104,7 @@ describe("layoutThreadListRowMenuActions", () => {
       "mark-unread",
       "regenerate-title",
       "organize-menu",
-      "hand-off-menu",
+      "continue-elsewhere",
       "copy-thread",
       "copy-thread-id",
       "auto-settle",

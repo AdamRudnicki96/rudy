@@ -30,7 +30,10 @@ export interface UseSidebarThreadSearchArgs {
   /** What the search box holds; null while it does not search messages and titles. */
   readonly query: string | null;
   readonly onClear: () => void;
-  readonly lookups: Pick<SidebarLookups, "environmentLabelById" | "projectByKey">;
+  readonly lookups: Pick<
+    SidebarLookups,
+    "environmentLabelById" | "projectByKey" | "projectDisplayNameByKey"
+  >;
   readonly scope: Pick<
     SidebarScope,
     "scopedProjectGroups" | "scopedProjectRefs" | "routeRowThreadKey"
@@ -41,7 +44,7 @@ export interface UseSidebarThreadSearchArgs {
 
 export function useSidebarThreadSearch(args: UseSidebarThreadSearchArgs) {
   const { lookups, navigation, scope, threads } = args;
-  const { environmentLabelById, projectByKey } = lookups;
+  const { environmentLabelById, projectByKey, projectDisplayNameByKey } = lookups;
   const query = args.query ?? "";
   const isSearching = query.trim() !== "";
   const connectedEnvironmentIds = useConnectedEnvironmentIds();
@@ -70,7 +73,10 @@ export function useSidebarThreadSearch(args: UseSidebarThreadSearchArgs) {
   const candidates = isSearching ? filterSearchableThreads(threads) : threads;
   const projectTitleOf = (thread: EnvironmentThreadShell): string | null => {
     const project = projectByKey.get(`${thread.environmentId}:${thread.projectId}`);
-    return project && !project.isScratch ? project.title : null;
+    if (!project || project.isScratch) return null;
+    return (
+      projectDisplayNameByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? project.title
+    );
   };
   const environmentLabelOf =
     environmentLabelById.size > 1

@@ -180,7 +180,7 @@ const isPullRequestsPanelKey = (threadKey: string) =>
 
 type FileSurface = Extract<RightPanelSurface, { kind: "file" }>;
 
-export function isPreviewFileSurface(
+function isPreviewFileSurface(
   surface: RightPanelSurface,
 ): surface is FileSurface & { tabMode: "preview" } {
   return (

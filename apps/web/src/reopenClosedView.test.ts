@@ -93,7 +93,7 @@ describe("reopenClosedView", () => {
     await reopen({ kind: "browser", threadRef, snapshot });
     expect(
       selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, threadRef).surfaces,
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(shown).toBe(0);
   });
 

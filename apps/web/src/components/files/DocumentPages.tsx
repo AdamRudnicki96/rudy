@@ -7,6 +7,7 @@ import { useTheme } from "~/hooks/useTheme";
 import { observeResize } from "~/lib/observeResize";
 import template from "./documentPages.html?raw";
 import css from "./documentPages.css?inline";
+import { FRAME_SCROLLBAR_CSS } from "./frameScrollbarCss";
 import { previewHtml } from "./previewHtml";
 
 export function sanitizeDocumentHtml(source: string): string {
@@ -131,7 +132,7 @@ export default function DocumentPages(props: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Disconnect the iframe body's resize observer when the document unmounts.
   useEffect(() => () => stopObserving.current?.(), []);
   const srcDoc = previewHtml(template, {
-    css,
+    css: `${css}${FRAME_SCROLLBAR_CSS}`,
     theme: resolvedTheme,
     ...colors,
     zoom: String(zoom),

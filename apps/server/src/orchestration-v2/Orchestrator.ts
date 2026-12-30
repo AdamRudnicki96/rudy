@@ -5262,15 +5262,24 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           nextGeneration: cohort?.nextGeneration ?? 1,
           delivery: null,
         } as const);
+    // The command's projection can be stale if the parent finished while this dispose ran.
+    const recordedParent =
+      (yield* projectionStore
+        .getThreadRecords(parentRun.threadId, ["runs"], { runIds: [parentRun.id] })
+        .pipe(
+          Effect.mapError(
+            (cause) => new OrchestratorProjectionError({ threadId: parentRun.threadId, cause }),
+          ),
+        )).runs.find((candidate) => candidate.id === parentRun.id) ?? parentRun;
     yield* emitEvent({
       type: "run.updated",
-      threadId: parentRun.threadId,
-      runId: parentRun.id,
-      ...(parentRun.rootNodeId === null ? {} : { nodeId: parentRun.rootNodeId }),
-      providerInstanceId: parentRun.providerInstanceId,
+      threadId: recordedParent.threadId,
+      runId: recordedParent.id,
+      ...(recordedParent.rootNodeId === null ? {} : { nodeId: recordedParent.rootNodeId }),
+      providerInstanceId: recordedParent.providerInstanceId,
       occurredAt: input.now,
       payload: {
-        ...parentRun,
+        ...recordedParent,
         delegatedCompletion: nextCohort,
       },
     });

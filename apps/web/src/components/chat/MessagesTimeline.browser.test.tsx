@@ -1282,7 +1282,7 @@ describe("MessagesTimeline messages", () => {
     );
     await userEvent.hover(page.getByText("A finished message.", { exact: true }));
     const button = await vi.waitFor(() => screen.button(row.action));
-    const actions = button.closest<HTMLElement>(".transition-opacity")!;
+    const actions = button.closest<HTMLElement>(".opacity-100, .opacity-0")!;
     await expect.element(actions).toHaveStyle({ opacity: "1" });
 
     await userEvent.hover(button);

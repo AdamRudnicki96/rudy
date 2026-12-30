@@ -214,7 +214,7 @@ describe("DesktopPreReadyPlatform", () => {
           ),
         );
         const entry = writeFileSyncMock.mock.calls.find(([path]) => path.endsWith(".desktop"))?.[1];
-        assert.include(String(entry), "Exec=/xdg/com.t3tools.T3Code/t3code %U");
+        assert.include(String(entry), "Exec=/xdg/com.adamrudnicki96.rudy/t3code %U");
       }),
     ).pipe(
       Effect.ensuring(
@@ -242,7 +242,10 @@ describe("DesktopPreReadyPlatform", () => {
         const entryPath = writeFileSyncMock.mock.calls.find(([path]) =>
           path.endsWith(".desktop"),
         )?.[0];
-        assert.equal(entryPath, "/home/alice/.local/share/applications/com.t3tools.T3Code.desktop");
+        assert.equal(
+          entryPath,
+          "/home/alice/.local/share/applications/com.adamrudnicki96.rudy.desktop",
+        );
       }),
     ).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs())));
   });

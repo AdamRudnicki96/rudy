@@ -395,7 +395,7 @@ const canOperate = (session: AccessClientSession) =>
   session.scopes.includes(AuthOrchestrationOperateScope);
 
 /** The key of a device's row, for opening its page. */
-export const deviceRowKey = (proofKeyThumbprint: string) => `device:${proofKeyThumbprint}`;
+const deviceRowKey = (proofKeyThumbprint: string) => `device:${proofKeyThumbprint}`;
 
 /**
  * Every client once: this device, the others by name, then the pairing links still open.

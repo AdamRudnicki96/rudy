@@ -116,7 +116,6 @@
     "./mediaPreview": "./src/mediaPreview.ts",
     "./filePreview": "./src/filePreview.ts",
     "./imageDimensions": "./src/imageDimensions.ts",
-    "./fileTreeIcons": "./src/fileTreeIcons.ts",
     "./video": "./src/video.ts",
     "./image": "./src/image.ts",
     "./chatList": "./src/chatList.ts",

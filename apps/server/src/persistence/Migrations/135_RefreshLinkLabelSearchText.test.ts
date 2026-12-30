@@ -55,7 +55,7 @@ it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))(
 );
 
 it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))(
-  "134_RefreshLinkLabelSearchText paging",
+  "135_RefreshLinkLabelSearchText paging",
   (it) => {
     it.effect("pages through every rowid, including nonpositive ones", () =>
       Effect.gen(function* () {
@@ -73,7 +73,7 @@ it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))(
           `;
         }
 
-        yield* runMigrations({ toMigrationInclusive: 134 });
+        yield* runMigrations({ toMigrationInclusive: 135 });
 
         const [stale] = yield* sql<{ readonly count: number }>`
           SELECT COUNT(*) AS count FROM orchestration_v2_projection_messages

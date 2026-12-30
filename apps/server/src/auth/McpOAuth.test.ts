@@ -824,7 +824,7 @@ it.effect("gives outside clients thread links on this server's own origin", () =
     const scope = yield* authenticator.authenticate(
       HttpServerRequest.fromWeb(
         new Request("http://127.0.0.1:39123/mcp", {
-          headers: { authorization: `Bearer ${client.token}` },
+          headers: { authorization: `Bearer ${client.token}`, host: "127.0.0.1:39123" },
         }),
       ),
     );

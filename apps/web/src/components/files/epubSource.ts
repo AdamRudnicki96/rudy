@@ -1,6 +1,7 @@
 import type { EpubPage } from "./officePreviewProtocol";
 import template from "./epubPage.html?raw";
 import css from "./epubPage.css?inline";
+import { FRAME_SCROLLBAR_CSS } from "./frameScrollbarCss";
 import { previewHtml } from "./previewHtml";
 
 const mathNamespace = "http://www.w3.org/1998/Math/MathML";
@@ -26,7 +27,7 @@ export function epubSource(page: EpubPage, dark: boolean) {
     body: page.bodyAttrs ?? "",
     content: page.html,
     theme: dark ? "dark" : "light",
-    css,
+    css: `${css}${FRAME_SCROLLBAR_CSS}`,
     styles,
   });
 }

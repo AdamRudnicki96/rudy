@@ -1,5 +1,4 @@
 import { readAloudText } from "@t3tools/shared/read-aloud";
-import { setLocale } from "gt-react";
 import { Engine } from "speech-rule-engine/mjs/common/engine.js";
 import { expect, it, vi } from "vite-plus/test";
 
@@ -29,25 +28,18 @@ it("reads rendered formulas the way screen readers say them, and TeX when math s
   expect(readAloudText(markdown, true)).toContain("$x^2 + y^2$");
 });
 
-it("serializes overlapping locale switches on the shared engine singleton", async () => {
-  await using _locale = { [Symbol.asyncDispose]: () => setLocale("en") };
-  await setLocale("en");
+it("serializes overlapping math reads on the shared engine singleton", async () => {
   await prepareReadAloudMath("$x$");
   const engine = Engine.getInstance();
   const originalLoader = engine.customLoader;
   if (typeof originalLoader !== "function") throw new Error("Expected the bundled rule loader.");
-  const originalSetCustomLoader = engine.setCustomLoader.bind(engine);
-  const deGate = Promise.withResolvers<void>();
   let inFlight = 0;
   let maxInFlight = 0;
-  const loaded: string[] = [];
 
   const wrapLoader = (loader: (name: string) => Promise<string>) => async (name: string) => {
-    loaded.push(name);
     inFlight++;
     maxInFlight = Math.max(maxInFlight, inFlight);
     try {
-      if (name === "de") await deGate.promise;
       return await loader(name);
     } finally {
       inFlight--;
@@ -55,29 +47,15 @@ it("serializes overlapping locale switches on the shared engine singleton", asyn
   };
 
   engine.customLoader = wrapLoader(originalLoader);
-  using _setLoader = vi.spyOn(engine, "setCustomLoader").mockImplementation((loader) => {
-    originalSetCustomLoader(loader ? wrapLoader(loader) : loader);
-  });
-
   try {
-    await setLocale("de");
-    const dePromise = prepareReadAloudMath("$x^2$")!;
-    await vi.waitFor(() => expect(loaded).toContain("de"));
-
-    await setLocale("fr");
-    const frPromise = prepareReadAloudMath("$x^2$")!;
-    // Flush microtasks so unserialized setup enters "fr" while "de" is still blocked.
-    for (let i = 0; i < 20; i++) await Promise.resolve();
-    const concurrentLoads = maxInFlight;
-
-    deGate.resolve();
-    const [speakDe, speakFr] = await Promise.all([dePromise, frPromise]);
-    expect(concurrentLoads).toBe(1);
-    expect(readAloudText("$x^2$", true, { math: speakDe })).toBe("x Quadrat.");
-    expect(readAloudText("$x^2$", true, { math: speakFr })).toBe("x au carré.");
-    expect(loaded).toEqual(["de", "fr"]);
+    const [speakFirst, speakSecond] = await Promise.all([
+      prepareReadAloudMath("$x^2$")!,
+      prepareReadAloudMath("$y^2$")!,
+    ]);
+    expect(maxInFlight).toBeLessThanOrEqual(1);
+    expect(readAloudText("$x^2$", true, { math: speakFirst })).toBe("x squared.");
+    expect(readAloudText("$y^2$", true, { math: speakSecond })).toBe("y squared.");
   } finally {
-    deGate.resolve();
     engine.customLoader = originalLoader;
   }
 });

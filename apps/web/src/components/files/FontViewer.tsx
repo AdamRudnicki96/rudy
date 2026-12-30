@@ -3,6 +3,7 @@ import { getMessages, useMessages, msg, T, useGT } from "gt-react";
 import { useEffectEvent, useEffect, useState } from "react";
 import template from "./fontViewer.html?raw";
 import css from "./fontViewer.css?inline";
+import { FRAME_SCROLLBAR_CSS } from "./frameScrollbarCss";
 import { previewHtml } from "./previewHtml";
 
 import { useTheme } from "~/hooks/useTheme";
@@ -112,7 +113,7 @@ export default function FontViewer(props: {
   const escapeHtml = (text: string) =>
     text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   const srcDoc = previewHtml(template, {
-    css,
+    css: `${css}${FRAME_SCROLLBAR_CSS}`,
     font: data,
     theme: resolvedTheme,
     background,
