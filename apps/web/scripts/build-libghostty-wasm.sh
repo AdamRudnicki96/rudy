@@ -22,24 +22,6 @@ die() {
   exit 1
 }
 
-# Zig 0.17 sometimes aborts with a general protection fault on GitHub runners.
-run_zig() {
-  local attempt=1
-  local status=0
-  while true; do
-    status=0
-    "${GHOSTTY_ZIG}" "$@" || status=$?
-    if [[ "${status}" -eq 0 ]]; then
-      return 0
-    fi
-    if [[ "${status}" -ne 134 || "${attempt}" -ge 3 ]]; then
-      return "${status}"
-    fi
-    log "Zig aborted; retrying (${attempt}/3)"
-    attempt=$((attempt + 1))
-  done
-}
-
 require_cmd() {
   command -v "$1" >/dev/null 2>&1 || die "missing required command: $1"
 }
@@ -109,8 +91,21 @@ ensure_ghostty_source() {
     die "expected Ghostty ${GHOSTTY_REVISION}, found ${actual_revision}"
 }
 
+# Patches shared with the Android build, which uses the same Ghostty checkout.
+apply_ghostty_patches() {
+  local patch_file
+  for patch_file in "${CANONICAL_VENDOR_DIR}"/patches/*.patch; do
+    if git -C "${GHOSTTY_SOURCE_DIR}" apply --reverse --check "${patch_file}" >/dev/null 2>&1; then
+      continue
+    fi
+    log "applying patch: $(basename "${patch_file}")"
+    git -C "${GHOSTTY_SOURCE_DIR}" apply "${patch_file}"
+  done
+}
+
 ensure_zig
 ensure_ghostty_source
+apply_ghostty_patches
 
 build_root="$(mktemp -d)"
 trap 'rm -rf "${build_root}"' EXIT
@@ -123,7 +118,7 @@ log "building ${GHOSTTY_REVISION} for wasm32-freestanding"
   # VERSION file stays the single source of truth for the pin.
   # The web terminal never calls the snapshot, search, or color C APIs;
   # dropping them keeps the download inside the runtime ABI test budget.
-  run_zig build \
+  "${GHOSTTY_ZIG}" build \
     -Demit-lib-vt \
     -Dtarget=wasm32-freestanding \
     -Doptimize=ReleaseSmall \
@@ -135,7 +130,7 @@ log "building ${GHOSTTY_REVISION} for wasm32-freestanding"
 
 mkdir -p "${VENDOR_DIR}"
 cp "${build_root}/bin/ghostty-vt.wasm" "${VENDOR_DIR}/ghostty-vt.wasm"
-run_zig build-exe \
+"${GHOSTTY_ZIG}" build-exe \
   "${SCRIPT_DIR}/ghostty-write-pty.zig" \
   -target wasm32-freestanding \
   -O ReleaseSmall \

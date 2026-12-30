@@ -22,24 +22,6 @@ die() {
   exit 1
 }
 
-# Zig 0.17 sometimes aborts with a general protection fault on GitHub runners.
-run_zig() {
-  local attempt=1
-  local status=0
-  while true; do
-    status=0
-    "${GHOSTTY_ZIG}" "$@" || status=$?
-    if [[ "${status}" -eq 0 ]]; then
-      return 0
-    fi
-    if [[ "${status}" -ne 134 || "${attempt}" -ge 3 ]]; then
-      return "${status}"
-    fi
-    log "Zig aborted; retrying (${attempt}/3)"
-    attempt=$((attempt + 1))
-  done
-}
-
 require_cmd() {
   command -v "$1" >/dev/null 2>&1 || die "missing required command: $1"
 }
@@ -100,10 +82,9 @@ ensure_ghostty_source() {
 }
 
 apply_ghostty_patches() {
-  [[ -d "${PATCH_DIR}" ]] || return
-
   local patch_file patch_name
-  for patch_file in "${PATCH_DIR}"/*.patch; do
+  # The first directory is shared with the web build.
+  for patch_file in "${VENDOR_DIR}"/patches/*.patch "${PATCH_DIR}"/*.patch; do
     [[ -e "${patch_file}" ]] || continue
     patch_name="$(basename "${patch_file}")"
     if git -C "${GHOSTTY_SOURCE_DIR}" apply --reverse --check "${patch_file}" >/dev/null 2>&1; then
@@ -155,7 +136,7 @@ for entry in "${targets[@]}"; do
   log "building ${abi} (${target})"
   (
     cd "${GHOSTTY_SOURCE_DIR}"
-    ANDROID_NDK_HOME="${ANDROID_NDK_HOME}" run_zig build \
+    ANDROID_NDK_HOME="${ANDROID_NDK_HOME}" "${GHOSTTY_ZIG}" build \
       -Demit-lib-vt \
       -Dtarget="${target}" \
       -Doptimize=ReleaseFast \
