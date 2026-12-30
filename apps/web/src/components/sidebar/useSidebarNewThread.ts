@@ -25,7 +25,7 @@ export interface UseSidebarNewThreadArgs {
   readonly projects: SidebarProjects;
   readonly navigation: SidebarNavigation;
   readonly startScratchThread: SidebarRail["startScratchThread"];
-  /** The listed conversations, for the project a group works in. */
+  /** The conversations in scope, for the project a group works in. */
   readonly threads: readonly EnvironmentThreadShell[];
   /** The new conversation must show in the list, whatever it hides now. */
   readonly onStart: (group: string | null) => void;

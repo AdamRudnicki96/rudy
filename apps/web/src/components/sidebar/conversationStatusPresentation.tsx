@@ -71,10 +71,10 @@ export function ConversationStateIcon({
   state,
   variant,
   className,
-}: ConversationStateIconProps): ReactElement | null {
+}: ConversationStateIconProps): ReactElement {
   const Icon = VARIANT_ICONS[variant];
   if (Icon === null) {
-    return null;
+    return <span aria-hidden className="size-[5px] rounded-full bg-muted-foreground opacity-60" />;
   }
   const isWorking = variant === "working";
   return (

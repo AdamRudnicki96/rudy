@@ -712,10 +712,10 @@ describe("sidebar thread click", () => {
 });
 
 describe("sidebar settled pagination", () => {
-  it("retries a failed page without revealing another one", async () => {
+  it("loads the next page at the end of the list and stops at one that fails", async () => {
     // Threads below `loaded` are listed; a page past them fails while `failing` is set.
-    let loaded = 0;
-    let failing = false;
+    let loaded = 10;
+    let failing = true;
     const originalShelf = vi.mocked(shelfHooks.useOlderSettledShelf).getMockImplementation()!;
     using _shelf = vi.spyOn(shelfHooks, "useOlderSettledShelf").mockImplementation((input) => {
       const [, setVersion] = useState(0);
@@ -761,30 +761,18 @@ describe("sidebar settled pagination", () => {
         <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
       </SidebarProvider>,
     );
-    const shelf = screen.container.querySelector<HTMLElement>(
-      '[data-sidebar-row="shelf:settled"]',
-    )!;
-    if (shelf.getAttribute("aria-expanded") === "false") await act(() => shelf.click());
+    await userEvent.click(screen.getByRole("button", { name: "Settled", exact: true }));
     const settledRows = () =>
-      screen.container.querySelectorAll(
-        '[data-sidebar-parent="shelf:settled"][data-sidebar-row]:not([data-sidebar-row="settled:more"])',
-      ).length;
+      screen.container.querySelectorAll("[data-thread-item] [data-sidebar-row]").length;
     const retryButton = screen.getByRole("button", {
       name: "Could not load older threads. Retry",
       exact: true,
     });
-    const moreButton = screen.getByRole("button", { name: /^Show \d+ more$/ });
 
-    await expect.element(moreButton).toBeInTheDocument();
-    expect(settledRows()).toBe(10);
-
-    failing = true;
-    await act(() => (moreButton.element() as HTMLButtonElement).click());
     await expect.element(retryButton).toBeInTheDocument();
     expect(settledRows()).toBe(10);
-    await act(() => (retryButton.element() as HTMLButtonElement).click());
-    await expect.element(moreButton).toBeInTheDocument();
-    expect(settledRows()).toBe(35);
+    await userEvent.click(retryButton);
+    await expect.poll(settledRows).toBeGreaterThanOrEqual(35);
   });
 
   // regression: #55393 one offline environment's failed page blocked revealing rows other environments already loaded
@@ -826,14 +814,9 @@ describe("sidebar settled pagination", () => {
         <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
       </SidebarProvider>,
     );
-    const shelf = screen.container.querySelector<HTMLElement>(
-      '[data-sidebar-row="shelf:settled"]',
-    )!;
-    if (shelf.getAttribute("aria-expanded") === "false") await act(() => shelf.click());
+    await userEvent.click(screen.getByRole("button", { name: "Settled", exact: true }));
     const settledRows = () =>
-      screen.container.querySelectorAll(
-        '[data-sidebar-parent="shelf:settled"][data-sidebar-row]:not([data-sidebar-row="settled:more"])',
-      ).length;
+      screen.container.querySelectorAll("[data-thread-item] [data-sidebar-row]").length;
     const more = () =>
       screen.container.querySelector<HTMLButtonElement>('[data-sidebar-row="settled:more"]')!;
     await expect.poll(() => more()).not.toBeNull();
@@ -868,7 +851,7 @@ function overflowingParts(card: HTMLElement) {
   });
 }
 
-const ROW_HEIGHT = 30;
+const ROW_HEIGHT = 32;
 
 describe("sidebar conversation row layout", () => {
   const states = ["plain", "long", "working", "pinned"] as const;

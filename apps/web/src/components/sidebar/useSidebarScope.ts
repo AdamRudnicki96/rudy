@@ -194,6 +194,7 @@ export function useSidebarScope({
     projectScopeKeys,
     projectScopeKey: projectScopeKeys.length === 0 ? null : projectScopeKeys.join("\n"),
     setProjectScopeKeys,
+    scrollToTop: useStableCallback((): void => scrollSidebarToTop(contentRef.current)),
     scopedProjectGroups,
     scopedProjectRefs,
     scopedProjectKeys:

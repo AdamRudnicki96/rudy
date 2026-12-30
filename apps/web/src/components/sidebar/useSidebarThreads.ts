@@ -8,17 +8,13 @@ import {
   THREAD_LIST_SETTLED_PAGE_COUNT,
 } from "@t3tools/client-runtime/state/thread-list";
 import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import * as Schema from "effect/Schema";
 import { useState } from "react";
 
-import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../../state/olderSettledShelf";
 import { useSnoozeWakeClock } from "../Sidebar.logic";
-import { threadShellKey } from "./conversationList.logic";
+import { type ConversationShelf, threadShellKey } from "./conversationList.logic";
 
-const SETTLED_SHELF_EXPANDED_KEY = "t3code:sidebar:settled-expanded";
-const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
 const NO_THREADS: readonly EnvironmentThreadShell[] = [];
 
 export interface UseSidebarThreadsArgs {
@@ -29,8 +25,10 @@ export interface UseSidebarThreadsArgs {
   /** Tasks linked environments run for a listed thread; they show under it. */
   readonly delegatedUnderParent: ReadonlySet<string>;
   readonly routeThreadKey: string | null;
-  /** The open thread while it is being parked, so its shelf does not open for it. */
+  /** The open thread while it is being parked, so it does not keep a row until the next opens. */
   readonly departingThreadKey: string | null;
+  /** The parked threads to list; the other ones only while open. */
+  readonly shelf: ConversationShelf | null;
 }
 
 interface PartitionArgs extends Pick<
@@ -55,31 +53,25 @@ function partitionSidebarThreads(args: PartitionArgs) {
 
 // Its own hook, so the compiler caches the partition apart from the rest of the sidebar.
 export function useSidebarThreads(args: UseSidebarThreadsArgs) {
-  const { projectScopeKey, routeThreadKey, scopedProjectKeys, serverConfigs, threads } = args;
+  const { projectScopeKey, routeThreadKey, scopedProjectKeys, serverConfigs, shelf, threads } =
+    args;
   const nowMinute = useNowMinute();
   // The minute clock alone would delay second-precise snooze wakes by up to a minute.
   const snoozeWakeClock = useSnoozeWakeClock(threads);
-  const [settledShelfExpanded, setSettledShelfExpanded] = useLocalStorage(
-    SETTLED_SHELF_EXPANDED_KEY,
-    false,
-    Schema.Boolean,
-  );
-  const [snoozedShelfExpanded, setSnoozedShelfExpanded] = useLocalStorage(
-    SNOOZED_SHELF_EXPANDED_KEY,
-    false,
-    Schema.Boolean,
-  );
   const [settledTail, setSettledTail] = useState({
     scopeKey: projectScopeKey,
     count: THREAD_LIST_SETTLED_INITIAL_COUNT,
   });
-  if (settledTail.scopeKey !== projectScopeKey) {
+  // Each visit starts with the newest again, so a long tail does not stay mounted.
+  const isSettledTailStale =
+    settledTail.scopeKey !== projectScopeKey ||
+    (shelf !== "settled" && settledTail.count !== THREAD_LIST_SETTLED_INITIAL_COUNT);
+  if (isSettledTailStale) {
     setSettledTail({ scopeKey: projectScopeKey, count: THREAD_LIST_SETTLED_INITIAL_COUNT });
   }
-  const settledVisibleCount =
-    settledTail.scopeKey === projectScopeKey
-      ? settledTail.count
-      : THREAD_LIST_SETTLED_INITIAL_COUNT;
+  const settledVisibleCount = isSettledTailStale
+    ? THREAD_LIST_SETTLED_INITIAL_COUNT
+    : settledTail.count;
 
   const partition = partitionSidebarThreads({
     threads,
@@ -95,7 +87,7 @@ export function useSidebarThreads(args: UseSidebarThreadsArgs) {
       environmentIds: [...serverConfigs.keys()],
       scopedProjectKeys,
     }),
-    expanded: settledShelfExpanded,
+    expanded: shelf === "settled",
     visibleCount: settledVisibleCount,
   });
   const shelves = deriveThreadListShelves({
@@ -103,8 +95,8 @@ export function useSidebarThreads(args: UseSidebarThreadsArgs) {
     snoozedThreads,
     settledThreads,
     workingShelfExpanded: false,
-    snoozedShelfExpanded,
-    settledShelfExpanded,
+    snoozedShelfExpanded: shelf === "snoozed",
+    settledShelfExpanded: shelf === "settled",
     workingRouteThreadKey: null,
     parkedRouteThreadKey: routeThreadKey === args.departingThreadKey ? null : routeThreadKey,
     settledLimit: settledVisibleCount,
@@ -117,23 +109,23 @@ export function useSidebarThreads(args: UseSidebarThreadsArgs) {
   );
 
   const listThreads = [...pinnedThreads, ...activeThreads];
-  const shelvedThreads = [...shelves.visibleSnoozedThreads, ...shelves.renderedSettledThreads];
   return {
     now: partition.now,
     visibleThreads,
     listThreads,
-    searchableThreads: [...listThreads, ...snoozedThreads, ...settledThreads],
+    searchableThreads:
+      shelf === "snoozed"
+        ? snoozedThreads
+        : shelf === "settled"
+          ? settledThreads
+          : [...listThreads, ...snoozedThreads, ...settledThreads],
     snoozed: {
       count: snoozedThreads.length,
-      expanded: snoozedShelfExpanded,
       threads: shelves.visibleSnoozedThreads,
-      toggle: () => setSnoozedShelfExpanded((value) => !value),
     },
     settled: {
       count: shelves.settledCount,
-      expanded: settledShelfExpanded,
       threads: shelves.renderedSettledThreads,
-      toggle: () => setSettledShelfExpanded((value) => !value),
       hiddenCount: shelves.hiddenSettledCount,
       isLoadingMore: olderSettledShelf.loading,
       hasFailedToLoad: olderSettledShelf.failed,
@@ -151,9 +143,10 @@ export function useSidebarThreads(args: UseSidebarThreadsArgs) {
         }
       },
     },
-    shelvedKeys: shelvedThreads.map(threadShellKey),
     threadByKey: new Map(
-      [...listThreads, ...shelvedThreads].map((thread) => [threadShellKey(thread), thread]),
+      [...listThreads, ...shelves.visibleSnoozedThreads, ...shelves.renderedSettledThreads].map(
+        (thread) => [threadShellKey(thread), thread],
+      ),
     ),
     settledKeys: new Set(settledThreads.map(threadShellKey)),
     snoozedKeys: new Set(snoozedThreads.map(threadShellKey)),

@@ -1,15 +1,18 @@
-import type {
-  ConversationCounts,
-  ConversationFilter,
-} from "@t3tools/client-runtime/state/conversation-panel";
+import type { ConversationCounts } from "@t3tools/client-runtime/state/conversation-panel";
 import { useGT } from "gt-react";
+import { AlarmClockIcon, CircleCheckIcon } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
 
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { STRIP_STATES, type StripState } from "./conversationList.logic";
+import {
+  type ConversationListFilter,
+  type ConversationShelf,
+  STRIP_STATES,
+  type StripState,
+} from "./conversationList.logic";
 import {
   CONVERSATION_STATE_CLASS_NAMES,
   StripStateIcon,
@@ -18,19 +21,25 @@ import {
 
 export interface ConversationStripProps {
   readonly counts: ConversationCounts;
-  readonly filter: ConversationFilter;
+  readonly snoozedCount: number;
+  readonly filter: ConversationListFilter;
   readonly onToggleState: (state: StripState) => void;
   readonly onTogglePullRequests: () => void;
+  readonly onToggleShelf: (shelf: ConversationShelf) => void;
 }
 
 /** What waits for the user, by kind. Each icon filters the list below. */
 export function ConversationStrip({
   counts,
+  snoozedCount,
   filter,
   onToggleState,
   onTogglePullRequests,
+  onToggleShelf,
 }: ConversationStripProps): ReactElement {
   const gt = useGT();
+  const handleSnoozed = (): void => onToggleShelf("snoozed");
+  const handleSettled = (): void => onToggleShelf("settled");
   return (
     <div role="group" aria-label={gt`Filter conversations`} className="flex items-center gap-0.5">
       {STRIP_STATES.map((state) => {
@@ -58,6 +67,27 @@ export function ConversationStrip({
       >
         <PullRequestGlyph.pullRequest aria-hidden className="size-4 shrink-0" />
       </StripButton>
+      <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-sidebar-border" />
+      {(snoozedCount > 0 || filter.shelf === "snoozed") && (
+        <StripButton
+          label={gt({ context: "snoozed conversations" })`Snoozed`}
+          count={snoozedCount}
+          pressed={filter.shelf === "snoozed"}
+          className="text-muted-foreground"
+          onClick={handleSnoozed}
+        >
+          <AlarmClockIcon aria-hidden className="size-4 shrink-0" />
+        </StripButton>
+      )}
+      <StripButton
+        label={gt({ context: "settled conversations" })`Settled`}
+        count={null}
+        pressed={filter.shelf === "settled"}
+        className="text-muted-foreground"
+        onClick={handleSettled}
+      >
+        <CircleCheckIcon aria-hidden className="size-4 shrink-0" />
+      </StripButton>
     </div>
   );
 }
@@ -71,7 +101,8 @@ function StripButton({
   children,
 }: {
   readonly label: string;
-  readonly count: number;
+  /** Null for a filter that counts nothing. */
+  readonly count: number | null;
   readonly pressed: boolean;
   readonly className: string;
   readonly onClick: () => void;
@@ -85,7 +116,7 @@ function StripButton({
         <button
           type="button"
           aria-pressed={pressed}
-          aria-label={`${label}, ${count}`}
+          aria-label={count === null ? label : `${label}, ${count}`}
           onClick={onClick}
           className={cn(
             "flex h-7.5 flex-auto cursor-pointer items-center justify-center gap-0.5 rounded-md text-sm outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
@@ -97,7 +128,7 @@ function StripButton({
       }
     >
       {children}
-      {count > 0 && (
+      {count !== null && count > 0 && (
         <span className="text-xs font-medium text-sidebar-foreground tabular-nums">{count}</span>
       )}
     </SharedTooltipTrigger>

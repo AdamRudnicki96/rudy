@@ -2,12 +2,17 @@ import { useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
+  buildProjectGroups,
+  selectProjectGroupingSettings,
+} from "@t3tools/client-runtime/state/project-grouping";
+import {
   type AtomCommandResult,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { type ScopedThreadRef } from "@t3tools/contracts/environment";
+import { type EnvironmentId, type ProjectId } from "@t3tools/contracts/baseSchemas";
+import { type ScopedProjectRef, type ScopedThreadRef } from "@t3tools/contracts/environment";
 import { type ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import { type ThreadGroupRegistry } from "@t3tools/contracts/threadGroups";
 import { normalizeThreadGroupName } from "@t3tools/shared/threadGroupRegistry";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
@@ -26,23 +31,31 @@ import {
   existingGroup,
   type GroupedDraft,
   type GroupedThread,
+  type GroupScope,
+  groupsInScope,
   type GroupSource,
   type GroupState,
   launchGroup,
   namedDraftGroup,
+  type ProjectKeys,
+  projectKeyOf,
   registryOf,
+  type ThreadProjectGroup,
   threadGroupName,
 } from "./conversationGroups.logic";
 import { readThreadShell, readThreadShells } from "./entities";
+import { getClientSettings } from "../hooks/useSettings";
 import { environmentPresentations } from "./presentation";
 import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
+import { environmentProjects } from "./projects";
 import { environmentThreadShells, threadEnvironment } from "./threads";
 import { useOrchestrationCommand } from "./use-orchestration-command";
 import { waitForAtomValue } from "./waitForAtomValue";
 
-export type { ConversationGroup } from "./conversationGroups.logic";
+export type { ConversationGroup, GroupScope } from "./conversationGroups.logic";
 
 const EMPTY_THREAD_GROUPS: GroupState["threadGroups"] = new Map();
+const EMPTY_REGISTRY: ThreadGroupRegistry = [];
 
 const groupSourcesAtom = Atom.make((get) => {
   const primaryEnvironmentId = get(primaryEnvironmentIdAtom);
@@ -54,7 +67,7 @@ const groupSourcesAtom = Atom.make((get) => {
   ]) {
     const { threadGroupRegistry, threadGroups } = config.environment.capabilities;
     if (threadGroupRegistry === true) {
-      next.set(environmentId, config.settings.threadGroupRegistry ?? "unseeded");
+      next.set(environmentId, config.settings.threadGroupRegistry ?? EMPTY_REGISTRY);
     } else if (threadGroups === true) {
       next.set(environmentId, "threads");
     }
@@ -73,12 +86,15 @@ const threadGroupsAtom = Atom.make((get): GroupState["threadGroups"] => {
   if (derived.length === 0) {
     return EMPTY_THREAD_GROUPS;
   }
-  const found = new Map(derived.map(([id]) => [id, new Map<string, ThreadGroup>()]));
+  const found = new Map(
+    derived.map(([id]) => [id, new Map<string, ThreadProjectGroup>()] as const),
+  );
   for (const thread of get(environmentThreadShells.threadShellsAtom)) {
     if (thread.group != null && thread.archivedAt === null) {
       const groups = found.get(thread.environmentId);
-      if (groups !== undefined && !groups.has(thread.group.id)) {
-        groups.set(thread.group.id, thread.group);
+      const key = `${thread.projectId}\n${thread.group.id}`;
+      if (groups !== undefined && !groups.has(key)) {
+        groups.set(key, { projectId: thread.projectId, group: thread.group });
       }
     }
   }
@@ -92,14 +108,39 @@ const threadGroupsAtom = Atom.make((get): GroupState["threadGroups"] => {
       return (
         before !== undefined &&
         before.length === groups.length &&
-        groups.every((group, index) => shallow(group, before[index]))
+        groups.every(
+          ({ group, projectId }, index) =>
+            before[index]?.projectId === projectId && shallow(group, before[index].group),
+        )
       );
     });
   return unchanged ? previous : next;
 }).pipe(Atom.withLabel("web-conversation-groups-from-threads"));
 
+// Keyed like the sidebar's projects, so a group and the project it is listed in agree.
+const projectKeysAtom = Atom.make((get): ProjectKeys => {
+  const next = new Map<EnvironmentId, Map<ProjectId, string>>();
+  for (const project of buildProjectGroups({
+    projects: get(environmentProjects.projectsAtom),
+    settings: selectProjectGroupingSettings(getClientSettings()),
+    preferredEnvironmentId: get(primaryEnvironmentIdAtom),
+    groupScratchProjects: true,
+  })) {
+    for (const { environmentId, projectId } of project.memberProjectRefs) {
+      const keys = next.get(environmentId) ?? new Map<ProjectId, string>();
+      next.set(environmentId, keys.set(projectId, project.key));
+    }
+  }
+  const previous = Option.getOrNull(get.self<ProjectKeys>());
+  const isUnchanged =
+    previous !== null &&
+    previous.size === next.size &&
+    [...next].every(([environmentId, keys]) => shallow(keys, previous.get(environmentId)));
+  return isUnchanged ? previous : next;
+}).pipe(Atom.withLabel("web-conversation-group-projects"));
+
 const groupStateAtom = Atom.make((get) =>
-  buildGroupState(get(groupSourcesAtom), get(threadGroupsAtom)),
+  buildGroupState(get(groupSourcesAtom), get(threadGroupsAtom), get(projectKeysAtom)),
 ).pipe(Atom.withLabel("web-conversation-group-state"));
 
 const threadGroupNamesAtom = Atom.make((get) => {
@@ -112,9 +153,17 @@ const draftGroupNamesAtom = Atom.make((get) => {
   return (draft: GroupedDraft) => draftGroupName(state, draft);
 }).pipe(Atom.withLabel("web-draft-group-names"));
 
-/** Every machine's groups, merged by name, in the primary machine's order first. */
-export function useConversationGroups(): readonly ConversationGroup[] {
-  return useAtomValue(groupStateAtom).groups;
+/** The groups of the projects in scope, merged by name, in the primary machine's order first. */
+export function useConversationGroups(scope: GroupScope): readonly ConversationGroup[] {
+  return groupsInScope(useAtomValue(groupStateAtom).groups, scope);
+}
+
+/** `useConversationGroups` for the projects these conversations are in. */
+export function useProjectConversationGroups(
+  projects: readonly ScopedProjectRef[],
+): readonly ConversationGroup[] {
+  const { groups, projectKeys } = useAtomValue(groupStateAtom);
+  return groupsInScope(groups, scopeOf(projectKeys, projects));
 }
 
 /** Resolves the current group name of a thread the server has, or null without one. */
@@ -127,8 +176,8 @@ export function useDraftGroupNames(): (draft: GroupedDraft) => string | null {
   return useAtomValue(draftGroupNamesAtom);
 }
 
-function readConversationGroups(): readonly ConversationGroup[] {
-  return appAtomRegistry.get(groupStateAtom).groups;
+function scopeOf(projectKeys: ProjectKeys, projects: readonly ScopedProjectRef[]): GroupScope {
+  return new Set(projects.flatMap((project) => projectKeyOf(projectKeys, project) ?? []));
 }
 
 export function readConversationGroupName(thread: GroupedThread): string | null {
@@ -166,9 +215,12 @@ export function readViewedGroupName(
   return draft === null ? null : readDraftGroupName(draft);
 }
 
-/** What a draft stores for the group called `name`. The id follows a later rename or merge. */
-export function draftGroupFor(name: string, environmentId: EnvironmentId): ThreadGroup | null {
-  return namedDraftGroup(appAtomRegistry.get(groupStateAtom), name, environmentId, randomUUID);
+/**
+ * What a draft in the project stores for its group called `name`; null when it has none. The id
+ * follows a later rename or merge.
+ */
+export function draftGroupFor(name: string, projectRef: ScopedProjectRef): ThreadGroup | null {
+  return namedDraftGroup(appAtomRegistry.get(groupStateAtom), name, projectRef, randomUUID);
 }
 
 /**
@@ -196,13 +248,23 @@ function storeDraftGroup(draftId: DraftId, group: ThreadGroup | null): boolean {
 }
 
 /** Drafts in the group on machines without a registry, which cannot say the group changed. */
-function unregisteredDraftsIn(state: GroupState, name: string): readonly DraftId[] {
+function unregisteredDraftsIn(
+  state: GroupState,
+  name: string,
+  scope: GroupScope,
+): readonly DraftId[] {
   return Object.entries(useComposerDraftStore.getState().draftThreadsByThreadKey).flatMap(
     ([key, draft]) =>
-      state.sources.get(draft.environmentId) === "threads" && draftGroupName(state, draft) === name
+      state.sources.get(draft.environmentId) === "threads" &&
+      isInScope(state, draft, scope) &&
+      draftGroupName(state, draft) === name
         ? [DraftId.make(key)]
         : [],
   );
+}
+
+function isInScope(state: GroupState, ref: ScopedProjectRef, scope: GroupScope): boolean {
+  return scope === null || scope.has(projectKeyOf(state.projectKeys, ref) ?? "");
 }
 
 type GroupChange = Promise<AtomCommandResult<unknown, unknown>>;
@@ -217,7 +279,7 @@ function reportFailures(
   }
   toastManager.add({
     type: "error",
-    title: m(msg("Could not update the group")),
+    title: m(msg("Could not update the tag")),
     description:
       thrownErrorMessage(squashAtomCommandFailure(failed), m) ??
       m(msg("Check the connection and try again.")),
@@ -228,8 +290,8 @@ function reportFailures(
 function reportUnsupported(m: MessageResolver): void {
   toastManager.add({
     type: "error",
-    title: m(msg("Could not update the group")),
-    description: m(msg("This machine's server does not support groups. Update Rudy on it.")),
+    title: m(msg("Could not update the tag")),
+    description: m(msg("This machine's server does not support tags. Update Rudy on it.")),
   });
 }
 
@@ -239,14 +301,14 @@ function requireGroupName(raw: string, m: MessageResolver): string | null {
   if (name === null) {
     toastManager.add({
       type: "error",
-      title: m(msg("A group name needs at least one letter or number.")),
+      title: m(msg("A tag name needs at least one letter or number.")),
     });
   }
   return name;
 }
 
 /**
- * Changes the user's groups on every machine that has them. Failures show a toast, and the
+ * Changes the user's groups on every machine that has the project. Failures show a toast, and the
  * promises settle with whether the change was saved.
  */
 export function useConversationGroupActions() {
@@ -257,23 +319,27 @@ export function useConversationGroupActions() {
   const setGroup = useOrchestrationCommand(threadEnvironment.setGroup, { reportFailure: false });
 
   const ensure = async (
-    environmentId: EnvironmentId,
+    projectRef: ScopedProjectRef,
     name: string,
   ): Promise<ThreadGroup | null> => {
+    const { environmentId, projectId } = projectRef;
     const state = appAtomRegistry.get(groupStateAtom);
     const source = state.sources.get(environmentId);
     if (source === undefined) {
       reportUnsupported(m);
       return null;
     }
-    const existing = existingGroup(state, environmentId, name);
-    if (existing !== undefined && source !== "unseeded") {
+    const existing = existingGroup(state, projectRef, name);
+    if (existing !== undefined) {
       return existing;
     }
     if (source === "threads") {
       return { id: randomUUID(), name };
     }
-    const created = await updateGroups({ environmentId, input: { type: "create", name } });
+    const created = await updateGroups({
+      environmentId,
+      input: { type: "create", name, projectId },
+    });
     if (created._tag === "Failure") {
       reportFailures([created], m);
       return null;
@@ -286,7 +352,7 @@ export function useConversationGroupActions() {
     await waitForAtomValue({
       registry: appAtomRegistry,
       atom: groupStateAtom,
-      predicate: (next) => existingGroup(next, environmentId, name) !== undefined,
+      predicate: (next) => existingGroup(next, projectRef, name) !== undefined,
       timeoutMs: 2_000,
     });
     return { id: groupId, name };
@@ -294,13 +360,16 @@ export function useConversationGroupActions() {
 
   /** On a server without a registry, a group changes by rewriting the threads in it. */
   const setThreadsGroup = (
+    state: GroupState,
     environmentId: EnvironmentId,
     name: string,
+    scope: GroupScope,
     next: (current: ThreadGroup) => ThreadGroup | null,
   ) =>
     readThreadShells().flatMap((thread) => {
       const current = thread.group;
       return thread.environmentId !== environmentId ||
+        !isInScope(state, thread, scope) ||
         current == null ||
         normalizeThreadGroupName(current.name) !== name
         ? []
@@ -312,45 +381,58 @@ export function useConversationGroupActions() {
           ];
     });
 
-  const membersByEnvironment = (name: string) =>
-    new Map(
-      readConversationGroups()
-        .find((group) => group.name === name)
-        ?.members.map((member) => [member.environmentId, member.groupId]),
-    );
+  /** The ids a group has on each machine, one for each of the projects in scope. */
+  const groupIdsByEnvironment = (state: GroupState, name: string, scope: GroupScope) => {
+    const ids = new Map<EnvironmentId, Set<string>>();
+    const group = groupsInScope(state.groups, scope).find((candidate) => candidate.name === name);
+    for (const { environmentId, groupId } of group?.members ?? []) {
+      ids.set(environmentId, (ids.get(environmentId) ?? new Set()).add(groupId));
+    }
+    return ids;
+  };
 
   return {
     /**
-     * The normalized name of the new or existing group, or null when it was not saved. A server
-     * without a registry keeps a group only while it has members, so an empty one needs another.
+     * The normalized name of the new or existing group in one of the projects, or null when it was
+     * not saved. A server without a registry keeps a group only while it has members, so an empty
+     * one needs another.
      */
     create: async (
       rawName: string,
-      { isEmpty }: { readonly isEmpty: boolean },
+      {
+        isEmpty,
+        projects,
+      }: {
+        readonly isEmpty: boolean;
+        readonly projects: readonly ScopedProjectRef[];
+      },
     ): Promise<string | null> => {
       const name = requireGroupName(rawName, m);
-      if (name === null || readConversationGroups().some((group) => group.name === name)) {
+      const { groups, projectKeys, sources } = appAtomRegistry.get(groupStateAtom);
+      const existing = groupsInScope(groups, scopeOf(projectKeys, projects));
+      if (name === null || existing.some((group) => group.name === name)) {
         return name;
       }
-      const candidates = [...appAtomRegistry.get(groupStateAtom).sources]
-        .filter(([, source]) => source !== "threads")
-        .map(([environmentId]) => environmentId);
+      const candidates = projects.filter(({ environmentId }) => {
+        const source = sources.get(environmentId);
+        return source !== undefined && source !== "threads";
+      });
       if (candidates.length === 0 && !isEmpty) {
         return name;
       }
       const presentations = appAtomRegistry.get(environmentPresentations.presentationsAtom);
-      // The primary environment comes first.
-      const environmentId =
-        candidates.find((id) => presentations.get(id)?.connection.phase === "connected") ??
-        candidates[0];
-      if (environmentId === undefined) {
+      const projectRef =
+        candidates.find(
+          ({ environmentId }) => presentations.get(environmentId)?.connection.phase === "connected",
+        ) ?? candidates[0];
+      if (projectRef === undefined) {
         reportUnsupported(m);
         return null;
       }
-      return (await ensure(environmentId, name)) === null ? null : name;
+      return (await ensure(projectRef, name)) === null ? null : name;
     },
-    /** Renaming to another group's name merges the two. */
-    rename: async (from: string, to: string): Promise<boolean> => {
+    /** Renaming to the name of another group in the project merges the two. */
+    rename: async (from: string, to: string, scope: GroupScope): Promise<boolean> => {
       const name = requireGroupName(to, m);
       if (name === null) {
         return false;
@@ -359,16 +441,22 @@ export function useConversationGroupActions() {
         return true;
       }
       const state = appAtomRegistry.get(groupStateAtom);
-      const drafts = unregisteredDraftsIn(state, from);
+      const drafts = unregisteredDraftsIn(state, from, scope);
       const results = await Promise.all(
-        [...membersByEnvironment(from)].flatMap<GroupChange>(([environmentId, groupId]) =>
-          state.sources.get(environmentId) === "threads"
-            ? setThreadsGroup(
-                environmentId,
-                from,
-                (current) => existingGroup(state, environmentId, name) ?? { id: current.id, name },
-              )
-            : [updateGroups({ environmentId, input: { type: "rename", groupId, name } })],
+        [...groupIdsByEnvironment(state, from, scope)].flatMap<GroupChange>(
+          ([environmentId, groupIds]) =>
+            state.sources.get(environmentId) === "threads"
+              ? setThreadsGroup(state, environmentId, from, scope, (current) => ({
+                  id:
+                    state.threadGroups
+                      .get(environmentId)
+                      ?.find(({ group }) => normalizeThreadGroupName(group.name) === name)?.group
+                      .id ?? current.id,
+                  name,
+                }))
+              : [...groupIds].map((groupId) =>
+                  updateGroups({ environmentId, input: { type: "rename", groupId, name } }),
+                ),
         ),
       );
       const isSaved = reportFailures(results, m);
@@ -379,15 +467,18 @@ export function useConversationGroupActions() {
       }
       return isSaved;
     },
-    /** Its conversations and drafts become ungrouped. */
-    remove: async (name: string): Promise<boolean> => {
+    /** Its conversations and drafts in scope become ungrouped. */
+    remove: async (name: string, scope: GroupScope): Promise<boolean> => {
       const state = appAtomRegistry.get(groupStateAtom);
-      const drafts = unregisteredDraftsIn(state, name);
+      const drafts = unregisteredDraftsIn(state, name, scope);
       const results = await Promise.all(
-        [...membersByEnvironment(name)].flatMap<GroupChange>(([environmentId, groupId]) =>
-          state.sources.get(environmentId) === "threads"
-            ? setThreadsGroup(environmentId, name, () => null)
-            : [updateGroups({ environmentId, input: { type: "delete", groupId } })],
+        [...groupIdsByEnvironment(state, name, scope)].flatMap<GroupChange>(
+          ([environmentId, groupIds]) =>
+            state.sources.get(environmentId) === "threads"
+              ? setThreadsGroup(state, environmentId, name, scope, () => null)
+              : [...groupIds].map((groupId) =>
+                  updateGroups({ environmentId, input: { type: "delete", groupId } }),
+                ),
         ),
       );
       const isSaved = reportFailures(results, m);
@@ -398,25 +489,36 @@ export function useConversationGroupActions() {
       }
       return isSaved;
     },
-    reorder: async (names: readonly string[]): Promise<boolean> => {
-      const { sources } = appAtomRegistry.get(groupStateAtom);
-      const managed = [...sources].filter(([, source]) => source !== "threads");
-      const [first] = managed;
-      if (first === undefined) {
-        return true;
-      }
-      // The first machine's order leads, so it has to hold every group for the order to stick.
-      for (const name of names) {
-        if ((await ensure(first[0], name)) === null) {
+    reorder: async (names: readonly string[], scope: GroupScope): Promise<boolean> => {
+      const { groups, projectKeys, sources } = appAtomRegistry.get(groupStateAtom);
+      const managed = [...sources].flatMap(([environmentId, source]) =>
+        source === "threads" ? [] : [environmentId],
+      );
+      // A project's first machine leads the order, so it has to hold every group of the project.
+      const missing = groupsInScope(groups, scope).flatMap(({ members, name }) =>
+        [...new Set(members.map(({ projectKey }) => projectKey))].flatMap((projectKey) => {
+          const leads = managed.flatMap((environmentId) =>
+            [...(projectKeys.get(environmentId) ?? [])].flatMap(([projectId, key]) =>
+              key === projectKey ? [{ environmentId, projectId }] : [],
+            ),
+          );
+          const lead = leads[0];
+          return lead === undefined ||
+            members.some((member) => member.environmentId === lead.environmentId)
+            ? []
+            : [{ lead, name }];
+        }),
+      );
+      for (const { lead, name } of missing) {
+        if ((await ensure(lead, name)) === null) {
           return false;
         }
       }
       const state = appAtomRegistry.get(groupStateAtom);
+      const idsByName = names.map((name) => groupIdsByEnvironment(state, name, scope));
       const results = await Promise.all(
-        managed.flatMap(([environmentId]) => {
-          const groupIds = names.flatMap(
-            (name) => existingGroup(state, environmentId, name)?.id ?? [],
-          );
+        managed.flatMap((environmentId) => {
+          const groupIds = idsByName.flatMap((ids) => [...(ids.get(environmentId) ?? [])]);
           return groupIds.length < 2
             ? []
             : [updateGroups({ environmentId, input: { type: "reorder", groupIds } })];
@@ -424,7 +526,7 @@ export function useConversationGroupActions() {
       );
       return reportFailures(results, m);
     },
-    /** Puts conversations in the group, created where it is missing, or in none for null. */
+    /** Puts conversations in their project's group, created where missing, or in none for null. */
     assign: async (
       threadRefs: readonly ScopedThreadRef[],
       rawName: string | null,
@@ -437,16 +539,18 @@ export function useConversationGroupActions() {
         const thread = readThreadShell(ref);
         return thread === null ? [] : [thread];
       });
-      const targets = new Map<EnvironmentId, Promise<ThreadGroup | null>>();
-      for (const { environmentId } of threads) {
-        if (name !== null && !targets.has(environmentId)) {
-          targets.set(environmentId, ensure(environmentId, name));
+      const targets = new Map<string, Promise<ThreadGroup | null>>();
+      const targetKey = (thread: ScopedProjectRef): string =>
+        `${thread.environmentId}:${thread.projectId}`;
+      for (const thread of threads) {
+        if (name !== null && !targets.has(targetKey(thread))) {
+          targets.set(targetKey(thread), ensure(thread, name));
         }
       }
       let ensured = true;
       const results = await Promise.all(
         threads.map(async (thread) => {
-          const group = (await targets.get(thread.environmentId)) ?? null;
+          const group = (await targets.get(targetKey(thread))) ?? null;
           if (name !== null && group === null) {
             ensured = false;
             return null;
@@ -472,7 +576,7 @@ export function useConversationGroupActions() {
       if (draft === null || (rawName !== null && name === null)) {
         return false;
       }
-      const group = name === null ? null : await ensure(draft.environmentId, name);
+      const group = name === null ? null : await ensure(draft, name);
       if (name !== null && group === null) {
         return false;
       }

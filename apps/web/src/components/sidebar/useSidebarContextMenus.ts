@@ -74,9 +74,8 @@ import {
 } from "../threadActionMenu.logic";
 import { titleRegenerationToast } from "../threadTitleRegenerationToast";
 import { stackedThreadToast, toastManager } from "../ui/toast";
-import type { ConversationGroupActions } from "./ConversationGroupHeader";
 import { openConversationGroupPicker } from "./ConversationGroupPickerHost";
-import { threadShellKey } from "./conversationList.logic";
+import { type ConversationListItem, threadShellKey } from "./conversationList.logic";
 import type { SidebarLookups } from "./useSidebarLookups";
 import type { SidebarNavigation } from "./useSidebarNavigation";
 import {
@@ -100,7 +99,7 @@ export interface UseSidebarContextMenusArgs {
   readonly timestampFormat: TimestampFormat;
   readonly routeThreadKey: string | null;
   readonly threadByKey: ReadonlyMap<string, EnvironmentThreadShell>;
-  /** Search also finds threads in collapsed shelves, which have no row. */
+  /** Search also finds snoozed and settled threads, which have no row. */
   readonly searchableThreads: readonly EnvironmentThreadShell[];
   readonly settledKeys: ReadonlySet<string>;
   readonly snoozedKeys: ReadonlySet<string>;
@@ -108,10 +107,12 @@ export interface UseSidebarContextMenusArgs {
     group: SidebarProjectSnapshot,
     projectRef?: ScopedProjectRef,
   ) => void;
-  readonly groupActions: Pick<
-    ConversationGroupActions,
-    "onStartConversation" | "onStartRename" | "onRemove"
-  >;
+  readonly items: readonly ConversationListItem[];
+  readonly groupActions: {
+    readonly onStartConversation: (name: string) => void;
+    readonly onStartRename: (name: string) => void;
+    readonly onRemove: (name: string) => void;
+  };
 }
 
 /** The group every one of them is in, or null. */
@@ -759,8 +760,23 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
     if (!api) {
       return;
     }
+    const idleKeys = args.items.flatMap((item) => {
+      const thread = readThread(item.key);
+      return item.groupName === name &&
+        item.place === "list" &&
+        item.status.state === "idle" &&
+        thread !== undefined &&
+        serverConfigs.has(thread.environmentId) &&
+        canOperateThreads([thread], true)
+        ? [item.key]
+        : [];
+    });
     const clicked = await settlePromise(() =>
-      api.contextMenu.show(buildConversationGroupMenuItems(), position, source),
+      api.contextMenu.show(
+        buildConversationGroupMenuItems({ canSettleIdle: idleKeys.length > 0 }),
+        position,
+        source,
+      ),
     );
     if (clicked._tag === "Failure") {
       return;
@@ -771,6 +787,9 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
         return;
       case "rename":
         args.groupActions.onStartRename(name);
+        return;
+      case "settle-idle":
+        actions.settleMany(idleKeys);
         return;
       case "delete":
         args.groupActions.onRemove(name);

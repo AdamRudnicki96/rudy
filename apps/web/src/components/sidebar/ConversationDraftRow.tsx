@@ -143,7 +143,7 @@ export const ConversationDraftRow = memo(function ConversationDraftRow({
             <>
               {canGroup && (
                 <RowActionButton
-                  label={groupName === null ? gt`Put in a group` : gt`Move to another group`}
+                  label={groupName === null ? gt`Add tag` : gt`Change tag`}
                   onClick={handleGroupClick}
                 >
                   <HashIcon aria-hidden className="size-3.5" />

@@ -4,7 +4,6 @@ import {
   type ConversationFilter,
   type ConversationGroupSection,
   type ConversationItem,
-  type ConversationSort,
   type ConversationState,
   type ConversationStatus,
   countConversationStates,
@@ -19,14 +18,20 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import {
   planPinnedReorder,
-  resolveThreadActivityTimestamp,
+  resolveSettledThreadTimestamp,
   sortPinnedThreadsByOrderKey,
 } from "@t3tools/client-runtime/state/thread-sort";
 import { normalizeThreadGroupName } from "@t3tools/shared/threadGroupRegistry";
 
 import type { DraftId, DraftSessionState } from "../../composerDraftStore";
 
+export type ConversationShelf = "snoozed" | "settled";
+
+/** Where a conversation is: among the open ones, or in a list only its filter shows. */
+export type ConversationPlace = "list" | ConversationShelf;
+
 interface ListItem extends ConversationItem {
+  readonly place: ConversationPlace;
   readonly pinned: boolean;
 }
 
@@ -100,9 +105,9 @@ export function releaseLandedMoves(
 function sameItem(left: ConversationListItem, right: ConversationListItem): boolean {
   return (
     left.status === right.status &&
+    left.place === right.place &&
     left.groupName === right.groupName &&
     left.createdAt === right.createdAt &&
-    left.lastActivityAt === right.lastActivityAt &&
     left.pinOrderKey === right.pinOrderKey &&
     left.pinned === right.pinned
   );
@@ -110,7 +115,7 @@ function sameItem(left: ConversationListItem, right: ConversationListItem): bool
 
 /** Returns `previous`, or its items, wherever nothing changed, so memoized rows hold still. */
 export function buildConversationItems(input: {
-  readonly threads: readonly EnvironmentThreadShell[];
+  readonly threads: Readonly<Record<ConversationPlace, readonly EnvironmentThreadShell[]>>;
   readonly drafts: ReadonlyArray<{
     readonly draftId: DraftId;
     readonly session: DraftSessionState;
@@ -142,17 +147,17 @@ export function buildConversationItems(input: {
         : { state: "draft", variant: "draft", since: session.createdAt };
     return reuse({
       kind: "draft",
+      place: "list",
       key,
       draftId,
       status,
       groupName: groupOf(key, input.draftGroupName(session)),
       createdAt: session.createdAt,
-      lastActivityAt: session.createdAt,
       pinOrderKey: null,
       pinned: false,
     });
   });
-  const threads = input.threads.map((thread) => {
+  const listed = input.threads.list.map((thread) => {
     const key = threadShellKey(thread);
     const pinned = thread.pinnedAt != null;
     const status = resolveConversationState(
@@ -170,16 +175,42 @@ export function buildConversationItems(input: {
     );
     return reuse({
       kind: "thread",
+      place: "list",
       key,
       status,
       groupName: groupOf(key, input.threadGroupName(thread)),
       createdAt: thread.createdAt,
-      lastActivityAt: resolveThreadActivityTimestamp(thread) ?? thread.createdAt,
       pinOrderKey: moves.pinOrderKeys.get(key) ?? thread.pinOrderKey ?? null,
       pinned,
     });
   });
-  const items = [...drafts, ...threads];
+  const shelve = (place: ConversationShelf) => (thread: EnvironmentThreadShell) => {
+    const key = threadShellKey(thread);
+    const since =
+      (place === "snoozed" ? thread.snoozedUntil : resolveSettledThreadTimestamp(thread)) ??
+      thread.createdAt;
+    const before = previousByKey.get(key)?.status;
+    const status: ConversationStatus =
+      before?.variant === "idle" && before.pullRequest === null && before.since === since
+        ? before
+        : { state: "idle", variant: "idle", pullRequest: null, since };
+    return reuse({
+      kind: "thread",
+      place,
+      key,
+      status,
+      groupName: groupOf(key, input.threadGroupName(thread)),
+      createdAt: thread.createdAt,
+      pinOrderKey: null,
+      pinned: false,
+    });
+  };
+  const items = [
+    ...drafts,
+    ...listed,
+    ...input.threads.snoozed.map(shelve("snoozed")),
+    ...input.threads.settled.map(shelve("settled")),
+  ];
   return items.length === previous.length && items.every((item, index) => item === previous[index])
     ? previous
     : items;
@@ -191,6 +222,11 @@ export function parseGroupQuery(query: string): string | null {
   return trimmed.startsWith("#") ? (normalizeThreadGroupName(trimmed) ?? "") : null;
 }
 
+export interface ConversationListFilter extends ConversationFilter {
+  /** Lists these instead of the open conversations. */
+  readonly shelf: ConversationShelf | null;
+}
+
 export interface ConversationListSection extends ConversationGroupSection<ConversationListItem> {
   readonly collapsed: boolean;
   /** Every item, or only the open conversation while collapsed. */
@@ -198,57 +234,76 @@ export interface ConversationListSection extends ConversationGroupSection<Conver
 }
 
 export interface ConversationListView {
-  /** Over every conversation in the project scope, whatever the filters hide. */
+  /** Over every open conversation in the project scope, whatever the filters hide. */
   readonly counts: ConversationCounts;
+  /** Something narrows the list, so nothing is collapsed and no empty group shows. */
   readonly isFiltering: boolean;
   readonly sections: readonly ConversationListSection[];
   readonly orderedKeys: readonly string[];
 }
 
+function chooseItems(
+  items: readonly ConversationListItem[],
+  filter: ConversationListFilter,
+  openKey: string | null,
+): readonly ConversationListItem[] {
+  if (filter.shelf !== null) {
+    return items.filter((item) => item.place === filter.shelf);
+  }
+  const listed = items.filter((item) => item.place === "list");
+  const passing = new Set(filterConversations(listed, filter));
+  const hasFilter = filter.states.size > 0 || filter.pullRequestsReady;
+  return [
+    ...sortConversations(
+      // A shortcut or the palette can open a draft while a filter that has no drafts is on.
+      listed.filter((item) => passing.has(item) || (item.kind === "draft" && item.key === openKey)),
+    ),
+    // The open conversation keeps its row after it is snoozed or settled.
+    ...items.filter((item) => !hasFilter && item.place !== "list" && item.key === openKey),
+  ];
+}
+
 export function buildConversationListView(input: {
   readonly items: readonly ConversationListItem[];
   readonly groupNames: readonly string[];
-  readonly grouped: boolean;
-  readonly sort: ConversationSort;
-  readonly filter: ConversationFilter;
+  /** Groups to show although nothing is in them yet. */
+  readonly newGroups: ReadonlySet<string>;
+  readonly filter: ConversationListFilter;
   readonly groupQuery: string | null;
   readonly collapsedGroups: ReadonlySet<string>;
   readonly openKey: string | null;
 }): ConversationListView {
-  const { filter, groupQuery, items } = input;
-  const isFiltering = filter.states.size > 0 || filter.pullRequestsReady || groupQuery !== null;
-  const passing = new Set(filterConversations(items, filter));
-  // A shortcut or the palette can open a draft while a filter that has no drafts is on.
-  const matching = items
-    .filter((item) => passing.has(item) || (item.kind === "draft" && item.key === input.openKey))
-    .filter((item) => groupQuery === null || item.groupName?.startsWith(groupQuery) === true);
-  const sorted = sortConversations(matching, input.sort);
-  const sections = input.grouped
-    ? groupConversations(sorted, input.groupNames, { dropEmpty: isFiltering })
-    : [{ name: null, items: sorted, counts: countConversationStates(sorted), needsUser: false }];
-  const listed = sections.map((section) => {
+  const { filter, groupQuery, items, openKey } = input;
+  const isFiltering =
+    filter.shelf !== null ||
+    filter.states.size > 0 ||
+    filter.pullRequestsReady ||
+    groupQuery !== null;
+  const chosen = chooseItems(items, filter, openKey).filter(
+    (item) => groupQuery === null || item.groupName?.startsWith(groupQuery) === true,
+  );
+  const usedNames = new Set(chosen.map((item) => item.groupName));
+  const sections = groupConversations(
+    chosen,
+    input.groupNames.filter((name) => usedNames.has(name) || input.newGroups.has(name)),
+    { dropEmpty: isFiltering },
+  ).map((section) => {
     const collapsed =
       !isFiltering && section.name !== null && input.collapsedGroups.has(section.name);
     return {
       ...section,
       collapsed,
       visibleItems: collapsed
-        ? section.items.filter((item) => item.key === input.openKey)
+        ? section.items.filter((item) => item.key === openKey)
         : section.items,
     };
   });
   return {
-    counts: countConversationStates(items),
+    counts: countConversationStates(items.filter((item) => item.place === "list")),
     isFiltering,
-    sections: listed,
-    orderedKeys: listed.flatMap((section) => section.visibleItems.map((item) => item.key)),
+    sections,
+    orderedKeys: sections.flatMap((section) => section.visibleItems.map((item) => item.key)),
   };
-}
-
-/** In the plain "next" order, a gap sets each state apart from the one above it. */
-export function startsNewState(items: readonly ConversationListItem[], index: number): boolean {
-  const previous = items[index - 1];
-  return previous !== undefined && previous.status.state !== items[index]?.status.state;
 }
 
 /**

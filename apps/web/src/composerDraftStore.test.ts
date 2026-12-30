@@ -1199,11 +1199,10 @@ describe("composerDraftStore project draft thread mapping", () => {
       otherDraftId,
     );
 
-    // Switching to another project keeps it too.
+    // Another project has groups of its own.
     next.setLogicalProjectDraftThreadId("other-project", remoteProjectRef, otherDraftId);
-    expect(next.getDraftSessionByLogicalProjectKey("other-project", group.name)?.group).toEqual(
-      group,
-    );
+    expect(next.getDraftSession(otherDraftId)?.logicalProjectKey).toBe("other-project");
+    expect(next.getDraftSession(otherDraftId)?.group).toBeUndefined();
   });
 
   it("rotates a failed bootstrap thread id without losing its draft", () => {

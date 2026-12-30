@@ -52,7 +52,6 @@ export interface UseConversationDragArgs {
   /** Mounted instead of the list while searching; its rows drag only to the chat. */
   readonly searchResultsRef: RefObject<HTMLElement | null>;
   readonly itemByKey: ReadonlyMap<string, ConversationListItem>;
-  readonly grouped: boolean;
   readonly titleOf: (key: string) => string;
   readonly onDropInGroup: (keys: readonly string[], name: string | null) => void;
   readonly onDropInNewGroup: (keys: readonly string[]) => void;
@@ -61,7 +60,7 @@ export interface UseConversationDragArgs {
 }
 
 export function useConversationDrag(args: UseConversationDragArgs) {
-  const { grouped, itemByKey, listRef, searchResultsRef } = args;
+  const { itemByKey, listRef, searchResultsRef } = args;
   const [drag, setDrag] = useState<ConversationDrag | null>(null);
   const startedDragRef = useRef<ConversationDrag | null>(null);
   const sensorRef = useRef<SidebarPointerSensor | null>(null);
@@ -200,7 +199,6 @@ export function useConversationDrag(args: UseConversationDragArgs) {
       return items.length > 0;
     }
     return (
-      grouped &&
       items.length > 0 &&
       (target.kind === "new-group" || items.some((item) => item.groupName !== target.name))
     );

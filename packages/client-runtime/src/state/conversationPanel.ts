@@ -387,12 +387,8 @@ export interface ConversationItem {
   /** The group's current name, or null. */
   readonly groupName: string | null;
   readonly createdAt: string;
-  /** From `resolveThreadActivityTimestamp`; a draft uses its creation time. */
-  readonly lastActivityAt: string;
   readonly pinOrderKey?: string | null | undefined;
 }
-
-export type ConversationSort = "next" | "recent" | "waiting";
 
 const STATE_RANK = {
   draft: 0,
@@ -409,29 +405,20 @@ export function conversationNeedsUser(state: ConversationState): boolean {
   return state === "answer" || state === "fix" || state === "merge" || state === "read";
 }
 
-export function sortConversations<T extends ConversationItem>(
-  items: readonly T[],
-  mode: ConversationSort,
-): T[] {
+/** What needs the user first, longest wait on top, then the rest with the newest on top. */
+export function sortConversations<T extends ConversationItem>(items: readonly T[]): T[] {
   const times = new Map<T, number>();
   for (const item of items) {
-    const at = mode === "recent" ? item.lastActivityAt : item.status.since;
-    times.set(item, toSortableTimestamp(at) ?? 0);
+    times.set(item, toSortableTimestamp(item.status.since) ?? 0);
   }
-  const pinPlaces = new Map<string, number>();
-  if (mode === "next") {
-    // Passed without groups, which would pull a group's pins together and break the manual order.
-    const pins = items
-      .filter((item) => item.status.state === "pinned")
-      .map(({ key, createdAt, pinOrderKey }) => ({ id: key, createdAt, pinOrderKey }));
-    sortPinnedThreadsByOrderKey(pins).forEach((pin, index) => pinPlaces.set(pin.id, index));
-  }
+  // Passed without groups, which would pull a group's pins together and break the manual order.
+  const pins = items
+    .filter((item) => item.status.state === "pinned")
+    .map(({ key, createdAt, pinOrderKey }) => ({ id: key, createdAt, pinOrderKey }));
+  const pinPlaces = new Map(
+    sortPinnedThreadsByOrderKey(pins).map((pin, index) => [pin.id, index] as const),
+  );
   return [...items].sort((left, right) => {
-    const age = (times.get(left) ?? 0) - (times.get(right) ?? 0);
-    const byKey = left.key < right.key ? -1 : left.key > right.key ? 1 : 0;
-    if (mode !== "next") {
-      return (mode === "recent" ? -age : age) || byKey;
-    }
     const { state } = left.status;
     if (state !== right.status.state) {
       return STATE_RANK[state] - STATE_RANK[right.status.state];
@@ -439,6 +426,8 @@ export function sortConversations<T extends ConversationItem>(
     if (state === "pinned") {
       return (pinPlaces.get(left.key) ?? 0) - (pinPlaces.get(right.key) ?? 0);
     }
+    const age = (times.get(left) ?? 0) - (times.get(right) ?? 0);
+    const byKey = left.key < right.key ? -1 : left.key > right.key ? 1 : 0;
     return (conversationNeedsUser(state) ? age : -age) || byKey;
   });
 }

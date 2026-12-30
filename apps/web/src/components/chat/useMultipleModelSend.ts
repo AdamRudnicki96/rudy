@@ -159,7 +159,9 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
       setThreadError(threadId, null);
       // Every thread a group draft starts joins the draft's group.
       const draft = draftId ? useComposerDraftStore.getState().getDraftSession(draftId) : null;
-      const group = draftLaunchGroup(draft && { environmentId, group: draft.group });
+      const group = draftLaunchGroup(
+        draft && { environmentId, projectId: project.id, group: draft.group },
+      );
       const starts = Promise.all(
         targets.map(async (target) => {
           const started = await startFanoutThread({

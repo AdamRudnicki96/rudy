@@ -707,7 +707,7 @@ interface ComposerDraftStoreState {
       environmentSelection?: "auto" | "manual";
       loadBalancedEnvironmentId?: EnvironmentId | null;
       checkoutPullRequest?: DraftCheckoutPullRequest | null;
-      /** Omitted keeps the draft's group. */
+      /** Omitted keeps the draft's group, unless the draft moves to another project. */
       group?: ThreadGroup | null;
       /** A draft already mapped in this place stays mapped, so an open empty one is not removed. */
       keepsMappedDraft?: boolean;
@@ -1902,7 +1902,10 @@ function createDraftThreadState(
     options?.checkoutPullRequest,
     projectChanged,
   );
-  const group = options?.group === undefined ? existingThread?.group : options.group;
+  // A group belongs to one project, so it does not follow the draft into another.
+  const keptGroup =
+    existingThread?.logicalProjectKey === logicalProjectKey ? existingThread.group : undefined;
+  const group = options?.group === undefined ? keptGroup : options.group;
   return {
     threadId,
     environmentId: projectRef.environmentId,

@@ -2,9 +2,10 @@ import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ReactElement } from "react";
 import { create } from "zustand";
 
-import type { DraftId } from "../../composerDraftStore";
+import { type DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { randomUUID } from "../../lib/utils";
 import { useConversationGroupActions } from "../../state/conversationGroups";
+import { readThreadShell } from "../../state/entities";
 import { GroupPicker } from "../conversationGroups/GroupPicker";
 import { DialogWindow } from "../DialogWindow";
 import { Popover, PopoverPopup } from "../ui/popover";
@@ -33,6 +34,12 @@ export function ConversationGroupPickerHost(): ReactElement | null {
     return null;
   }
 
+  const projects = [
+    ...request.threads.flatMap((ref) => readThreadShell(ref) ?? []),
+    ...request.drafts.flatMap(
+      (draftId) => useComposerDraftStore.getState().getDraftSession(draftId) ?? [],
+    ),
+  ];
   const handleClose = (): void => {
     if (usePickerRequest.getState().request === request) {
       usePickerRequest.setState({ request: null });
@@ -55,7 +62,12 @@ export function ConversationGroupPickerHost(): ReactElement | null {
     <DialogWindow key={request.key} onWindowClosed={handleClose}>
       <Popover open onOpenChange={handleOpenChange}>
         <PopoverPopup padding="none" align="start" anchor={anchorOf(request.anchor)}>
-          <GroupPicker value={request.value} onSelect={handleSelect} onClose={handleClose} />
+          <GroupPicker
+            projects={projects}
+            value={request.value}
+            onSelect={handleSelect}
+            onClose={handleClose}
+          />
         </PopoverPopup>
       </Popover>
     </DialogWindow>

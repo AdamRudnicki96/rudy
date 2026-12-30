@@ -85,7 +85,7 @@ export function usePullRequestDraftThread(input: PullRequestDraftThreadInput) {
       projectGroupingSettings,
     );
     const groupName = readGroupName();
-    const group = groupName === null ? null : draftGroupFor(groupName, activeProject.environmentId);
+    const group = groupName === null ? null : draftGroupFor(groupName, activeProjectRef);
     const storedDraftSession = getDraftSessionByLogicalProjectKey(logicalProjectKey, group?.name);
     if (storedDraftSession) {
       setDraftThreadContext(storedDraftSession.draftId, input);

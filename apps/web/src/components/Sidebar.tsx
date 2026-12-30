@@ -21,7 +21,12 @@ import { isSidebarNestedLinkClick, isTrailingDoubleClick } from "./Sidebar.logic
 import type { ConversationDraftRowActions } from "./sidebar/ConversationDraftRow";
 import type { ConversationGroupActions } from "./sidebar/ConversationGroupHeader";
 import { ConversationList } from "./sidebar/ConversationList";
-import { draftRowKey, parseGroupQuery, threadShellKey } from "./sidebar/conversationList.logic";
+import {
+  type ConversationShelf,
+  draftRowKey,
+  parseGroupQuery,
+  threadShellKey,
+} from "./sidebar/conversationList.logic";
 import type { ConversationRowActions } from "./sidebar/ConversationRow";
 import {
   ConversationSearchResults,
@@ -92,9 +97,11 @@ export default function Sidebar({ routeReveal }: SidebarProps): ReactElement {
     searchResultsRef,
     searchText,
     showAllProjects,
+    statusOf,
     sweep,
     threads,
     timestampFormat,
+    toggleShelf,
   } = useSidebarPanel(routeReveal);
   const shortcutLabel = shortcutLabelForCommand(keybindings, "chat.new");
   const inProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
@@ -129,9 +136,11 @@ export default function Sidebar({ routeReveal }: SidebarProps): ReactElement {
                   <div className="flex flex-col gap-1.5">
                     <ConversationStrip
                       counts={list.view.counts}
+                      snoozedCount={threads.snoozed.count}
                       filter={preferences.filter}
                       onToggleState={preferences.toggleState}
                       onTogglePullRequests={preferences.togglePullRequests}
+                      onToggleShelf={toggleShelf}
                     />
                     <ConversationToolbar
                       searchInputRef={searchInputRef}
@@ -144,10 +153,6 @@ export default function Sidebar({ routeReveal }: SidebarProps): ReactElement {
                         onKeyDown: handleSearchKeyDown,
                         onClear: search.clear,
                       }}
-                      grouped={preferences.grouped}
-                      onToggleGrouped={preferences.toggleGrouped}
-                      sort={preferences.sort}
-                      onSortChange={preferences.setSort}
                       newThread={{
                         disabled: lookups.projects.length === 0,
                         shortcutLabel:
@@ -171,6 +176,8 @@ export default function Sidebar({ routeReveal }: SidebarProps): ReactElement {
                   dragContext={drag.contextProps}
                   activeThreadKey={scope.routeRowThreadKey}
                   settledKeys={threads.settledKeys}
+                  showsProject={scope.projectScopeKeys.length !== 1}
+                  statusOf={statusOf}
                   surroundingsOf={lookups.surroundingsOf}
                   groupNameOf={groupNameOf}
                   actions={searchActions}
@@ -183,7 +190,7 @@ export default function Sidebar({ routeReveal }: SidebarProps): ReactElement {
                       scopedProjectNames={scope.scopedProjectGroups.map(
                         (project) => project.displayName,
                       )}
-                      hasSettled={threads.settled.count > 0}
+                      hasParked={threads.settled.count > 0 || threads.snoozed.count > 0}
                       onAddProject={projects.addProject}
                       onShowAll={showAllProjects}
                     />
@@ -194,8 +201,7 @@ export default function Sidebar({ routeReveal }: SidebarProps): ReactElement {
                     itemByKey={list.itemByKey}
                     threads={threads}
                     drafts={drafts}
-                    grouped={preferences.grouped}
-                    sort={preferences.sort}
+                    isShowingSettled={preferences.filter.shelf === "settled"}
                     openKey={openKey}
                     revealActiveRow={scope.revealActiveRow}
                     jumpLabels={jumpLabels}
@@ -204,8 +210,8 @@ export default function Sidebar({ routeReveal }: SidebarProps): ReactElement {
                     readyEnvironments={lookups.serverConfigs}
                     groupEnvironments={groupEnvironments}
                     canEditGroups={canEditGroups}
+                    canAddGroup={scope.projectScopeKeys.length === 1}
                     surroundingsOf={lookups.surroundingsOf}
-                    groupNameOf={groupNameOf}
                     renamingKey={actions.renamingKey}
                     renamingTitle={actions.renamingTitle}
                     naming={grouping.naming}
@@ -254,7 +260,9 @@ function useSidebarPanel(routeReveal: SidebarRouteReveal) {
     isSearching: threadQuery !== null,
     contentRef,
   });
-  const { routeDraftId, routeRowThread, routeRowThreadKey, routeThreadKey } = scope;
+  const { projectScopeKeys, routeDraftId, routeRowThread, routeRowThreadKey, routeThreadKey } =
+    scope;
+  const groupScope = projectScopeKeys.length === 0 ? null : new Set(projectScopeKeys);
   const departing = useDepartingThread(routeThreadKey);
   const threads = useSidebarThreads({
     projectScopeKey: scope.projectScopeKey,
@@ -264,30 +272,34 @@ function useSidebarPanel(routeReveal: SidebarRouteReveal) {
     delegatedUnderParent: scope.delegatedUnderParent,
     routeThreadKey: routeRowThreadKey,
     departingThreadKey: departing.key,
+    shelf: preferences.filter.shelf,
   });
   const drafts = useSidebarDrafts(scope.scopedProjectKeys, routeDraftId);
   const moves = useConversationMoves();
   const list = useConversationList({
-    threads: threads.listThreads,
+    threads: {
+      list: threads.listThreads,
+      snoozed: threads.snoozed.threads,
+      settled: threads.settled.threads,
+    },
     drafts: drafts.drafts,
     openThread: routeRowThread,
     openDraftId: routeDraftId,
     now: threads.now,
     moves,
-    grouped: preferences.grouped,
-    sort: preferences.sort,
+    groupScope,
     filter: preferences.filter,
     groupQuery,
     collapsedGroups: preferences.collapsedGroups,
+    newGroups: preferences.newGroups,
+    onGroupsUsed: preferences.dropNewGroups,
   });
 
-  const orderedKeys = list.view.isFiltering
-    ? list.view.orderedKeys
-    : [...list.view.orderedKeys, ...threads.shelvedKeys];
+  const { orderedKeys } = list.view;
   const orderedThreadKeys = orderedKeys.filter((key) => threads.threadByKey.has(key));
   const openKey = routeDraftId !== null ? draftRowKey(routeDraftId) : routeRowThreadKey;
   const hasStripFilter = preferences.filter.states.size > 0 || preferences.filter.pullRequestsReady;
-  const listedKeys = new Set(list.view.orderedKeys);
+  const listedKeys = new Set(orderedKeys);
   const search = useSidebarThreadSearch({
     query: threadQuery,
     onClear: () => setSearchText(""),
@@ -314,6 +326,8 @@ function useSidebarPanel(routeReveal: SidebarRouteReveal) {
     list,
     moves,
     preferences,
+    groupScope,
+    scopedProjectRefs: scope.scopedProjectRefs,
     threads: scope.threads,
     serverConfigs: lookups.serverConfigs,
     reorderPins: actions.reorderPins,
@@ -335,7 +349,7 @@ function useSidebarPanel(routeReveal: SidebarRouteReveal) {
     projects,
     navigation,
     startScratchThread: rail.startScratchThread,
-    threads: threads.listThreads,
+    threads: threads.visibleThreads,
     onStart: (group) => {
       clearFilters();
       if (group !== null) {
@@ -355,6 +369,7 @@ function useSidebarPanel(routeReveal: SidebarRouteReveal) {
     settledKeys: threads.settledKeys,
     snoozedKeys: threads.snoozedKeys,
     openProjectSettings: projects.openSettings,
+    items: list.items,
     groupActions: {
       onStartConversation: newThread.startInGroup,
       onStartRename: grouping.startRename,
@@ -365,7 +380,6 @@ function useSidebarPanel(routeReveal: SidebarRouteReveal) {
     listRef,
     searchResultsRef,
     itemByKey: list.itemByKey,
-    grouped: preferences.grouped,
     titleOf: (key) =>
       threads.threadByKey.get(key)?.title ??
       threads.searchableThreads.find((thread) => threadShellKey(thread) === key)?.title ??
@@ -486,10 +500,8 @@ function useSidebarPanel(routeReveal: SidebarRouteReveal) {
   const groupActions: ConversationGroupActions = {
     onToggle: preferences.toggleGroup,
     onStartConversation: newThread.startInGroup,
-    onStartRename: grouping.startRename,
     onRename: grouping.rename,
     onCancelRename: grouping.cancelNaming,
-    onRemove: grouping.remove,
     onContextMenu: menus.showGroupMenu,
   };
   const searchActions: ConversationSearchResultActions = {
@@ -542,23 +554,27 @@ function useSidebarPanel(routeReveal: SidebarRouteReveal) {
     groupEnvironments,
     canEditGroups,
     clearFilters,
+    statusOf: (key: string) => {
+      const item = list.itemByKey.get(key);
+      return item?.place === "list" ? item.status : null;
+    },
+    toggleShelf: (shelf: ConversationShelf): void => {
+      preferences.toggleShelf(shelf);
+      scope.scrollToTop();
+    },
     showAllProjects: useStableCallback((): void => scope.setProjectScopeKeys([])),
     rowActions,
     draftActions,
     groupActions,
     searchActions,
-    // A scope can hide every active thread; say so even when its project still has settled ones.
-    isEmpty:
-      list.items.length === 0 &&
-      threads.snoozed.count === 0 &&
-      (threads.settled.count === 0 || scope.scopedProjectGroups.length > 0),
+    isEmpty: !list.view.isFiltering && list.items.length === 0,
   };
 }
 
 interface SidebarEmptyStateProps {
   readonly hasProjects: boolean;
   readonly scopedProjectNames: readonly string[];
-  readonly hasSettled: boolean;
+  readonly hasParked: boolean;
   readonly onAddProject: () => void;
   readonly onShowAll: () => void;
 }
@@ -566,7 +582,7 @@ interface SidebarEmptyStateProps {
 function SidebarEmptyState({
   hasProjects,
   scopedProjectNames,
-  hasSettled,
+  hasParked,
   onAddProject,
   onShowAll,
 }: SidebarEmptyStateProps): ReactElement {
@@ -588,7 +604,7 @@ function SidebarEmptyState({
       ) : project !== undefined ? (
         <>
           <span>
-            {hasSettled
+            {hasParked
               ? hasSeveral
                 ? gt`No active threads in these projects`
                 : gt`No active threads in ${{ project }}`
@@ -600,6 +616,8 @@ function SidebarEmptyState({
             <T>Show all projects</T>
           </EmptyStateButton>
         </>
+      ) : hasParked ? (
+        <T>No active threads</T>
       ) : (
         <T>No threads yet</T>
       )}

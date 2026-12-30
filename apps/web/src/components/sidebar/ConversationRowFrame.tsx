@@ -43,7 +43,7 @@ export function ConversationRowSurface({
       tabIndex={0}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "group/sidebar-row relative flex h-7.5 w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md px-2 text-left text-sm outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "group/sidebar-row relative flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md px-2 text-left text-sm outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         isActive
           ? "bg-sidebar-row-active ring-1 ring-primary/35 ring-inset light:ring-sidebar-border/70 forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-solid"
           : isSelected
