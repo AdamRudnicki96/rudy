@@ -2,7 +2,8 @@ import { DndContext, useDraggable } from "@dnd-kit/core";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
-import type { ContextMenuSource, ScopedThreadRef } from "@t3tools/contracts";
+import { type ContextMenuSource } from "@t3tools/contracts/ipc";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import {
   type MouseEvent as ReactMouseEvent,

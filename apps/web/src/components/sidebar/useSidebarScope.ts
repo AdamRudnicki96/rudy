@@ -141,7 +141,7 @@ export function useSidebarScope({
       ),
     ),
   );
-  const { widensScope } = resolveSidebarRouteReveal({
+  const { hiddenThread } = resolveSidebarRouteReveal({
     reveal: routeReveal,
     routeKey: routeRevealKey,
     routeKeyInPlace: isRouteKeyInPlace,
@@ -152,6 +152,7 @@ export function useSidebarScope({
     findThread: (key) =>
       key === routeRowThreadKey && routeRowThread !== null ? routeRowThread : undefined,
   });
+  const widensScope = hiddenThread !== null;
   // The rail follows the open thread: a thread outside the chosen project opens its own project.
   const revealedProjectKey =
     widensScope && routeRowThread !== null

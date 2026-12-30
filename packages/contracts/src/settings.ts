@@ -78,6 +78,7 @@ import {
   DisabledSkillsProjectOverride,
   McpServerConfig,
   McpServerName,
+  McpServerProjectOverride,
   McpServerProjectOverrides,
   McpServers,
 } from "./agentTools.ts";
@@ -153,6 +154,8 @@ export const DEFAULT_SNOOZE_PRESETS: ReadonlyArray<SnoozePresetSetting> = [
   { kind: "at", day: "tomorrow", time: "09:00" },
   { kind: "at", day: "monday", time: "09:00" },
 ];
+/** A wake so far out it never comes; the thread stays snoozed until woken by hand. */
+export const INDEFINITE_SNOOZE_UNTIL = "9999-12-31T23:59:59.000Z";
 
 export const MIN_GLASS_OPACITY = 40;
 export const MAX_GLASS_OPACITY = 100;
@@ -312,11 +315,6 @@ export type DefaultAppearancePreference = typeof DefaultAppearancePreference.Typ
 
 export const DEFAULT_BROWSER_VIEWPORT: PreviewViewportSetting = FILL_PREVIEW_VIEWPORT;
 export const DEFAULT_BROWSER_AUTO_SHOW_FLOATING_PREVIEW = true;
-export {
-  BROWSER_RECORDING_FRAME_RATES,
-  BrowserRecordingFrameRate,
-  DEFAULT_BROWSER_RECORDING_FRAME_RATE,
-} from "./preview.ts";
 export const BrowserLinkTarget = Schema.Literals(["system", "app"]);
 export type BrowserLinkTarget = typeof BrowserLinkTarget.Type;
 export const DEFAULT_BROWSER_LINK_TARGET: BrowserLinkTarget = "system";
@@ -327,6 +325,8 @@ export const DEFAULT_BROWSER_LINK_TARGET: BrowserLinkTarget = "system";
 export const SideThreadOpenTarget = Schema.Literals(["panel", "main"]);
 export type SideThreadOpenTarget = typeof SideThreadOpenTarget.Type;
 const DEFAULT_SIDE_THREAD_OPEN_TARGET: SideThreadOpenTarget = "panel";
+/** Where a click on a file link in the chat opens the file. */
+const FileLinkOpenTarget = Schema.Literals(["dialog", "panel"]);
 /**
  * What the address bar searches with when the input is not an address.
  * "custom" uses `browserCustomSearchUrl`, a template with `%s` for the query.
@@ -353,6 +353,7 @@ export const LoadBalancingWeights = Schema.Record(
 );
 
 export const DiffColorScheme = Schema.Literals(["red-green", "blue-orange"]);
+export type DiffColorScheme = typeof DiffColorScheme.Type;
 
 export const ChatWidth = Schema.Literals(["comfortable", "wide", "full"]);
 export type ChatWidth = typeof ChatWidth.Type;
@@ -422,7 +423,13 @@ export const ClientSettingsSchema = Schema.Struct({
   notificationMode: NotificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("off" as const)),
   ),
+  hostRequestNotificationsEnabled: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(true)),
+  ),
   inAppNotificationsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  notificationsOnlyWhenNeeded: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
   diffColorScheme: DiffColorScheme.pipe(
     Schema.withDecodingDefault(Effect.succeed("red-green" as const)),
   ),
@@ -482,6 +489,7 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
 
   confirmQuit: ConfirmQuitSetting.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  keepRunningInTray: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   confirmThreadArchive: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   confirmTerminalClose: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   confirmThreadDelete: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
@@ -520,9 +528,12 @@ export const ClientSettingsSchema = Schema.Struct({
   // Mirrors ServerSettings.githubStarPromptDismissed; synced directly rather than via UnifiedSettings.
   githubStarPromptDismissed: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   labsWarningAccepted: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /** Shows the hidden Labs section. Typing its phrase into settings search sets this. */
+  hiddenSettingsUnlocked: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   persistComposerContextStrip: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
+  sharedPanelWidth: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
 
   favorites: ModelFavorites.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   providerModelPreferences: ProviderModelPreferences.pipe(
@@ -545,6 +556,9 @@ export const ClientSettingsSchema = Schema.Struct({
   sideThreadOpenTarget: SideThreadOpenTarget.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDE_THREAD_OPEN_TARGET)),
   ),
+  fileLinkOpenTarget: FileLinkOpenTarget.pipe(
+    Schema.withDecodingDefault(Effect.succeed("dialog" as const)),
+  ),
   proactivePanelsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   showSkillsInSlashMenu: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   boringSidebarEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
@@ -557,6 +571,7 @@ export const ClientSettingsSchema = Schema.Struct({
   toolCallVisibility: ToolCallVisibility.pipe(
     Schema.withDecodingDefault(Effect.succeed("showAll" as const)),
   ),
+  foldBackgroundUpdates: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   openThreadsAtLastUserMessage: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
@@ -575,11 +590,6 @@ export const ClientSettingsSchema = Schema.Struct({
   // so new sections appear and unknown ids survive a downgrade. Empty means the default order.
   threadDetailsOrder: Schema.Array(Schema.String).pipe(
     Schema.withDecodingDefault(Effect.succeed([])),
-  ),
-  // Sidebar thread row item ids per line ("top", "title", "bottom", "hidden"). Ids missing from
-  // every line use the client's default line, so new items appear and unknown ids survive a downgrade.
-  sidebarRowLayout: Schema.Record(Schema.String, Schema.Array(Schema.String)).pipe(
-    Schema.withDecodingDefault(Effect.succeed({})),
   ),
   sidebarWorkingShelfEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   sidebarProjectGroupingMode: SidebarProjectGroupingMode.pipe(
@@ -633,11 +643,13 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   snapShotFlash: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   wordWrap: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  broadcastMode: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   // Opt-in TeX typesetting in rendered Markdown. Off keeps math parsing and
   // KaTeX out of the render path entirely.
   mathRenderingEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
 });
 export type ClientSettings = typeof ClientSettingsSchema.Type;
+
 export type ClientSettingsPatch = Partial<ClientSettings>;
 
 export const DEFAULT_CLIENT_SETTINGS: ClientSettings = Schema.decodeSync(ClientSettingsSchema)({});
@@ -680,7 +692,11 @@ export interface ProviderSettingsFormAnnotation {
   readonly placeholder?: string | undefined;
   readonly hidden?: boolean | undefined;
   readonly clearWhenEmpty?: "omit" | "persist" | undefined;
-
+  readonly descriptionLink?: { readonly label: string; readonly href: string } | undefined;
+  /** Holds a short value such as a number, so it needs no room for a path or an address. */
+  readonly short?: boolean | undefined;
+  /** Decides how the provider signs in, so it goes with the account, not with how it starts. */
+  readonly signIn?: boolean | undefined;
   readonly options?: ReadonlyArray<ProviderSettingsFormOption> | undefined;
   /** Shows the field only while the named select field holds one of these values. */
   readonly visibleWhen?:
@@ -750,22 +766,26 @@ export const CodexSettings = makeProviderSettingsSchema(
     setupMode: Schema.optionalKey(Schema.Literals(["managed", "existing"])).pipe(
       Schema.annotateKey({ providerSettingsForm: { hidden: true } }),
     ),
+    /** The user moved it off its ChatGPT connection, so clients offer the way back. */
+    switchedFromChatGpt: Schema.optionalKey(Schema.Boolean).pipe(
+      Schema.annotateKey({ providerSettingsForm: { hidden: true } }),
+    ),
     enabled: Schema.Boolean.pipe(
       Schema.withDecodingDefault(Effect.succeed(true)),
       Schema.annotateKey({ providerSettingsForm: { hidden: true } }),
     ),
     binaryPath: makeBinaryPathSetting("codex").pipe(
       Schema.annotateKey({
-        title: "Binary path",
-        description: "Path to the Codex binary used by this instance.",
+        title: "Command",
+        description: "Program to run, as a name or a full path.",
         providerSettingsForm: { placeholder: "codex", clearWhenEmpty: "omit" },
       }),
     ),
     homePath: TrimmedString.pipe(
       Schema.withDecodingDefault(Effect.succeed("")),
       Schema.annotateKey({
-        title: "CODEX_HOME path",
-        description: "Custom Codex home and config directory.",
+        title: "Config folder",
+        description: "Where Codex keeps its settings, sign-in and sessions. Sets CODEX_HOME.",
         providerSettingsForm: {
           placeholder: "~/.codex",
           clearWhenEmpty: "omit",
@@ -775,11 +795,10 @@ export const CodexSettings = makeProviderSettingsSchema(
     shadowHomePath: TrimmedString.pipe(
       Schema.withDecodingDefault(Effect.succeed("")),
       Schema.annotateKey({
-        title: "Shadow home path",
-        description:
-          "Account-specific Codex home. Keeps auth.json separate while sharing state from CODEX_HOME.",
+        title: "Account folder",
+        description: "Separate sign-in for a second account.",
         providerSettingsForm: {
-          placeholder: "~/.codex-t3/personal",
+          placeholder: "Optional",
           clearWhenEmpty: "omit",
         },
       }),
@@ -788,7 +807,7 @@ export const CodexSettings = makeProviderSettingsSchema(
       Schema.withDecodingDefault(Effect.succeed("")),
       Schema.annotateKey({
         title: "Launch arguments",
-        description: "Additional CLI arguments passed to codex app-server on session start.",
+        description: "Extra arguments for codex app-server.",
       }),
     ),
     customModels: Schema.Array(CustomModelSetting).pipe(
@@ -832,17 +851,17 @@ export const ClaudeSettings = makeProviderSettingsSchema(
     ),
     binaryPath: makeBinaryPathSetting("claude").pipe(
       Schema.annotateKey({
-        title: "Binary path",
-        description: "Path to the Claude binary used by this instance.",
+        title: "Command",
+        description: "Program to run, as a name or a full path.",
         providerSettingsForm: { placeholder: "claude", clearWhenEmpty: "omit" },
       }),
     ),
     homePath: TrimmedString.pipe(
       Schema.withDecodingDefault(Effect.succeed("")),
       Schema.annotateKey({
-        title: "CLAUDE_CONFIG_DIR path",
+        title: "Config folder",
         description:
-          "Custom Claude home and config directory. Keeps .claude.json and .claude separate.",
+          "Where Claude keeps its settings, sign-in and sessions. Sets CLAUDE_CONFIG_DIR.",
         providerSettingsForm: { placeholder: "~/.claude", clearWhenEmpty: "omit" },
       }),
     ),
@@ -854,7 +873,7 @@ export const ClaudeSettings = makeProviderSettingsSchema(
       Schema.withDecodingDefault(Effect.succeed("")),
       Schema.annotateKey({
         title: "Launch arguments",
-        description: "Additional CLI arguments passed on session start.",
+        description: "Extra arguments for claude.",
         providerSettingsForm: {
           placeholder: "e.g. --chrome",
           clearWhenEmpty: "omit",
@@ -867,10 +886,10 @@ export const ClaudeSettings = makeProviderSettingsSchema(
       Schema.withDecodingDefault(Effect.succeed("")),
       Schema.annotateKey({
         title: "Auto-compact after",
-        description:
-          "Compact after 100,000 to 1,000,000 tokens. Leave empty to use Claude's default.",
+        description: "From 100,000 to 1,000,000 tokens.",
         providerSettingsForm: {
           placeholder: "e.g. 300000",
+          short: true,
           clearWhenEmpty: "omit",
         },
       }),
@@ -879,8 +898,7 @@ export const ClaudeSettings = makeProviderSettingsSchema(
       Schema.withDecodingDefault(Effect.succeed("default" as const)),
       Schema.annotateKey({
         title: "Compact idle threads",
-        description:
-          "When to compact an idle thread over 200,000 tokens: after you return, just before its prompt cache expires, or never. Overrides the default in Providers > Advanced.",
+        description: "For idle threads over 200,000 tokens.",
         providerSettingsForm: {
           control: "select",
           options: INSTANCE_IDLE_COMPACTION_MODES,
@@ -895,7 +913,7 @@ export const ClaudeSettings = makeProviderSettingsSchema(
 );
 export type ClaudeSettings = typeof ClaudeSettings.Type;
 
-export const ANTIGRAVITY_AUTH_METHODS = [
+const ANTIGRAVITY_AUTH_METHODS = [
   { value: "oauth-personal", label: "Google account" },
   { value: "oauth-business", label: "Gemini Enterprise" },
   { value: "gemini-api-key", label: "Gemini API key" },
@@ -920,10 +938,10 @@ export const AntigravitySettings = makeProviderSettingsSchema(
       Schema.withDecodingDefault(Effect.succeed("oauth-personal" as const)),
       Schema.annotateKey({
         title: "Sign-in method",
-        description:
-          "Google account and Gemini Enterprise use your existing plan. Gemini API key and Agent Platform charge per use to your key or Google Cloud project.",
+        description: "API key and Agent Platform charge per use.",
         providerSettingsForm: {
           control: "select",
+          signIn: true,
           options: ANTIGRAVITY_AUTH_METHODS,
           clearWhenEmpty: "omit",
         },
@@ -934,9 +952,10 @@ export const AntigravitySettings = makeProviderSettingsSchema(
       Schema.withDecodingDefault(Effect.succeed("")),
       Schema.annotateKey({
         title: "API key",
-        description: "Gemini or Vertex AI express key. Stored separately on the host.",
+        description: "Gemini or Vertex AI express key.",
         providerSettingsForm: {
           control: "password",
+          signIn: true,
           placeholder: "Optional",
           clearWhenEmpty: "omit",
           visibleWhen: { field: "authMethod", values: ["gemini-api-key", "agent-platform"] },
@@ -946,10 +965,10 @@ export const AntigravitySettings = makeProviderSettingsSchema(
     gcpProject: TrimmedString.pipe(
       Schema.withDecodingDefault(Effect.succeed("")),
       Schema.annotateKey({
-        title: "GCP project",
-        description:
-          "Required for Gemini Enterprise. Agent Platform uses it when no API key is set.",
+        title: "Google Cloud project",
+        description: "The project's ID, not its name.",
         providerSettingsForm: {
+          signIn: true,
           placeholder: "my-project-id",
           clearWhenEmpty: "omit",
           visibleWhen: antigravityGcpFieldVisibility,
@@ -959,10 +978,12 @@ export const AntigravitySettings = makeProviderSettingsSchema(
     gcpLocation: TrimmedString.pipe(
       Schema.withDecodingDefault(Effect.succeed("")),
       Schema.annotateKey({
-        title: "GCP location",
-        description: "Region for Gemini Enterprise or Agent Platform.",
+        title: "Google Cloud region",
+        description: "Needed together with the project.",
         providerSettingsForm: {
+          signIn: true,
           placeholder: "us-central1",
+          short: true,
           clearWhenEmpty: "omit",
           visibleWhen: antigravityGcpFieldVisibility,
         },
@@ -971,8 +992,8 @@ export const AntigravitySettings = makeProviderSettingsSchema(
     binaryPath: TrimmedString.pipe(
       Schema.withDecodingDefault(Effect.succeed("")),
       Schema.annotateKey({
-        title: "Binary path",
-        description: "Custom ACP executable. Leave empty to select automatically.",
+        title: "Command",
+        description: "Program to run, as a name or a full path.",
         providerSettingsForm: { placeholder: "Automatic", clearWhenEmpty: "persist" },
       }),
     ),
@@ -1331,7 +1352,7 @@ const NULLABLE_PROJECT_SETTINGS_OVERRIDES: ReadonlySet<ProjectScopedServerSettin
   "sidebarAutoSettleAfterDays",
 ]);
 
-/** Reclaimable bytes from which the offline `t3 doctor` repair is worth suggesting. */
+/** Free bytes from which a database is worth reclaiming, offline or by faster automatic shrinking. */
 export const DATABASE_COMPACTION_RECOMMENDED_BYTES = 1024 ** 3;
 
 export const DatabaseStorageStatus = Schema.Struct({
@@ -1344,6 +1365,8 @@ export const DatabaseStorageStatus = Schema.Struct({
   compactCommand: Schema.String,
   /** The server can run the repair itself: the desktop app or background service restarts it. */
   canReclaim: Schema.optionalKey(Schema.Boolean),
+  /** Like `canReclaim`, for databases that shrink on their own. Older servers refuse those. */
+  canReclaimIncremental: Schema.optionalKey(Schema.Boolean),
   /** Why the last repair started from Settings failed. */
   reclaimFailure: Schema.optionalKey(Schema.String),
 });
@@ -1359,9 +1382,13 @@ export class DatabaseReclaimError extends Schema.TaggedError<DatabaseReclaimErro
 }
 
 export function shouldRecommendDatabaseCompaction(status: DatabaseStorageStatus): boolean {
+  return status.reclaimableBytes >= DATABASE_COMPACTION_RECOMMENDED_BYTES;
+}
+
+/** Whether the server can run the repair itself. Otherwise `compactCommand` runs it on the host. */
+export function canReclaimDatabase(status: DatabaseStorageStatus): boolean {
   return (
-    !status.incrementalVacuumEnabled &&
-    status.reclaimableBytes >= DATABASE_COMPACTION_RECOMMENDED_BYTES
+    (status.incrementalVacuumEnabled ? status.canReclaimIncremental : status.canReclaim) === true
   );
 }
 
@@ -1381,6 +1408,8 @@ export const StorageCleanupReportEntry = Schema.Struct({
   threadTitle: Schema.NullOr(Schema.String),
   bytes: Schema.NullOr(Schema.Number).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   files: Schema.NullOr(Schema.Number).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
+  /** Space freed inside a worktree that was kept; `bytes` is the size of what was removed. */
+  bytesFreed: Schema.optionalKey(Schema.Number),
 });
 export type StorageCleanupReportEntry = typeof StorageCleanupReportEntry.Type;
 export const StorageCleanupReport = Schema.Struct({
@@ -1413,7 +1442,7 @@ export const StorageCleanupSettings = Schema.Struct({
 export type StorageCleanupSettings = typeof StorageCleanupSettings.Type;
 
 export const DEFAULT_WORKFLOW_SKIPPED_RUNS_KEPT = 500;
-export const MAX_WORKFLOW_SKIPPED_RUNS_KEPT = 10_000;
+const MAX_WORKFLOW_SKIPPED_RUNS_KEPT = 10_000;
 const WorkflowSkippedRunsKept = Schema.Int.check(
   Schema.isBetween({ minimum: 0, maximum: MAX_WORKFLOW_SKIPPED_RUNS_KEPT }),
 );
@@ -1433,6 +1462,18 @@ export const CloudSpeechCredentials = Schema.Struct({
   elevenlabs: CloudSpeechCredential,
 });
 
+export const CodexMcpToolApproval = Schema.Struct({
+  projectId: ProjectId,
+  instanceId: ProviderInstanceId,
+  server: Schema.Literals(["t3-code", "t3-code-direct"]),
+  tool: TrimmedNonEmptyString,
+});
+export type CodexMcpToolApproval = typeof CodexMcpToolApproval.Type;
+
+export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string {
+  return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
+}
+
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -1445,8 +1486,10 @@ export const ServerSettings = Schema.Struct({
   ),
 
   worktreesDirectory: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
-  /** macOS only, Labs beta: clone new worktrees from a cached checkout instead of writing every file. */
+  /** Prepare new worktrees while typing or, on macOS, clone them from a cached checkout. */
   fastWorktreeCheckout: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /** Labs: deletes tool calls and reasoning of idle threads, and tool output from before a compaction. */
+  deleteOldToolCalls: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Server-maintained history keeps old worktrees eligible for cleanup and review diffs. */
   previousWorktreesDirectories: Schema.Array(TrimmedString).pipe(
     Schema.withDecodingDefault(Effect.succeed([])),
@@ -1455,6 +1498,7 @@ export const ServerSettings = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed("paragraph" as const)),
   ),
   enableProviderUpdateChecks: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  autoUpdateProviders: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   continueThreadsAfterServerUpdate: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(true)),
   ),
@@ -1524,8 +1568,6 @@ export const ServerSettings = Schema.Struct({
   deviceHosts: SshDeviceHostConfigs.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   easDeviceHosts: EasDeviceHostConfigs.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   simlockDeviceHosts: SimlockDeviceHostConfigs.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
-  /** Alpha: Simlock device hosts. Off, the server ignores `simlockDeviceHosts`. */
-  simlockDeviceHostsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   sidebarAutoSettleAfterDays: Schema.NullOr(SidebarAutoSettleAfterDays).pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_AUTO_SETTLE_AFTER_DAYS)),
   ),
@@ -1574,8 +1616,8 @@ export const ServerSettings = Schema.Struct({
   backgroundCompactionEnabled: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
-  /** Beta: agents reach HTTP MCP servers T3 signed in to through T3, which adds the sign-in. */
-  mcpGatewayEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /** Rudy's command servers that start with every session; the others start on first use. */
+  eagerMcpServers: Schema.Array(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   /** MCP servers whose sign-in notice the user turned off; new threads no longer show it. */
   dismissedMcpSignIns: Schema.Array(Schema.String).pipe(
     Schema.withDecodingDefault(Effect.succeed([])),
@@ -1707,6 +1749,9 @@ export const ServerSettings = Schema.Struct({
   usageModelFilter: ForwardCompatibleOptional(UsageModelFilter),
   /** MCP servers T3 adds to every provider session, keyed by server name. */
   mcpServers: McpServers.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
+  codexMcpToolApprovals: Schema.Array(CodexMcpToolApproval).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
   /** Skill names hidden from every agent on this environment. */
   disabledSkills: DisabledSkills.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
 });
@@ -1974,7 +2019,7 @@ export const providerInstanceConfigEnabledFlag = (config: unknown): boolean | un
 
 // Must match each driver's enabled decoding default.
 const DEFAULT_DISABLED_PROVIDER_DRIVERS: ReadonlySet<ProviderDriverKind> = new Set(
-  ["cursor", "fx", "kiro", "muse", "pi", "opencode", "antigravity"].map((driver) =>
+  ["cursor", "githubCopilot", "fx", "kiro", "muse", "pi", "opencode", "antigravity"].map((driver) =>
     ProviderDriverKind.make(driver),
   ),
 );
@@ -2017,6 +2062,54 @@ export const resolveProjectProviderInstanceEnabled = (
   return instanceConfig !== undefined
     ? resolveProviderInstanceEnabled(instanceConfig)
     : isUnconfiguredDefaultInstanceEnabled(instanceId);
+};
+
+/**
+ * A provider snapshot the connected server is actually running.
+ * `availability` is absent on snapshots from before that field existed.
+ */
+export interface ReportedProvider {
+  readonly instanceId: ProviderInstanceId;
+  readonly driver: string;
+  readonly enabled: boolean;
+  readonly installed: boolean;
+  readonly availability?: "available" | "unavailable" | undefined;
+  readonly auth: { readonly status: string };
+}
+
+/**
+ * This client retires the legacy Grok driver. An older server can still have it
+ * signed in and ready. That snapshot outranks the retirement.
+ */
+const reportedLegacyGrokStillRuns = (provider: ReportedProvider): boolean =>
+  provider.driver === "grok" &&
+  provider.enabled &&
+  provider.installed &&
+  provider.availability !== "unavailable" &&
+  // Older Grok drivers report "unknown" when the CLI authenticates through its own config.
+  provider.auth.status !== "unauthenticated";
+
+/** Settings enablement, except a live legacy Grok snapshot stays selectable. */
+export const resolveReportedProviderEnabled = (
+  settings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">,
+  projectId: ProjectId | null,
+  provider: ReportedProvider,
+): boolean => {
+  if (!reportedLegacyGrokStillRuns(provider)) {
+    return resolveProjectProviderInstanceEnabled(settings, projectId, provider.instanceId);
+  }
+  const override =
+    projectId === null
+      ? undefined
+      : settings.projectSettingsOverrides[projectId]?.providerInstances?.[provider.instanceId]
+          ?.enabled;
+  if (override !== undefined) return override;
+  const instance = Object.hasOwn(settings.providerInstances, provider.instanceId)
+    ? settings.providerInstances[provider.instanceId]
+    : undefined;
+  return (
+    instance?.enabled !== false && providerInstanceConfigEnabledFlag(instance?.config) !== false
+  );
 };
 
 /** The text generator a selection names, if any; it takes precedence over a provider instance. */
@@ -2160,6 +2253,8 @@ const ModelSelectionPatch = Schema.Struct({
 });
 
 export const ServerSettingsPatch = Schema.Struct({
+  rememberCodexMcpToolApproval: Schema.optionalKey(CodexMcpToolApproval),
+  revokeCodexMcpToolApprovals: Schema.optionalKey(Schema.Array(CodexMcpToolApproval)),
   setModelFavorites: Schema.optionalKey(
     Schema.Array(Schema.Struct({ ...ModelFavorite.fields, favorite: Schema.Boolean })),
   ),
@@ -2210,8 +2305,10 @@ export const ServerSettingsPatch = Schema.Struct({
   ),
   worktreesDirectory: Schema.optionalKey(TrimmedString),
   fastWorktreeCheckout: Schema.optionalKey(Schema.Boolean),
+  deleteOldToolCalls: Schema.optionalKey(Schema.Boolean),
   responseStreamingMode: Schema.optionalKey(ResponseStreamingMode),
   enableProviderUpdateChecks: Schema.optionalKey(Schema.Boolean),
+  autoUpdateProviders: Schema.optionalKey(Schema.Boolean),
   continueThreadsAfterServerUpdate: Schema.optionalKey(Schema.Boolean),
   keepAwakeWhileAgentsWork: Schema.optionalKey(Schema.Boolean),
   enableAgentBrowserAccess: Schema.optionalKey(Schema.Boolean),
@@ -2264,7 +2361,6 @@ export const ServerSettingsPatch = Schema.Struct({
   deviceHosts: Schema.optionalKey(SshDeviceHostConfigs),
   easDeviceHosts: Schema.optionalKey(EasDeviceHostConfigs),
   simlockDeviceHosts: Schema.optionalKey(SimlockDeviceHostConfigs),
-  simlockDeviceHostsEnabled: Schema.optionalKey(Schema.Boolean),
   sidebarAutoSettleAfterDays: Schema.optionalKey(Schema.NullOr(SidebarAutoSettleAfterDays)),
   compactIdleThreads: Schema.optionalKey(LegacyCompactIdleThreads),
   idleCompaction: Schema.optionalKey(IdleCompactionMode),
@@ -2280,7 +2376,10 @@ export const ServerSettingsPatch = Schema.Struct({
   workflowSkippedRunsKept: Schema.optionalKey(WorkflowSkippedRunsKept),
   promptSuggestionsEnabled: Schema.optionalKey(Schema.Boolean),
   backgroundCompactionEnabled: Schema.optionalKey(Schema.Boolean),
-  mcpGatewayEnabled: Schema.optionalKey(Schema.Boolean),
+  eagerMcpServers: Schema.optionalKey(Schema.Array(Schema.String)),
+  setMcpServerEager: Schema.optionalKey(
+    Schema.Struct({ name: Schema.String, eager: Schema.Boolean }),
+  ),
   dismissedMcpSignIns: Schema.optionalKey(Schema.Array(Schema.String)),
   disabledAgentMcpServers: Schema.optionalKey(Schema.Array(Schema.String)),
   setAgentMcpServerOff: Schema.optionalKey(
@@ -2371,13 +2470,25 @@ export const ServerSettingsPatch = Schema.Struct({
   removeProjectMcpServer: Schema.optionalKey(
     Schema.Struct({ projectId: ProjectId, name: McpServerName }),
   ),
+  /** Save just this server, as above. */
+  setProjectMcpServer: Schema.optionalKey(
+    Schema.Struct({ projectId: ProjectId, name: McpServerName, server: McpServerProjectOverride }),
+  ),
   disabledSkills: Schema.optionalKey(DisabledSkills),
 });
 export type ServerSettingsPatch = typeof ServerSettingsPatch.Type;
 
-/** The theme service sets theme defaults after it validates them, so clients cannot. */
+/**
+ * Clients choose approvals through the request that offered them. Theme tools validate their
+ */
 export const ClientServerSettingsPatch = ServerSettingsPatch.mapFields(
-  Struct.omit(["defaultTheme", "defaultThemeSetAt", "defaultAppearance", "defaultAppearanceSetAt"]),
+  Struct.omit([
+    "rememberCodexMcpToolApproval",
+    "defaultTheme",
+    "defaultThemeSetAt",
+    "defaultAppearance",
+    "defaultAppearanceSetAt",
+  ]),
 );
 
 /** The host runs saved project scripts, some without anyone asking: on worktree creation and on settle. */
@@ -2394,7 +2505,8 @@ function carriesProjectScripts(patch: ServerSettingsPatch): boolean {
 export function requiredScopesForServerSettingsPatch(
   patch: ServerSettingsPatch,
 ): ReadonlyArray<AuthEnvironmentScope> {
-  let changesProviders = patch.removeProjectMcpServer !== undefined;
+  let changesProviders =
+    patch.removeProjectMcpServer !== undefined || patch.setProjectMcpServer !== undefined;
   let changesSettings = false;
   let changesAccess = false;
   for (const [key, value] of Object.entries(patch)) {
@@ -2407,6 +2519,7 @@ export function requiredScopesForServerSettingsPatch(
       key === "usageLimitSources" ||
       key === "textGenerators" ||
       key === "secretProviders" ||
+      key === "autoUpdateProviders" ||
       // A server is a command T3 runs for every agent, like a provider binary.
       key === "mcpServers"
     ) {

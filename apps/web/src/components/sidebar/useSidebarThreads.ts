@@ -7,7 +7,7 @@ import {
   THREAD_LIST_SETTLED_INITIAL_COUNT,
   THREAD_LIST_SETTLED_PAGE_COUNT,
 } from "@t3tools/client-runtime/state/thread-list";
-import type { EnvironmentId } from "@t3tools/contracts";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import { useState } from "react";
 
@@ -49,8 +49,6 @@ function partitionSidebarThreads(args: PartitionArgs) {
     now,
     scopedProjectKeys: args.scopedProjectKeys,
     delegatedUnderParent: args.delegatedUnderParent,
-    snoozeEnvironmentIds: args.serverConfigs,
-    settlementEnvironmentIds: args.serverConfigs,
   });
   return { ...partition, now };
 }

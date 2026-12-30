@@ -3,7 +3,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import {
   PROJECT_JUMP_KEYBINDING_COMMANDS,
   type ResolvedKeybindingsConfig,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/keybindings";
 import { useEffect } from "react";
 
 import { useScratchProject } from "../../hooks/useScratchProject";
@@ -21,7 +21,6 @@ import {
   resolveProjectReturnThread,
 } from "./projectRail.logic";
 import { useProjectRailSummaries } from "./useProjectRailSummaries";
-import type { SidebarLookups } from "./useSidebarLookups";
 import type { SidebarNavigation } from "./useSidebarNavigation";
 import type { SidebarProjects } from "./useSidebarProjects";
 import type { SidebarScope } from "./useSidebarScope";
@@ -30,7 +29,6 @@ export interface UseSidebarRailArgs {
   readonly scope: SidebarScope;
   readonly navigation: SidebarNavigation;
   readonly projects: SidebarProjects;
-  readonly serverConfigs: SidebarLookups["serverConfigs"];
   readonly keybindings: ResolvedKeybindingsConfig;
 }
 
@@ -45,7 +43,6 @@ export function useSidebarRail({
   scope,
   navigation,
   projects,
-  serverConfigs,
   keybindings,
 }: UseSidebarRailArgs): SidebarRail {
   const {
@@ -66,7 +63,6 @@ export function useSidebarRail({
   const { summaries, openThreadsByProject } = useProjectRailSummaries({
     threads: scope.listedThreads,
     delegatedUnderParent: scope.delegatedUnderParent,
-    environmentLookup: serverConfigs,
     logicalProjectKeys,
   });
 

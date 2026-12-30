@@ -1,8 +1,9 @@
-import type { ContextMenuItem, KeybindingCommand } from "@t3tools/contracts";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
+import type { KeybindingCommand } from "@t3tools/contracts/keybindings";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
-import { m, type MessageResolver } from "../i18n/messages";
+import type { MessageResolver } from "../i18n/messages";
 
 export type ThreadActionMenuId =
   | "find"
@@ -57,7 +58,7 @@ export function buildDraftActionMenuItems(
     /** Left out where the draft's server has no groups. */
     readonly grouped?: boolean;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<DraftActionMenuId>> {
   return [
     ...(options.grouped === undefined
@@ -181,13 +182,19 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
 }
 
 /**
- * The server marks unread against the latest run's completion, and a stopped run never reads as
- * unread, so only a run that finished on its own can be marked unread.
+ * A stopped run and a scheduled check that said nothing have no result of their own to mark
+ * unread, so the menus leave the action out after one.
  */
 export function canMarkLatestRunUnread(
   run: { readonly status: string; readonly completedAt?: string | null } | null | undefined,
+  source?: { readonly latestRunQuiet?: boolean | undefined } | undefined,
 ): boolean {
-  return run?.completedAt != null && run.status !== "interrupted" && run.status !== "cancelled";
+  return (
+    run?.completedAt != null &&
+    run.status !== "interrupted" &&
+    run.status !== "cancelled" &&
+    source?.latestRunQuiet !== true
+  );
 }
 
 export function isThreadTriageAction(action: string): boolean {
@@ -202,7 +209,7 @@ export function isThreadTriageAction(action: string): boolean {
 
 export function buildGroupMenuItems(
   state: { readonly grouped: boolean; readonly disabled?: boolean },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<GroupMenuId>> {
   const lock = state.disabled ? { disabled: true } : {};
   return [
@@ -227,7 +234,7 @@ export function buildGroupMenuItems(
 
 /** The menu of a group heading in the sidebar. */
 export function buildConversationGroupMenuItems(
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<ConversationGroupMenuId>> {
   return [
     { id: "new-thread", label: resolve(msg("New thread")) },
@@ -354,14 +361,17 @@ function lockForReadOnly(
   });
 }
 
-/**
- * The sidebar row menu: text only, in four groups (status, edit and organize, transfer and copy,
- * remove). Header-only actions such as Auto-settle stay in the thread header and command palette,
- * and project settings and filters stay in the project controls.
- */
+function newThreadOnBranchItem(branch: string, resolve: MessageResolver) {
+  return {
+    id: "new-thread-on-branch" as const,
+    label: resolve(msg`New thread on ${{ branch }}`),
+  };
+}
+
+/** The sidebar row menu uses text only. Project settings and filters live in the project controls. */
 export function buildSidebarThreadMenuItems(
   state: SidebarThreadMenuState,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   const status: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
     ...(state.supports.pinning
@@ -475,14 +485,7 @@ export function buildSidebarThreadMenuItems(
       ),
     ],
     [
-      ...(state.branch
-        ? [
-            {
-              id: "new-thread-on-branch" as const,
-              label: resolve(msg`New thread on ${{ branch: state.branch }}`),
-            },
-          ]
-        : []),
+      ...(state.branch ? [newThreadOnBranchItem(state.branch, resolve)] : []),
       ...(state.canPopout
         ? [
             {
@@ -528,7 +531,7 @@ export function buildSidebarThreadMenuItems(
 
 export function buildThreadActionMenuItems(
   state: ThreadActionMenuState,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   const menuItems: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
     // The way back leads a popped-out thread's menu.
@@ -561,13 +564,7 @@ export function buildThreadActionMenuItems(
         ]
       : []),
     ...(state.branch
-      ? [
-          {
-            id: "new-thread-on-branch" as const,
-            label: resolve(msg`New thread on ${{ branch: state.branch }}`),
-            icon: "message-square-plus",
-          },
-        ]
+      ? [{ ...newThreadOnBranchItem(state.branch, resolve), icon: "message-square-plus" }]
       : []),
     ...(state.supports.pinning
       ? [

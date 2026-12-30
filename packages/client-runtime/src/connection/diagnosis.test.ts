@@ -1,4 +1,8 @@
-import { EnvironmentAuthInvalidError, EnvironmentScopeRequiredError } from "@t3tools/contracts";
+import { EnvironmentScopeRequiredError } from "@t3tools/contracts/environmentHttp";
+import {
+  EnvironmentAuthInvalidError,
+  EnvironmentInternalError,
+} from "@t3tools/contracts/environmentHttp";
 import { describe, expect, it } from "@effect/vitest";
 
 import { presentConnectionDiagnosis } from "./diagnosis.ts";
@@ -23,6 +27,19 @@ const diagnose = (state: SupervisorConnectionState) =>
   presentConnectionDiagnosis({ hostLabel: "Mac mini", state });
 
 describe("presentConnectionDiagnosis", () => {
+  it("says the host returned an error when it answered with an internal error", () => {
+    const failure = mapRemoteDpopEnvironmentError(
+      new EnvironmentInternalError({
+        code: "internal_error",
+        reason: "internal_error",
+        traceId: "trace-500",
+      }),
+    );
+    const diagnosis = diagnose(backoff(failure));
+    expect(diagnosis?.headline).toBe("Rudy on Mac mini returned an error");
+    expect(diagnosis?.facts).toContainEqual(["HTTP status", "500"]);
+  });
+
   it("explains expired, revoked, missing, proof-rejected, and forbidden access instead of generic refusal", () => {
     const expired = diagnose(
       backoff(

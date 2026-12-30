@@ -18,20 +18,23 @@ import {
   visibleThreadPullRequests,
 } from "@t3tools/shared/threadPullRequests";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import {
-  resolveEnvironmentMachineKind,
-  type EnvironmentId,
-  type ProjectId,
-  type PullRequestSummary,
-  type ScopedThreadRef,
-  type ThreadLinkedPullRequest,
-  type ThreadPullRequestLink,
-  type VcsStatusResult,
-} from "@t3tools/contracts";
-import { msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { VcsStatusResult } from "@t3tools/contracts/git";
+import type { ThreadIssueLink } from "@t3tools/contracts/issue";
+import type { PullRequestSummary } from "@t3tools/contracts/pullRequest";
+import type {
+  ThreadLinkedPullRequest,
+  ThreadPullRequestLink,
+} from "@t3tools/contracts/threadPullRequest";
+import { mSource, msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
 import { SquareTerminalIcon } from "lucide-react";
-import { m, type MessageResolver } from "../i18n/messages";
-import { useEnvironment, usePrimaryEnvironmentId } from "../state/environments";
+import type { MessageResolver } from "../i18n/messages";
+import {
+  useEnvironmentLabel,
+  useEnvironmentMachineKind,
+  usePrimaryEnvironmentId,
+} from "../state/environments";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
 import { useProject } from "../state/entities";
 import {
@@ -65,6 +68,7 @@ import {
   useSharedThreadPullRequestBadge,
 } from "../state/pullRequests";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
+import { useBranchPullRequestLinkedElsewhere } from "../state/threads";
 import { vcsEnvironment } from "../state/vcs";
 import { useUiStateStore } from "../uiStateStore";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
@@ -88,7 +92,6 @@ import { resolvePullRequestState } from "./pullRequest/pullRequestPresentation";
 import { ThreadDetailsIssueRows } from "./chat/ThreadDetailsIssueRows";
 import { IssueGlyph, issueStatePresentation } from "./issue/issuePresentation";
 import { useSidebarLinkedIssueState } from "../state/issues";
-import type { ThreadIssueLink } from "@t3tools/contracts";
 
 export interface PrStatusIndicator {
   label: string;
@@ -483,7 +486,7 @@ function resolveThreadPullRequestBadgePresentation(
     readonly url?: string | undefined;
     readonly status: PrStatusIndicator | null;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ThreadPullRequestBadgePresentation | null {
   const terminology = changeRequestTerminologyForUrl(url);
   if (badge?.kind === "stack") {
@@ -929,6 +932,7 @@ function LinkedPullRequestMiniListItem({
   line: PullRequestListLine;
   onOpenPullRequest: ((event: MouseEvent<HTMLAnchorElement>, url: string) => void) | undefined;
 }) {
+  const m = useMessages();
   const pr = useLinkedPullRequestStatus(environmentId, projectId, line.link)?.pr ?? null;
   return (
     <ThreadPullRequestMiniListItem
@@ -938,7 +942,7 @@ function LinkedPullRequestMiniListItem({
       presentation={
         pr === null
           ? null
-          : resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft ?? false })
+          : resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft ?? false }, m)
       }
       onOpenPullRequest={onOpenPullRequest}
     />
@@ -966,7 +970,7 @@ function ThreadPullRequestMiniListItem({
         className={cn("size-3 shrink-0", presentation?.toneClassName ?? "stroke-muted-foreground")}
       />
       <span className="shrink-0 font-mono tabular-nums">#{number}</span>
-      <span className="min-w-0 truncate text-foreground/75" dir={textDirection(title)}>
+      <span className="min-w-0 truncate text-foreground" dir={textDirection(title)}>
         {title}
       </span>
     </>
@@ -996,7 +1000,7 @@ function ThreadPullRequestMiniListItem({
 export function prStatusIndicator(
   pr: ThreadPr,
   provider: VcsStatusResult["sourceControlProvider"] | null | undefined,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): PrStatusIndicator | null {
   if (!pr) return null;
   const term = changeRequestTermKind(sourceControlClients.get(provider?.kind).changeRequest);
@@ -1026,7 +1030,8 @@ export function ChangeRequestStatusIcon({
   readonly isDraft?: boolean | undefined;
   readonly className?: string | undefined;
 }) {
-  const presentation = resolvePullRequestState({ state, isDraft });
+  const m = useMessages();
+  const presentation = resolvePullRequestState({ state, isDraft }, m);
   return <presentation.Icon className={className} />;
 }
 
@@ -1085,7 +1090,7 @@ export function resolveDisplayedThreadPrProvider(input: {
 
 export function terminalStatusFromRunningIds(
   runningTerminalIds: ReadonlyArray<string>,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): TerminalStatusIndicator | null {
   if (runningTerminalIds.length === 0) {
     return null;
@@ -1107,36 +1112,9 @@ function synchronizeTerminalPulse(event: AnimationEvent<SVGSVGElement>) {
   }
 }
 
-function ThreadStatusLabel({
-  status,
-  compact = false,
-}: {
-  status: ThreadStatusPill;
-  compact?: boolean;
-}) {
+function ThreadStatusLabel({ status }: { status: ThreadStatusPill }) {
   const m = useMessages();
   const label = m(status.label);
-  if (compact) {
-    return (
-      <SharedTooltipTrigger
-        render={
-          <span
-            role="img"
-            aria-label={label}
-            className={`inline-flex size-3.5 shrink-0 items-center justify-center ${status.colorClass}`}
-          />
-        }
-        label={label}
-      >
-        <span
-          className={`size-[9px] rounded-full ${status.dotClass} ${
-            status.pulse ? "motion-safe:animate-status-pulse" : ""
-          }`}
-        />
-      </SharedTooltipTrigger>
-    );
-  }
-
   return (
     <SharedTooltipTrigger
       render={
@@ -1204,7 +1182,13 @@ export function ThreadRowLeadingStatus({ thread }: { thread: SidebarThreadSummar
     linkedPullRequestStatus: linkedPullRequest,
     pullRequests: thread.pullRequests,
   };
-  const pr = linkedPullRequest?.pr ?? resolveDisplayedThreadPr(displayedPrInput);
+  const branchPr = resolveDisplayedThreadPr(displayedPrInput);
+  const branchPrLinkedElsewhere = useBranchPullRequestLinkedElsewhere(
+    thread.environmentId,
+    thread,
+    branchPr,
+  );
+  const pr = linkedPullRequest?.pr ?? (branchPrLinkedElsewhere ? null : branchPr);
   const prStatus = prStatusIndicator(
     pr,
     linkedPullRequest?.sourceControlProvider ?? resolveDisplayedThreadPrProvider(displayedPrInput),
@@ -1215,6 +1199,7 @@ export function ThreadRowLeadingStatus({ thread }: { thread: SidebarThreadSummar
       ...thread,
       lastVisitedAt,
     },
+    goal: thread.goal?.status === "active",
   });
 
   const supportsMultiplePullRequests = useSupportsMultiplePullRequests(thread.environmentId);
@@ -1272,14 +1257,13 @@ export function ThreadRowTrailingStatus({ thread }: { thread: SidebarThreadSumma
     environmentId: thread.environmentId,
     threadId: thread.id,
   });
-  const environment = useEnvironment(thread.environmentId);
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const isRemoteThread = thread.environmentId !== primaryEnvironmentId;
-  const remoteEnvLabel = environment?.label ?? null;
+  const remoteEnvLabel = useEnvironmentLabel(isRemoteThread ? thread.environmentId : null);
   const threadEnvironmentLabel = isRemoteThread
     ? (remoteEnvLabel ?? gt({ context: "machine location" })`Remote`)
     : null;
-  const remoteMachine = resolveEnvironmentMachineKind(environment?.serverConfig ?? null);
+  const remoteMachine = useEnvironmentMachineKind(isRemoteThread ? thread.environmentId : null);
   const terminalStatus = terminalStatusFromRunningIds(runningTerminalIds, m);
 
   if (!terminalStatus && !isRemoteThread) {

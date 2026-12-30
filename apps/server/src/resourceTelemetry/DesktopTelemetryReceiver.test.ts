@@ -36,6 +36,7 @@ describe("DesktopTelemetryReceiver", () => {
         type: "shellEnvironment",
         platform: "darwin",
         discovered: true,
+        profileKnown: true,
         environment: { NODE_EXTRA_CA_CERTS: certificatePath },
       } as const;
       const fingerprints = (certificates: ReadonlyArray<string>) =>
@@ -92,30 +93,35 @@ describe("DesktopTelemetryReceiver", () => {
   );
 
   it.effect.each([
-    { platform: "darwin", discovered: true, applied: true },
-    { platform: "darwin", discovered: false, applied: true },
-  ])("applies platform=$platform discovered=$discovered", ({ platform, discovered, applied }) =>
-    Effect.gen(function* () {
-      const environment: NodeJS.ProcessEnv = {
-        PATH: "/old/bin",
-        JAVA_HOME: "/old/java",
-        UNRELATED: "keep",
-      };
-      yield* makeApplyDesktopShellEnvironmentSnapshot(
-        environment,
-        "darwin",
-      )({
-        version: 1,
-        type: "shellEnvironment",
-        platform,
-        discovered,
-        environment: { PATH: "/fresh/bin", JAVA_HOME: null },
-      });
-      expect(environment).toEqual({
-        PATH: applied ? "/fresh/bin" : "/old/bin",
-        ...(applied ? {} : { JAVA_HOME: "/old/java" }),
-        UNRELATED: "keep",
-      });
-    }).pipe(Effect.provide(NodeServices.layer)),
+    { platform: "darwin", discovered: true, profileKnown: true, applied: true },
+    // A fallback shell's PATH does not rule out an opt-out in the user's own profile.
+    { platform: "darwin", discovered: true, profileKnown: false, applied: true },
+    { platform: "darwin", discovered: false, profileKnown: false, applied: true },
+  ])(
+    "applies platform=$platform discovered=$discovered profileKnown=$profileKnown",
+    ({ platform, discovered, profileKnown, applied }) =>
+      Effect.gen(function* () {
+        const environment: NodeJS.ProcessEnv = {
+          PATH: "/old/bin",
+          JAVA_HOME: "/old/java",
+          UNRELATED: "keep",
+        };
+        yield* makeApplyDesktopShellEnvironmentSnapshot(
+          environment,
+          "darwin",
+        )({
+          version: 1,
+          type: "shellEnvironment",
+          platform,
+          discovered,
+          profileKnown,
+          environment: { PATH: "/fresh/bin", JAVA_HOME: null },
+        });
+        expect(environment).toEqual({
+          PATH: applied ? "/fresh/bin" : "/old/bin",
+          ...(applied ? {} : { JAVA_HOME: "/old/java" }),
+          UNRELATED: "keep",
+        });
+      }).pipe(Effect.provide(NodeServices.layer)),
   );
 });

@@ -1,15 +1,12 @@
 import { needsProjectMcpDecision } from "@t3tools/client-runtime/project-mcp-servers";
 import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import { type EnvironmentId, type ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthProvidersManageScope,
-  type EnvironmentId,
-  type ProjectId,
   type ProjectMcpServerDecisionKind,
   type ProjectMcpServerEntry,
-} from "@t3tools/contracts";
-import { msg } from "gt-react";
-
-import { m } from "./i18n/messages";
+} from "@t3tools/contracts/agentTools";
+import { getMessages, msg } from "gt-react";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 import { serverEnvironment } from "./state/server";
 import { readEnvironmentScope } from "./state/session";
@@ -132,7 +129,9 @@ export async function ensureProjectMcpServersDecided(input: {
     return {
       status: "blocked",
       message:
-        error instanceof Error ? error.message : m(msg("Could not approve the MCP servers.")),
+        error instanceof Error
+          ? error.message
+          : (await getMessages())(msg("Could not approve the MCP servers.")),
     };
   }
   return { status: "proceed" };

@@ -6,7 +6,7 @@ import {
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentMachineKind } from "@t3tools/contracts";
+import { type EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { n, part, plural, T, useGT, useMessages, Var } from "gt-react";
 import {

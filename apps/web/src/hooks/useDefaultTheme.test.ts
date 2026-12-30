@@ -1,13 +1,17 @@
-import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@t3tools/contracts";
+import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@t3tools/contracts/settings";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 const server = vi.hoisted(() => ({
   settings: null as unknown as import("effect/reactivity").Atom.Writable<ServerSettings>,
+  configs: null as unknown as import("effect/reactivity").Atom.Writable<
+    ReadonlyMap<string, { readonly settings: ServerSettings }>
+  >,
 }));
 vi.mock(import("../state/server"), async () => {
   const { Atom } = await import("effect/reactivity");
-  const { DEFAULT_SERVER_SETTINGS } = await import("@t3tools/contracts");
+  const { DEFAULT_SERVER_SETTINGS } = await import("@t3tools/contracts/settings");
   server.settings = Atom.make<ServerSettings>(DEFAULT_SERVER_SETTINGS);
+  server.configs = Atom.make<ReadonlyMap<string, { readonly settings: ServerSettings }>>(new Map());
   const nightfall = {
     id: "nightfall",
     name: "Nightfall",
@@ -17,12 +21,34 @@ vi.mock(import("../state/server"), async () => {
   } as const;
   return {
     themeServerSettingsAtom: server.settings,
+    environmentServerConfigsAtom: server.configs,
     themeServerEnvironmentThemesAtom: Atom.make([nightfall]),
   } as never;
 });
+// Client settings as a queue of updates, like the real store: each runs on the settings saved so far.
+const client = vi.hoisted(() => ({
+  settings: {},
+  queue: Promise.resolve(),
+  fail: false,
+}));
+vi.mock(
+  import("./useSettings"),
+  () =>
+    ({
+      getClientSettings: () => client.settings,
+      persistClientSettingsUpdate: (update: (settings: typeof client.settings) => object) => {
+        const saved = client.queue.then(() => {
+          if (client.fail) throw ((client.fail = false), new Error("disk full"));
+          client.settings = update(client.settings) as typeof client.settings;
+        });
+        client.queue = saved.catch(() => undefined);
+        return saved;
+      },
+    }) as never,
+);
 vi.mock(import("../state/primaryEnvironment"), async () => {
   const { Atom } = await import("effect/reactivity");
-  return { localEnvironmentIdAtom: Atom.make("env-1") } as never;
+  return { localEnvironmentIdAtom: Atom.make<string | null>("env-1") } as never;
 });
 
 import { appAtomRegistry } from "../rpc/atomRegistry";

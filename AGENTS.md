@@ -46,10 +46,12 @@ Of note: Most Rudy contributions will come from Rudy itself, often controlled re
 - **Brand.** The product is **Rudy**, tagline **Ginger Dev**. Write "Rudy" in new copy, never "T3 Code". Package and CLI identifiers (`@t3tools/*`, the `t3` CLI, `T3CODE_*`) intentionally keep upstream names. The desktop app's own identity (bundle id, URL schemes, Electron profiles, `~/.rudy`) comes from `APP_IDENTITY` in `packages/shared/src/appIdentity.ts`, so Rudy can run beside T3 Code.
 - Domain terms (environment, project, thread, turn, provider, checkpoint, etc.): [00_glossary.md](docs/internals/00_glossary.md).
 
+Use your judgment on defaults. Get the developer's approval before overriding an explicit requirement.
+
 ## The three ways to hurt yourself
 
 1. **Killing by pattern.** Never `pkill -f`, `pgrep | kill`, or `kill` a PID you found by matching a name, path, or worktree string. Your own agent process has this worktree's path in its argv, and this machine runs several other dev servers at once. Kill only a PID you captured at spawn, or the owner of your port from `ss -H -ltnp` after confirming `/proc/<pid>/cwd` is your worktree.
-2. **Writing to the live install.** `~/.t3/userdata` is the developer's real Rudy database, in use while you work. Reading or copying from it is fine. Never start a server against it, never open it read-write, never clean it up.
+2. **Writing to the live install.** `~/.rudy/userdata` is the developer's real Rudy database, in use while you work. Keep it read-only: reading or copying from it is fine, but never start a server against it, open it read-write, clean it up, or symlink it into dev.
 3. **Baking in origins.** Never set `VITE_HTTP_URL` or `VITE_WS_URL` for dev. Dev is single-origin and Vite proxies `/api`, `/ws`, `/oauth`, and `/.well-known`. Setting them bakes localhost into the bundle and silently breaks every remote browser.
 
 ## Hit every surface
@@ -57,14 +59,14 @@ Of note: Most Rudy contributions will come from Rudy itself, often controlled re
 The most common defect in this repo is a change that works on the path you tested and is missing everywhere else. Before calling frontend work done, walk this list and say which entries applied:
 
 - **Entry points.** Chat view, Settings, command palette, and keybindings. Fixing one is not fixing the feature.
-- **Clients.** Web, desktop (Electron shell/IPC), and both mobile clients (`apps/mobile` React Native and `apps/mobile-nitro` Nitro UI). Shared logic lives in `packages/client-runtime`.
-- **Providers.** Every provider adapter needs a decision, even if the decision is "not supported here".
-- **Agents.** Capabilities a user triggers should be service methods reachable by MCP tools and scheduled tasks, not inline handler code.
+- **Clients.** Web, desktop (Electron shell/IPC), and both mobile clients (`apps/mobile` React Native and `apps/mobile-nitro` Nitro UI) follow [client parity](docs/internals/18_client-parity.md): ship user-visible changes together, and only platform-specific work or a missing existing feature excuses an omission. Core shortcuts include iPad hardware keyboards on both mobile clients. Shared logic lives in `packages/client-runtime`, even for one client; search the runtime and every app for copies and fix them together.
+- **Providers.** Every [provider adapter](docs/internals/03_providers.md) needs a decision, even if the decision is "not supported here". Gate behavior on capabilities and keep accounts separate by provider instance.
+- **Agents.** Capabilities a user triggers should be service methods reachable by MCP tools and scheduled tasks, not inline handler code. Add each command field to both the wire schema in `packages/contracts` and the matching MCP input.
 - **Contracts.** Wire changes go in `packages/contracts` so server, web, mobile, and desktop follow.
 - **Reverse states.** Every way in needs a way out and a way to see it (snooze/unsnooze, close/reopen). A one-way door is a bug.
 - **Connection modes.** Local, LAN/Tailscale, SSH, and linked environments; multi-device and multi-environment.
-- **Languages.** Translate user-facing copy in `apps/{web,mobile}/src/i18n/translations` (`vp run i18n:generate` / `vp run i18n:check`) and `apps/marketing/src/i18n`. See [14_i18n.md](docs/internals/14_i18n.md).
-- **Docs.** Check whether the change makes existing guidance inaccurate. Follow [Documentation](#documentation).
+- **Languages.** Rudy ships English only. Use the translation calls in code and regenerate `en.json` (`vp run i18n:generate` / `vp run i18n:check`); see [14_i18n.md](docs/internals/14_i18n.md). Marketing uses `apps/marketing/src/i18n`.
+- **Docs.** Correct outdated guidance in place; most changes need no new docs. Check whether the change makes existing guidance inaccurate, and follow [Documentation](#documentation).
 
 ## Dev servers and test data
 
@@ -74,7 +76,9 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
 - **Process lifecycle:** Start dev servers, Metro, and builds from your own shell so they exit with your session—never detach with `systemd-run`, `nohup`, `setsid`, or `tmux` unless asked. Stop background tasks with your harness's own stop (`vp` does not forward SIGTERM to child Vite/server processes).
 - **Sharing (`vp run dev --share`):** Wait for `pairingUrl:` and hand the full URL to the user. Never wire `tailscale serve` by hand, open the URL yourself, or consume the user's one-time pairing link. Mint another with `node apps/server/src/bin.ts pair` if needed.
 - **Test data:** Always copy in (never symlink) and refresh `statev2.sqlite`, not `state.sqlite`. Bring `secrets` / `settings.json` only if the flow under test needs them.
-- **Extra checkouts:** Put `git worktree add` next to this worktree, not in `/tmp`, and remove it when done.
+- **Extra checkouts:** Put `git worktree add` next to this worktree, not in `/tmp`, and remove it when done, and put extra worktrees next to this one.
+- **Fresh history:** Stop the target dev server and check disk space first. Migration replaces the destination database with a filtered snapshot of `statev2.sqlite`. In a linked worktree run `vp run migrate-dev-db`. In a plain clone or main checkout run `vp run migrate-dev-db --base-dir .t3` then `vp run dev --home-dir .t3` from the repo root.
+- **Bounded loops:** Bound ad hoc build, bundle and replay loops. On Linux use `systemd-run --user --scope --quiet --collect --slice-inherit -p MemoryMax=4G -p MemorySwapMax=0 -- timeout -k 10 300 <command>`. Where unavailable, cap item count and runtime. After exit 137, shrink the job before retrying.
 
 ## Verifying
 
@@ -95,7 +99,7 @@ Before merging T3 Code, resolving a conflict with it, or porting a change from i
 
 - Never make a PR unless the developer explicitly asks you to do so.
 - `origin` is not always GitHub. Check `git remote get-url origin` before your first forge command and use that forge's CLI and skill. See [Forge mirror](docs/operations/00_development.md#forge-mirror-optional).
-- Conventional commit titles, plain language: `fix(web): new threads no longer spike CPU`.
+- Conventional commit titles, plain language: `fix(web): new threads no longer spike CPU`. Use the [PR template](.github/pull_request_template.md), including **Surfaces**, verification and model/harness credit.
 - Body: the problem in a sentence or two, then how you fixed it. In Verification, list your proof (including ephemeral repro output or captures); `Tests kept: none` is normal when a fix does not clear the keep bar. End with the model and harness that did the work.
 - UI changes need before/after images; motion or timing needs a short video. Upload PR evidence to GitHub—never commit PR-only screenshots or assets.
 - One request is one PR. Split only when asked. Outside contributions follow [CONTRIBUTING.md](CONTRIBUTING.md#one-problem).
@@ -103,7 +107,7 @@ Before merging T3 Code, resolving a conflict with it, or porting a change from i
 
 ## Documentation
 
-Most code changes do not need an internal documentation change. Agents can read the code.
+Correct outdated guidance in place. Most code changes do not need an internal documentation change. Agents can read the code.
 
 - `docs/internals/` is for architectural decisions and their reasons, constraints that span components, and implementation traps that are hard to discover from the source. Before adding a paragraph, ask what a maintainer would get wrong without it. If reading the relevant code answers the question, leave it out.
 - Do not document every feature, enumerate fields, methods, constants, timeouts, or migration numbers, narrate control flow, maintain file catalogs, or append PR summaries. Anything that can drift will drift; types, tests, and code already record the implementation. The glossary defines shared vocabulary; it is not a feature index.
@@ -148,6 +152,8 @@ Read the matching doc before changing code in that area; code review enforces th
 
 ## Taste
 
+Use the [internal docs index](docs/README.md#internals-in-reading-order) to find constraints relevant to your change. Review enforces the rules. Read only the sections you need before editing. Skip familiar guidance unless the change crosses a trust boundary.
+
 - Complexity belongs at the adapter boundary. Orchestration stays pure, UI stays dumb.
 - Client mutations use `createEnvironmentRpcCommand`, declare protected methods in `CLIENT_GUARDED_RPC_SCOPES`, and gate UI with `permissionAtom` (server stays authoritative). Keep raw RPC clients inside `rpc/`.
 - Server features are Effect services using `Effect.fn("Service.operation")` with thin transport handlers; see [02_effect-services.md](docs/internals/02_effect-services.md).
@@ -156,5 +162,5 @@ Read the matching doc before changing code in that area; code review enforces th
 - Default to no comment. Write one only for a constraint, external quirk, or invariant the code can't show (1–4 lines max; `t3code/no-low-value-comments` enforces this).
 - React effects are only for synchronizing with external systems. Derive in render and act in handlers; any remaining effect states its reason via `// oxlint-disable-next-line t3code/no-unreasoned-state-sync -- <why>`.
 - No interface motion on web and desktop: panels, menus, dialogs, hovers, and scrolls change instantly. Only activity indicators (spinners, skeletons, the working pulse) may move, behind `motion-safe:` so the OS reduce motion setting stops them (`t3code/require-motion-safe` enforces this), and never with continuously repainting animations; they peg the GPU on high-refresh displays.
-- Security matters, but do not over-index on dev-mode or maintainer-only features. Read [SECURITY.md](SECURITY.md) before auditing or triaging reports.
+- Security matters, but do not over-index on dev-mode or maintainer-only features. Read [SECURITY.md](SECURITY.md) before audits or report triage. For auth, MCP and assets, check the [trust boundaries](docs/internals/04_environment-auth.md).
 - If a rule here fights the task in front of you, say so loudly and get a human sign-off before breaking it.

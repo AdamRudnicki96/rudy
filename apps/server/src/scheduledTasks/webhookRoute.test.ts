@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Stream from "effect/Stream";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Etag from "effect/http/Etag";
 import * as HttpPlatform from "effect/http/HttpPlatform";
@@ -9,11 +10,11 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
+import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
 import {
-  EnvironmentHttpApi,
   ScheduledTaskWebhookDeliveryId,
   ScheduledTaskError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/scheduledTask";
 import {
   ScheduledTaskService,
   type WebhookTriggerRequest,
@@ -27,18 +28,50 @@ import * as Workflows from "../workflows/Workflows.ts";
 class WebhookTestApi extends HttpApi.make("environment").add(EnvironmentHttpApi.groups.webhooks) {}
 
 const workflowDeliveries: Array<Parameters<Workflows.Workflows["Service"]["deliver"]>[0]> = [];
-const hooks = Layer.mock(Workflows.Workflows)({
-  deliver: (delivery) =>
-    Effect.sync(() => {
-      workflowDeliveries.push(delivery);
-      return delivery.token === "tok" ? Option.some({ runId: "run-1" }) : Option.none();
-    }).pipe(
-      Effect.filterOrFail(
-        () => delivery.token !== "busy",
-        () => new Workflows.WorkflowHookBusyError({ hook: "push" }),
+const hooks = Layer.succeed(
+  Workflows.Workflows,
+  Workflows.Workflows.of({
+    ...Workflows.disabled,
+    deliver: (delivery) =>
+      Effect.sync(() => {
+        workflowDeliveries.push(delivery);
+        return delivery.token === "tok" ? Option.some({ runId: "run-1" }) : Option.none();
+      }).pipe(
+        Effect.filterOrFail(
+          () => delivery.token !== "busy",
+          () => new Workflows.WorkflowHookBusyError({ hook: "push" }),
+        ),
       ),
-    ),
-});
+  }),
+);
+
+const scheduledTaskServiceFor = (
+  trigger: (
+    request: WebhookTriggerRequest,
+  ) => Effect.Effect<WebhookTriggerResult, ScheduledTaskError>,
+) => {
+  const unsupported = () =>
+    Effect.die("Unexpected ScheduledTaskService call in webhook route test");
+  return Layer.succeed(
+    ScheduledTaskService,
+    ScheduledTaskService.of({
+      list: unsupported,
+      find: unsupported,
+      findSettled: unsupported,
+      subscribeList: () => Stream.die("Unexpected ScheduledTaskService call in webhook route test"),
+      upsert: unsupported,
+      setEnabled: unsupported,
+      delete: unsupported,
+      deleteForThread: unsupported,
+      moveThreadTasks: unsupported,
+      runNow: unsupported,
+      rotateWebhookToken: unsupported,
+      listWebhookDeliveries: unsupported,
+      getWebhookDelivery: unsupported,
+      triggerWebhook: trigger,
+    }),
+  );
+};
 
 const handlerFor = (
   trigger: (
@@ -48,7 +81,7 @@ const handlerFor = (
   HttpRouter.toWebHandler(
     HttpApiBuilder.layer(WebhookTestApi).pipe(
       Layer.provide(WebhookRoute.layer),
-      Layer.provide(Layer.mock(ScheduledTaskService)({ triggerWebhook: trigger })),
+      Layer.provide(scheduledTaskServiceFor(trigger)),
       Layer.provide([hooks, ManagedPolicy.layerTest()]),
       Layer.provide(
         HttpPlatform.layer.pipe(

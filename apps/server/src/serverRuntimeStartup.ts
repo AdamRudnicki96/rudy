@@ -1,15 +1,14 @@
+import { CommandId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { DEFAULT_MODEL } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { Project } from "@t3tools/contracts/project";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { DEFAULT_PROVIDER_INTERACTION_MODE } from "@t3tools/contracts/providerPolicy";
 import {
-  CommandId,
   DEFAULT_AUTOMATIC_GIT_FETCH_INTERVAL,
-  DEFAULT_MODEL,
-  DEFAULT_PROVIDER_INTERACTION_MODE,
   DEFAULT_SERVER_SETTINGS,
-  type ModelSelection,
-  type Project,
-  ProjectId,
-  ProviderInstanceId,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
+import { replaceHiddenModel } from "@t3tools/shared/listedModels";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import * as Console from "effect/Console";
@@ -31,6 +30,7 @@ import * as Schema from "effect/Schema";
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
 import * as ServerConfig from "./config.ts";
 import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
+import * as DeviceService from "./device/DeviceService.ts";
 import { flushCompileCache } from "./compileCache.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
@@ -40,7 +40,9 @@ import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
 import * as ProviderRuntimeRecovery from "./orchestration-v2/ProviderRuntimeRecoveryService.ts";
 import * as ProviderSessionManager from "./orchestration-v2/ProviderSessionManager.ts";
 import * as ThreadLaunch from "./orchestration-v2/ThreadLaunchService.ts";
+import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
 import * as ProjectService from "./project/ProjectService.ts";
+import * as ProviderRegistry from "./provider/ProviderRegistry.ts";
 import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import { VcsAutomaticFetchInterval } from "./vcs/VcsAutomaticFetchInterval.ts";
@@ -193,6 +195,9 @@ export const autoPullProjects = Effect.fn("autoPullProjects")(function* (
     (cwd) =>
       Effect.gen(function* () {
         const startedAtMs = yield* Clock.currentTimeMillis;
+        // The driver reports a missing or non-Git folder as a successful non-repository status,
+        // so it backs off like a failure without being logged as one.
+        let notARepository = false;
         const failure = yield* Effect.gen(function* () {
           // Startup checks once, so it waits for the fetch rather than reading the old references.
           // The remote status is cheap; the working-tree scan runs only for a checkout that is behind.
@@ -201,7 +206,10 @@ export const autoPullProjects = Effect.fn("autoPullProjects")(function* (
             .pipe(Effect.provideService(GitVcsDriver.AwaitStatusFetch, true));
           const skip = (reason: string) =>
             Effect.logDebug("Skipped automatic project pull", { cwd, reason });
-          if (!remote.isRepo) return yield* skip("not-a-repository");
+          if (!remote.isRepo) {
+            notARepository = true;
+            return yield* skip("not-a-repository");
+          }
           if (!remote.isDefaultBranch || remote.branch === null)
             return yield* skip("not-on-default-branch");
           if (!remote.hasUpstream) return yield* skip("no-upstream");
@@ -225,7 +233,8 @@ export const autoPullProjects = Effect.fn("autoPullProjects")(function* (
           return;
         }
         const finishedAtMs = yield* Clock.currentTimeMillis;
-        const consecutiveFailures = failure
+        const backOff = failure !== undefined || notARepository;
+        const consecutiveFailures = backOff
           ? (pacing.roots.get(cwd)?.consecutiveFailures ?? 0) + 1
           : 0;
         const nextDelayMs = Math.max(
@@ -233,7 +242,7 @@ export const autoPullProjects = Effect.fn("autoPullProjects")(function* (
             (finishedAtMs - startedAtMs) * AUTO_PULL_DURATION_PACING_FACTOR,
             Duration.toMillis(AUTO_PULL_MAX_PACING_DELAY),
           ),
-          failure
+          backOff
             ? Duration.toMillis(remoteRefreshFailureDelay(consecutiveFailures, pacing.interval))
             : 0,
         );
@@ -301,14 +310,18 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
     if (existingThreadId === null) {
       const serverSettings = yield* ServerSettings.ServerSettingsService;
       const settings = yield* serverSettings.getSettings;
+      const providers = yield* (yield* ProviderRegistry.ProviderRegistry).getProviders;
       const launched = yield* threadLaunch
         .launch({
           commandId: CommandId.make(yield* randomUUID),
           projectId: project.id,
           title: "New thread",
           modelSelection:
-            resolveProjectSettings(settings, project.id, project).settings.defaultModelSelection ??
-            threadModelSelection,
+            replaceHiddenModel(
+              { settings, providers },
+              project.id,
+              resolveProjectSettings(settings, project.id, project).settings.defaultModelSelection,
+            ) ?? threadModelSelection,
           interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
           runtimeMode: resolveProjectSettings(settings, project.id, project).settings
             .defaultRuntimeMode,
@@ -438,7 +451,9 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
   const legacyV1ThreadImporter = yield* LegacyV1ThreadImporter.LegacyV1ThreadImporter;
   const providerRuntimeRecovery = yield* ProviderRuntimeRecovery.ProviderRuntimeRecoveryService;
   const orchestrator = yield* Orchestrator.OrchestratorV2;
+  const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
   const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
+  const devices = yield* DeviceService.DeviceService;
   const lifecycleEvents = yield* ServerLifecycleEvents.ServerLifecycleEvents;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
@@ -466,7 +481,17 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
       yield* providerRuntimeRecovery.prepareForShutdown.pipe(
         Effect.ensuring(providerSessions.shutdown),
       );
-      const reconciliation = yield* providerRuntimeRecovery.reconcile("shutdown");
+      // Provider sessions no longer need the device helpers. Keep the database alive for reconciliation.
+      const [reconciliation] = yield* Effect.all(
+        [
+          providerRuntimeRecovery.reconcile("shutdown"),
+          devices.stopLocalHelpers.pipe(
+            Effect.withSpan("server.shutdown.deviceHelpers"),
+            Effect.ignoreCause({ log: true }),
+          ),
+        ],
+        { concurrency: 2 },
+      );
       yield* Effect.logInfo("V2 orchestration shutdown reconciliation completed", reconciliation);
     }).pipe(
       Effect.withSpan("server.shutdown"),
@@ -538,10 +563,18 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
         "orchestration-v2.delegated-tasks.recover",
         orchestrator.recoverDelegatedTasks,
       ),
+      // Recovery can rebind a thread to the folder it was launched with, and the worker starts turns.
       startEffectWorker: runStartupPhase(
-        "orchestration-v2.effect-worker.start",
-        forkParkedFiber(EffectWorker.runDaemon).pipe(
-          Effect.flatMap((fiber) => Ref.set(effectWorkerFiber, fiber)),
+        "projects.relocate-scratch",
+        managedFolders.relocateScratchProject,
+      ).pipe(
+        Effect.andThen(
+          runStartupPhase(
+            "orchestration-v2.effect-worker.start",
+            forkParkedFiber(EffectWorker.runDaemon).pipe(
+              Effect.flatMap((fiber) => Ref.set(effectWorkerFiber, fiber)),
+            ),
+          ),
         ),
       ),
       autoBootstrap: (serverConfig.autoBootstrapProjectFromCwd

@@ -1,5 +1,5 @@
 import type { FileTree } from "@pierre/trees";
-import type { ProjectEntry } from "@t3tools/contracts";
+import { type ProjectEntry } from "@t3tools/contracts/project";
 
 import {
   changedListings,

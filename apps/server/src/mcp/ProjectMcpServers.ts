@@ -1,11 +1,11 @@
 import {
-  type McpServerConfig,
-  type McpServers,
-  type ProjectId,
+  McpServerConfig,
+  McpServers,
   ProjectMcpApprovalError,
-  type ProjectMcpServerEntry,
-  type ToolsProjectMcpServersResult,
-} from "@t3tools/contracts";
+  ProjectMcpServerEntry,
+  ToolsProjectMcpServersResult,
+} from "@t3tools/contracts/agentTools";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
@@ -69,7 +69,9 @@ const make = Effect.gen(function* () {
     if (Option.isNone(project)) {
       return yield* readFailed(`Project ${projectId} was not found.`);
     }
-    const file = yield* projectFiles.load(path.resolve(project.value.workspaceRoot));
+    const file = yield* projectFiles
+      .load(path.resolve(project.value.workspaceRoot))
+      .pipe(Effect.mapError((cause) => readFailed("Could not read t3.json.", cause)));
     const declared = Option.isSome(file) ? file.value.mcpServers : undefined;
     if (declared === undefined) {
       return { servers: [] };
@@ -125,7 +127,9 @@ const make = Effect.gen(function* () {
     return yield* Effect.gen(function* () {
       const project = yield* projects.get(projectId);
       if (Option.isNone(project)) return EMPTY_APPROVED;
-      const file = yield* projectFiles.load(path.resolve(project.value.workspaceRoot));
+      const file = yield* projectFiles
+        .load(path.resolve(project.value.workspaceRoot))
+        .pipe(Effect.mapError((cause) => readFailed("Could not read t3.json.", cause)));
       const declared = Option.isSome(file) ? file.value.mcpServers : undefined;
       if (declared === undefined) return EMPTY_APPROVED;
       const decisions = yield* approvals.getDecisions(projectId);

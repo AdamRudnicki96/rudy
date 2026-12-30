@@ -1,15 +1,15 @@
+import { ServerSettingsError } from "@t3tools/contracts/settings";
+import { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import {
-  ServerSettingsError,
-  type ThreadGroup,
   ThreadGroupNameInvalidError,
   ThreadGroupNotFoundError,
-  type ThreadGroupRegistry,
-  type ThreadGroupRegistryEntry,
+  ThreadGroupRegistry,
+  ThreadGroupRegistryEntry,
   ThreadGroupStorageError,
-  type ThreadGroupsUpdateError,
-  type ThreadGroupsUpdateInput,
-  type ThreadGroupsUpdateResult,
-} from "@t3tools/contracts";
+  ThreadGroupsUpdateError,
+  ThreadGroupsUpdateInput,
+  ThreadGroupsUpdateResult,
+} from "@t3tools/contracts/threadGroups";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import {
   findThreadGroupEntry,

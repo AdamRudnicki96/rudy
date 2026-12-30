@@ -1,5 +1,5 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { T, useGT } from "gt-react-native";
+import { useMessages, T, useGT } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -10,7 +10,7 @@ import {
   useNavigation,
   type StaticScreenProps,
 } from "@react-navigation/native";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
@@ -33,7 +33,6 @@ import {
 import { linkedEnvironmentPrefillAtom } from "./linkedEnvironmentPrefill";
 import { leaveSettingsPage } from "../settings/settings-navigation";
 import { workspaceHasColumns } from "../layout/workspace/workspace-selection-store";
-import { m } from "../../i18n/messages";
 
 type ConnectionsNewRouteParams = {
   readonly pairingUrl?: string;
@@ -62,15 +61,14 @@ export function ConnectionsNewRouteScreen({
   );
 }
 
-function PairingForm({
-  routePairingUrl,
-  routeFor,
-  linked,
-}: {
+type PairingFormProps = {
   readonly routePairingUrl: string;
   readonly routeFor: EnvironmentId | undefined;
   readonly linked: { readonly label: string; readonly host: string | null } | null;
-}) {
+};
+
+function PairingForm({ routePairingUrl, routeFor, linked }: PairingFormProps) {
+  const m = useMessages();
   const gt = useGT();
   const { connectionPairingUrl, onChangeConnectionPairingUrl, onConnectPress } =
     useRemoteConnections();
@@ -101,6 +99,7 @@ function PairingForm({
     };
   }, []);
   const [scannerLocked, setScannerLocked] = useState(false);
+  const addsRoute = routeFor !== undefined && linked === null;
   // Park the camera after a good scan.
   const [scannerPaused, setScannerPaused] = useState(false);
   const cameraActive = cameraPermission?.granted === true && screenFocused && !scannerPaused;
@@ -114,19 +113,22 @@ function PairingForm({
     setOwnAttempt(true);
   };
 
-  const handleHostChange = (value: string) => {
+  // A pasted pairing link fills both fields, whichever one it lands in.
+  const fillFromPairingLink = (value: string): boolean => {
     const pairing = parsePairingUrl(value);
-    if (pairing.code) {
-      setHostInput(pairing.host);
-      setCodeInput(pairing.code);
-    } else {
-      setHostInput(value);
-    }
+    if (!pairing.code) return false;
+    setHostInput(pairing.host);
+    setCodeInput(pairing.code);
+    return true;
+  };
+
+  const handleHostChange = (value: string) => {
+    if (!fillFromPairingLink(value)) setHostInput(value);
     clearError();
   };
 
   const handleCodeChange = (value: string) => {
-    setCodeInput(value);
+    if (!fillFromPairingLink(value)) setCodeInput(value);
     clearError();
   };
 
@@ -205,12 +207,20 @@ function PairingForm({
 
   return (
     <SettingsScreen
-      title={linked ? gt`Connect to ${{ environment: linked.label }}` : gt`Add environment`}
+      title={
+        linked
+          ? gt`Connect to ${{ environment: linked.label }}`
+          : addsRoute
+            ? gt`Add route`
+            : gt`Add environment`
+      }
       actions={[
         {
           accessibilityLabel: connecting
             ? gt({ context: "connection status" })`Connecting`
-            : gt`Add environment`,
+            : addsRoute
+              ? gt`Add route`
+              : gt`Add environment`,
           loading: connecting,
           icon: "checkmark",
           tintColor: headerIconColor,

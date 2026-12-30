@@ -1,4 +1,4 @@
-import type { DesktopQuitRequest } from "@t3tools/contracts";
+import { type DesktopQuitRequest } from "@t3tools/contracts/ipc";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { QuitConfirmationBroker, type QuitRequestSender } from "./DesktopQuitConfirmation.ts";

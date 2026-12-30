@@ -1,11 +1,10 @@
-import { msg, plural, part } from "gt-react";
+import { getMessages, msg, plural, part } from "gt-react";
 
 import {
   ensureClientSettingsHydrated,
   getClientSettings,
   updateClientSettings,
 } from "~/hooks/useSettings";
-import { m } from "~/i18n/messages";
 import { requestConfirmDialog } from "~/confirmDialog";
 
 const pendingConfirmations = new Map<Window, number>();
@@ -19,6 +18,7 @@ export async function confirmTerminalClose(
   labels: readonly [string, ...string[]],
   view: Window,
 ): Promise<boolean> {
+  const m = await getMessages();
   pendingConfirmations.set(view, (pendingConfirmations.get(view) ?? 0) + 1);
   try {
     let shouldConfirm = true;

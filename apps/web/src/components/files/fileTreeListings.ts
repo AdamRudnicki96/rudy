@@ -1,5 +1,5 @@
 import type { FileTreeBatchOperation, FileTreeChildPage } from "@pierre/trees";
-import type { ProjectEntry } from "@t3tools/contracts";
+import { type ProjectEntry } from "@t3tools/contracts/project";
 
 /** Each listed folder's direct children, keyed by its path ("" for the root). */
 export type Listings = ReadonlyMap<string, readonly ProjectEntry[]>;

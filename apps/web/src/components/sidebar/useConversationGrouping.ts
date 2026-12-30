@@ -1,13 +1,12 @@
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import { normalizeThreadGroupName } from "@t3tools/shared/threadGroupRegistry";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 import { useState } from "react";
 
 import type { DraftId } from "../../composerDraftStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import { m } from "../../i18n/messages";
 import { ensureLocalApi } from "../../localApi";
 import {
   readConversationGroupName,
@@ -48,6 +47,7 @@ export interface UseConversationGroupingArgs {
 /** What the user does to groups and to the order within them. */
 export function useConversationGrouping(args: UseConversationGroupingArgs) {
   const { list, moves, preferences } = args;
+  const m = useMessages();
   const groupActions = useConversationGroupActions();
   const connectedEnvironmentIds = useConnectedEnvironmentIds();
   const [naming, setNaming] = useState<GroupNaming | null>(null);
@@ -60,7 +60,7 @@ export function useConversationGrouping(args: UseConversationGroupingArgs) {
     const refs = keys.flatMap((key) =>
       list.itemByKey.get(key)?.kind === "thread" ? (parseScopedThreadKey(key) ?? []) : [],
     );
-    if (!checkThreadOperations(refs)) {
+    if (!checkThreadOperations(refs, false, m)) {
       return;
     }
     const saved = Promise.all([

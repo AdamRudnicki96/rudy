@@ -13,12 +13,8 @@ import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime"
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, ExternalLinkIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState, type ElementType } from "react";
-import type {
-  EnvironmentId,
-  IssueTrackerConnection,
-  IssueTrackerConnectionList,
-  ProjectId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { IssueTrackerConnection, IssueTrackerConnectionList } from "@t3tools/contracts/issue";
 
 import { useEnvironmentQuery } from "../../state/query";
 import { issueTrackerEnvironment } from "../../state/issueTrackers";
@@ -189,7 +185,7 @@ function TrackerRow({
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="relative inline-flex size-5 shrink-0 items-center justify-center">
-              {Icon ? <Icon className="size-4.5 text-foreground/80" /> : null}
+              {Icon ? <Icon className="size-4.5 text-foreground" /> : null}
               <span
                 aria-hidden
                 className={cn(
@@ -257,7 +253,9 @@ function TrackerRow({
                       </>
                     ) : null}
                     {failure && !failure.adding ? (
-                      <span className="block text-destructive-foreground">{failure.text}</span>
+                      <span role="alert" className="block text-destructive-foreground">
+                        {failure.text}
+                      </span>
                     ) : null}
                   </>
                 }
@@ -491,7 +489,11 @@ function AddAccountRow({
         description={
           <>
             {gt`For the new ${{ tracker: tracker.displayName }} account.`}
-            {failure ? <span className="block text-destructive-foreground">{failure}</span> : null}
+            {failure ? (
+              <span role="alert" className="block text-destructive-foreground">
+                {failure}
+              </span>
+            ) : null}
           </>
         }
         control={

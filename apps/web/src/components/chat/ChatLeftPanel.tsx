@@ -1,7 +1,7 @@
 import { T, useGT } from "gt-react";
 import { GitBranch } from "lucide-react";
 import type { ReactNode } from "react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import type { ChatLeftPanelView } from "~/chatLeftPanelStore";
 import { cn } from "~/lib/utils";

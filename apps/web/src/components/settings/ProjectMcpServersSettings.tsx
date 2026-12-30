@@ -1,5 +1,6 @@
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { AuthProvidersManageScope, type ProjectMcpServerEntry } from "@t3tools/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import { type ProjectMcpServerEntry } from "@t3tools/contracts/agentTools";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 

@@ -3,16 +3,16 @@
  * card can be answered without fetching a code by hand. Each carries exactly what an agent
  * sign-in with the chosen access needs.
  */
-import {
-  type AuthCreatePairingCredentialInput,
-  type AuthMcpClientAccess,
-  type AuthPairingCredentialResult,
-} from "@t3tools/contracts";
+import type {
+  AuthCreatePairingCredentialInput,
+  AuthMcpClientAccess,
+  AuthPairingCredentialResult,
+} from "@t3tools/contracts/auth";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
 import type * as HttpClient from "effect/http/HttpClient";
 import * as Option from "effect/Option";
-import type { Atom } from "effect/reactivity";
+import type * as Atom from "effect/reactivity/Atom";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";

@@ -9,7 +9,7 @@ import {
 } from "./canvasStore";
 import { selectThreadPanelOpen, useRightPanelStore } from "../../rightPanelStore";
 import { observeResize } from "../../lib/observeResize";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 export function ChatCanvas({
   store,
@@ -49,6 +49,7 @@ export function ChatCanvas({
       detailsCardTopInset > 0 ? element.querySelector<HTMLElement>("[data-thread-find-bar]") : null;
     const measure = () => {
       const width = element.clientWidth;
+
       const canvasBounds = element.getBoundingClientRect();
       const findBarBounds = findBar?.getBoundingClientRect();
       const styles = getComputedStyle(probe);
@@ -63,6 +64,7 @@ export function ChatCanvas({
                 }
               : null,
           width,
+
           height: element.clientHeight,
           padding: Number.parseFloat(styles.paddingLeft),
           maxChatWidth: Number.parseFloat(styles.width),
@@ -80,9 +82,22 @@ export function ChatCanvas({
     measure();
     const observed: Element[] = [element, probe, htmlPreviewProbe, detailsCardProbe];
     if (findBar) observed.push(findBar);
-    if (composerOverlayElement) observed.push(composerOverlayElement);
     if (timelineElement) observed.push(timelineElement);
-    return observeResize(observed, measure);
+    const stopObserving = observeResize(observed, measure);
+    const stopObservingComposer = composerOverlayElement
+      ? observeResize([composerOverlayElement], () => {
+          store
+            .getState()
+            .setComposerHeight(
+              composerOverlayElement.getBoundingClientRect().height,
+              rightPanelOpen,
+            );
+        })
+      : null;
+    return () => {
+      stopObserving();
+      stopObservingComposer?.();
+    };
   }, [store, composerOverlayElement, timelineElement, detailsCardTopInset, rightPanelOpen]);
   const detailsCardInlineOpen = useRightPanelStore((state) =>
     threadRef === null
@@ -132,7 +147,7 @@ export function ChatCanvas({
           {
             "--chat-timeline-gutter": `${measurements.timelineGutter}px`,
             "--chat-lane-inset-start": `${layout.chat.insetStart}px`,
-            "--chat-lane-inset-end": `${layout.chat.insetEnd}px`,
+            "--chat-lane-inset-end": model.chatLaneInsetEnd,
             ...htmlPreviewLane,
           } as CSSProperties
         }

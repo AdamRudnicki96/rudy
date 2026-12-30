@@ -6,7 +6,8 @@ import type {
   ConnectionHop,
   SupervisorConnectionState,
 } from "./model.ts";
-import { mFallback, msg } from "gt-i18n";
+import { presentConnectionState } from "./presentation.ts";
+import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 export type ConnectionHopResult = "ok" | "failed" | "unchecked";
@@ -20,6 +21,7 @@ export interface ConnectionDiagnosisHop {
 export interface ConnectionDiagnosis {
   /** Names the part that failed, e.g. "Rudy on Mac mini did not answer". */
   readonly headline: string;
+  readonly retryAttempt: number | null;
   readonly hops: ReadonlyArray<ConnectionDiagnosisHop>;
   readonly steps: ReadonlyArray<string>;
   readonly facts: ReadonlyArray<readonly [label: string, value: string]>;
@@ -29,6 +31,7 @@ export interface ConnectionDiagnosisInput {
   readonly hostLabel: string;
   readonly state: SupervisorConnectionState;
   readonly clientVersion?: string | undefined;
+  /** From the last connection; the host may have been updated since. */
   readonly serverVersion?: string | null | undefined;
 }
 
@@ -74,6 +77,8 @@ function headline(
       return resolve(msg`Rudy on ${{ host }} did not receive this device's sign-in`);
     case "dpop_proof_rejected":
       return resolve(msg`Rudy on ${{ host }} rejected this device's sign-in proof`);
+    case "server_error":
+      return resolve(msg`Rudy on ${{ host }} returned an error`);
     case null:
       break;
   }
@@ -131,6 +136,13 @@ function steps(
           msg`Retry. If it keeps failing, check any proxy between this device and ${{ host }}, or pair this device again.`,
         ),
       ];
+    case "server_error":
+      return [
+        resolve(msg`Retry. If it keeps failing, restart Rudy on ${{ host }}.`),
+        resolve(
+          msg`If that doesn't help, copy the diagnostics and check Rudy's log on ${{ host }} for the trace ID.`,
+        ),
+      ];
     case null:
       break;
   }
@@ -178,7 +190,7 @@ function hopLabel(hop: ConnectionHop, host: string, resolve: M): string {
  */
 export function presentConnectionDiagnosis(
   input: ConnectionDiagnosisInput,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): ConnectionDiagnosis | null {
   const located = locate(input);
   if (located === null) return null;
@@ -216,12 +228,14 @@ export function presentConnectionDiagnosis(
       : DateTime.formatIso(DateTime.makeUnsafe(input.state.retryAt)),
   );
   add(resolve(msg("App version")), input.clientVersion);
-  add(resolve(msg("Host version")), input.serverVersion);
+  add(resolve(msg("Last known host version")), input.serverVersion);
   add(resolve(msg({ context: "diagnostics field label" })`Error`), failure?.detail);
   add(resolve(msg("Trace ID")), failure?.traceId);
 
   return {
     headline: headline(host, located, failure, resolve),
+    retryAttempt:
+      presentConnectionState(input.state).phase === "reconnecting" ? input.state.attempt : null,
     hops,
     steps: steps(host, located, failure, resolve),
     facts,

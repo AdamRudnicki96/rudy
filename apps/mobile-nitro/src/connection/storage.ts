@@ -8,6 +8,7 @@ import {
 import {
   ConnectionCatalogDocument,
   EMPTY_CONNECTION_CATALOG_DOCUMENT,
+  lastConnectedRoutesFromCatalog,
   Persistence,
   registerConnectionInCatalog,
   removeCatalogValue,
@@ -15,8 +16,11 @@ import {
   replaceCatalogValue,
   setConnectionEnabledInCatalog,
   setConnectionPinnedInCatalog,
+  setLastConnectedRouteInCatalog,
   setRoutesInCatalog,
+  ThreadTriageOutboxStore,
 } from "@t3tools/client-runtime/platform";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -29,6 +33,7 @@ import { msg } from "gt-i18n";
 import { m as mNow } from "../i18n/messages.ts";
 import { t3Platform } from "../platform/native.ts";
 import { markStartupPhase } from "../platform/startupTrace.ts";
+import { nitroThreadTriageOutboxStore } from "../state/threadTriageOutboxStore.ts";
 
 const CONNECTION_CATALOG_KEY = "t3code.connection-catalog.v1";
 
@@ -105,6 +110,11 @@ type TargetOperation =
 const targetError = (operation: TargetOperation) => (error: ConnectionTransientError) =>
   new Persistence.ConnectionPersistenceError({ operation, message: error.message });
 
+export class OutboxPairings extends Context.Service<
+  OutboxPairings,
+  Effect.Effect<ReadonlyMap<EnvironmentId, string | null>, ConnectionTransientError>
+>()("@t3tools/mobile-nitro/connection/storage/OutboxPairings") {}
+
 export const layer = Layer.effectContext(
   Effect.gen(function* () {
     const catalog = yield* makeCatalog;
@@ -126,6 +136,10 @@ export const layer = Layer.effectContext(
       listPinned: catalog.read.pipe(
         Effect.map((document) => document.pinnedEnvironmentIds),
         Effect.mapError(targetError("list-pinned-targets")),
+      ),
+      listLastConnectedRoutes: catalog.read.pipe(
+        Effect.map(lastConnectedRoutesFromCatalog),
+        Effect.mapError(targetError("list-targets")),
       ),
     });
     const registrationStore = Persistence.ConnectionRegistrationStore.of({
@@ -158,6 +172,13 @@ export const layer = Layer.effectContext(
           catalog
             .update((document) => setConnectionPinnedInCatalog(document, environmentId, pinned))
             .pipe(Effect.mapError(targetError("set-connection-pinned"))),
+      ),
+      setLastConnectedRoute: Effect.fn(
+        "Persistence.ConnectionRegistrationStore.setLastConnectedRoute",
+      )((environmentId, routeId) =>
+        catalog
+          .update((document) => setLastConnectedRouteInCatalog(document, environmentId, routeId))
+          .pipe(Effect.mapError(targetError("set-connection-routes"))),
       ),
     });
     const profileStore = ProfileStore.make({
@@ -212,11 +233,20 @@ export const layer = Layer.effectContext(
         })),
     });
 
+    const pairings = catalog.read.pipe(
+      Effect.map(({ targets }) => {
+        const ids = new Map<EnvironmentId, string | null>();
+        for (const target of targets) ids.set(target.environmentId, null);
+        return ids;
+      }),
+    );
     return Context.make(Persistence.ConnectionTargetStore, targetStore).pipe(
+      Context.add(OutboxPairings, pairings),
       Context.add(Persistence.ConnectionRegistrationStore, registrationStore),
       Context.add(PullRequestRoutingPermissions, routingPermissions),
       Context.add(ProfileStore.ConnectionProfileStore, profileStore),
       Context.add(CredentialStore.ConnectionCredentialStore, credentialStore),
+      Context.add(ThreadTriageOutboxStore, nitroThreadTriageOutboxStore),
     );
   }),
 );

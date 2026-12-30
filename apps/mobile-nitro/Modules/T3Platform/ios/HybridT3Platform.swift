@@ -6,7 +6,9 @@ internal import Network
 internal import NitroModules
 internal import os
 internal import Security
+internal import StoreKit
 internal import UIKit
+internal import UserNotifications
 
 final class HybridT3Platform: HybridT3PlatformSpec {
   private static let launchLog = OSLog(subsystem: "com.t3tools.nitrotrial", category: .pointsOfInterest)
@@ -131,7 +133,14 @@ final class HybridT3Platform: HybridT3PlatformSpec {
     return .async {
       let url = try Self.cacheURL(path)
       guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-      return try String(contentsOf: url, encoding: .utf8)
+      let data = try Data(contentsOf: url)
+      // LZFSE data starts with "bvx". A damaged compressed copy counts as missing; damaged plain
+      // text is an error, because it can hold drafts.
+      let packed = data.starts(with: "bvx".utf8)
+      let unpacked = packed ? try? (data as NSData).decompressed(using: .lzfse) as Data : nil
+      let text = String(bytes: unpacked ?? data, encoding: .utf8)
+      if text == nil, !packed { throw RuntimeError("Invalid text in \(path)") }
+      return text
     }
   }
 
@@ -141,6 +150,12 @@ final class HybridT3Platform: HybridT3PlatformSpec {
 
   func writeCacheFile(path: String, contents: String) throws -> any Promise<Void> {
     return .async { try Self.writeCacheData(path, Data(contents.utf8)) }
+  }
+
+  func writeCompressedCacheFile(path: String, contents: String) throws -> any Promise<Void> {
+    return .async {
+      try Self.writeCacheData(path, (Data(contents.utf8) as NSData).compressed(using: .lzfse) as Data)
+    }
   }
 
   func writeCacheFileBytes(path: String, contents: ArrayBuffer) throws -> any Promise<Void> {
@@ -155,9 +170,38 @@ final class HybridT3Platform: HybridT3PlatformSpec {
     try data.write(to: url, options: .atomic)
   }
 
+  func readDocumentFile(name: String) throws -> any Promise<String?> {
+    return .async {
+      let url = try Self.documentURL(name)
+      guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+      return try String(contentsOf: url, encoding: .utf8)
+    }
+  }
+
+  func writeDocumentFile(name: String, contents: String) throws -> any Promise<Void> {
+    return .async { try Data(contents.utf8).write(to: try Self.documentURL(name), options: .atomic) }
+  }
+
+  private static func documentURL(_ name: String) throws -> URL {
+    guard !name.isEmpty, !name.contains("/"), name != ".", name != ".." else {
+      throw RuntimeError("Invalid document name \(name)")
+    }
+    return try FileManager.default
+      .url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+      .appendingPathComponent(name)
+  }
+
   func readCacheFileBytes(path: String) throws -> any Promise<ArrayBuffer> {
     return .async {
       try ArrayBuffer.copy(data: Data(contentsOf: try Self.cacheURL(path), options: .mappedIfSafe))
+    }
+  }
+
+  func copyCacheFile(path: String, destination: String) throws -> any Promise<String> {
+    return .async {
+      let copy = try Self.cacheURL(destination)
+      try FileManager.default.copyItem(at: Self.cacheURL(path), to: copy)
+      return copy.absoluteString
     }
   }
 
@@ -233,6 +277,22 @@ final class HybridT3Platform: HybridT3PlatformSpec {
     }
   }
 
+  func requestReview() throws -> any Promise<Void> {
+    return .async { @MainActor in
+      // TestFlight shows the sheet but cannot submit a rating from it.
+      guard Bundle.main.appStoreReceiptURL?.lastPathComponent != "sandboxReceipt",
+        let scene = UIApplication.shared.connectedScenes
+          .compactMap({ $0 as? UIWindowScene })
+          .first(where: { $0.activationState == .foregroundActive })
+      else { return }
+      AppStore.requestReview(in: scene)
+    }
+  }
+
+  func readPlayStoreUpdate() throws -> any Promise<Double?> {
+    return .async { nil }
+  }
+
   func pastedText() throws -> any Promise<String?> {
     return .async { @MainActor in UIPasteboard.general.string }
   }
@@ -240,23 +300,57 @@ final class HybridT3Platform: HybridT3PlatformSpec {
   func copyText(text: String) throws {
     DispatchQueue.main.async {
       UIPasteboard.general.string = text
-      UINotificationFeedbackGenerator().notificationOccurred(.success)
+      UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
   }
 
   func getAppBuild() throws -> AppBuild {
     let info = Bundle.main.infoDictionary ?? [:]
+    #if DEBUG
+    let apsEnvironment = "sandbox"
+    #else
+    let apsEnvironment = "production"
+    #endif
     return MainActor.assumeIsolated {
       AppBuild(
         bundleId: Bundle.main.bundleIdentifier ?? "",
         version: info["CFBundleShortVersionString"] as? String ?? "",
         systemVersion: UIDevice.current.systemVersion,
-        deviceName: UIDevice.current.name)
+        deviceName: UIDevice.current.name,
+        apsEnvironment: apsEnvironment)
     }
   }
 
   func setOpenURLListener(listener: (any Callback<(String), Void>)?) throws {
     T3AppEvents.shared.setOpenURLListener(listener)
+  }
+
+  func getNotificationPermission() throws -> any Promise<String> {
+    return .async {
+      Self.describe(await UNUserNotificationCenter.current().notificationSettings().authorizationStatus)
+    }
+  }
+
+  func requestNotificationPermission() throws -> any Promise<String> {
+    return .async {
+      let center = UNUserNotificationCenter.current()
+      if await center.notificationSettings().authorizationStatus == .notDetermined {
+        _ = try? await center.requestAuthorization(options: [.alert, .badge, .sound])
+      }
+      return Self.describe(await center.notificationSettings().authorizationStatus)
+    }
+  }
+
+  func registerForPushNotifications() throws -> any Promise<String> {
+    return .async { try await T3AppEvents.shared.registerForPushNotifications() }
+  }
+
+  func setNotificationResponseListener(listener: (any Callback<(String), Void>)?) throws {
+    T3AppEvents.shared.setNotificationResponseListener(listener)
+  }
+
+  func setForegroundSuppressedDeepLink(deepLink: String?) throws {
+    T3AppEvents.shared.setForegroundSuppressedDeepLink(deepLink)
   }
 
   func setAccelerometerListener(
@@ -309,6 +403,59 @@ final class HybridT3Platform: HybridT3PlatformSpec {
     return .async { await T3AppGroupStore.hasInstalledWidget(kind: kind) }
   }
 
+  func areLiveActivitiesEnabled() throws -> Bool {
+    T3LiveActivityManager.shared.areLiveActivitiesEnabled()
+  }
+
+  func startAgentLiveActivity(propsJson: String, staleDateMs: Double) throws
+    -> any Promise<String?>
+  {
+    return .async {
+      await T3LiveActivityManager.shared.start(propsJson: propsJson, staleDateMs: staleDateMs)
+    }
+  }
+
+  func updateAgentLiveActivity(activityId: String, propsJson: String, staleDateMs: Double) throws
+    -> any Promise<Void>
+  {
+    return .async {
+      await T3LiveActivityManager.shared.update(
+        activityId: activityId, propsJson: propsJson, staleDateMs: staleDateMs)
+    }
+  }
+
+  func endAllAgentLiveActivities() throws -> any Promise<Void> {
+    return .async {
+      await T3LiveActivityManager.shared.endAll()
+    }
+  }
+
+  func dismissEndedAgentLiveActivities() throws {
+    T3LiveActivityManager.shared.dismissEnded()
+  }
+
+  func getActiveAgentLiveActivityIds() throws -> [String] {
+    T3LiveActivityManager.shared.activeIds()
+  }
+
+  func getAgentLiveActivityPushToken(activityId: String) throws -> String? {
+    T3LiveActivityManager.shared.pushToken(for: activityId)
+  }
+
+  func setLiveActivityPushTokenListener(
+    listener: (any Callback<(String, String), Void>)?
+  ) throws {
+    T3LiveActivityManager.shared.setPushTokenListener(listener)
+  }
+
+  func configureAndroidAgentNotifications(
+    deviceId: String, userId: String, scheme: String, ongoingEnabled: Bool
+  ) throws {}
+
+  func clearAndroidAgentNotifications() throws {}
+
+  func openAndroidLiveUpdateSettings() throws -> Bool { false }
+
   func getIncomingSharePayloads() throws -> [IncomingSharePayload] {
     T3AppGroupStore.getIncomingSharePayloads()
   }
@@ -333,6 +480,36 @@ final class HybridT3Platform: HybridT3PlatformSpec {
 
   func setAppShortcutListener(listener: (any Callback<(String), Void>)?) throws {
     T3AppEvents.shared.setAppShortcutListener(listener)
+  }
+
+  func setIntentCatalog(json: String) throws {
+    T3AppEvents.shared.setIntentCatalog(json)
+  }
+
+  func setIntentListener(listener: (any Callback<(String), Void>)?) throws {
+    T3AppEvents.shared.setIntentListener(listener)
+  }
+
+  func resolveIntent(id: String, replyJson: String) throws {
+    T3AppEvents.shared.resolveIntent(id, replyJson)
+  }
+
+  func readHomeWidgetEdits() throws -> String {
+    T3AppGroupStore.readHomeWidgetEdits()
+  }
+
+  func removeHomeWidgetEdits(keys: [String], revs: [Double]) throws {
+    T3AppGroupStore.removeHomeWidgetEdits(keys, revs: revs)
+  }
+
+  func requestPinHomeWidget(key: String) throws -> Bool { false }
+
+  private static func describe(_ status: UNAuthorizationStatus) -> String {
+    switch status {
+    case .authorized, .provisional, .ephemeral: return "granted"
+    case .denied: return "denied"
+    default: return "undetermined"
+    }
   }
 
   /// Caches/t3code/<path>. The system may purge it, which only costs a refetch.

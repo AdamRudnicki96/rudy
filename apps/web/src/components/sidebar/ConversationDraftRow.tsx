@@ -4,7 +4,7 @@ import { replaceComposerContextReferences } from "@t3tools/shared/composerContex
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import type { ConversationStatus } from "@t3tools/client-runtime/state/conversation-panel";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { ContextMenuSource } from "@t3tools/contracts";
+import { type ContextMenuSource } from "@t3tools/contracts/ipc";
 import { part, plural, useGT, useMessages } from "gt-react";
 import { HashIcon, XIcon } from "lucide-react";
 import {

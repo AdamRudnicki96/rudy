@@ -1,12 +1,11 @@
-import type { EnvironmentId } from "@t3tools/contracts";
-
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { useWorkspaceEnvironments } from "../../state/workspace";
+import { useAtomCommand } from "../../state/use-atom-command";
 import { environmentCatalog } from "../../connection/catalog";
 import {
   connectPairingUrl as connectPairingUrlAtom,
   updateBearerConnection,
 } from "../../connection/onboarding";
-import { useWorkspaceEnvironments } from "../../state/workspace";
-import { useAtomCommand } from "../../state/use-atom-command";
 
 export function useConnectionController() {
   const connectedEnvironments = useWorkspaceEnvironments();
@@ -23,6 +22,7 @@ export function useConnectionController() {
     environmentCatalog.setPinned,
     "environment pin",
   );
+
   const connectPairingUrl = (pairingUrl: string, expectedEnvironmentId?: EnvironmentId) =>
     connectPairingUrlMutation({
       pairingUrl,

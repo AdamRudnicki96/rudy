@@ -5,7 +5,7 @@ import {
 } from "@t3tools/client-runtime/state/conversation-panel";
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useParams } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { type KeyboardEvent as ReactKeyboardEvent, type ReactElement, useState } from "react";

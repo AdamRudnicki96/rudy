@@ -1,13 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
+import { sameChangeRequestRoute } from "@t3tools/client-runtime/change-request-routes";
 import {
   EnvironmentId,
   ProjectId,
-  type ScheduledTaskId,
-  type ScopedThreadRef,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+  type ScheduledTaskId,
+} from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import type { ComponentRef } from "react";
 import { Platform } from "nitro-ui-core";
@@ -239,6 +240,11 @@ export function openNewChatWithDraft(): void {
   showDetailInTab(targetTab, { name: "NewChat" }, [], (route) => route.name === "NewChat");
 }
 
+/** Opens Arrange threads in Chats, or in Settings when Chats is in the overflow. */
+export function openThreadArrangement(): void {
+  openTabDetail(hasTab("Chats") ? "Chats" : "SettingsTab", "ThreadArrangement");
+}
+
 /** Opens a scheduled task in Settings, with the ScheduledTasks list underneath it. */
 export function openScheduledTask(environmentId: EnvironmentId, taskId: ScheduledTaskId): void {
   if (container === null || !container.isReady()) return;
@@ -256,7 +262,8 @@ export function openScheduledTask(environmentId: EnvironmentId, taskId: Schedule
 /** Pushes a drill-in detail screen onto `tab`'s stack (used by Command Palette and global shortcuts). */
 export function openTabDetail(tab: keyof TabRoutes, name: string, params?: object): void {
   if (container === null || !container.isReady()) return;
-  pushInTab(tab, [{ name, ...(params === undefined ? {} : { params }) }], (route) => {
+  const targetTab: keyof TabRoutes = hasTab(tab) ? tab : "SettingsTab";
+  pushInTab(targetTab, [{ name, ...(params === undefined ? {} : { params }) }], (route) => {
     if (route.name !== name) return false;
     return JSON.stringify(route.params ?? {}) === JSON.stringify(params ?? {});
   });
@@ -405,16 +412,54 @@ export function openAppLink(link: AppLink): void {
   }
   switch (link.kind) {
     case "chats":
-      container.navigate("Tabs", { screen: hasTab("Chats") ? "Chats" : "SettingsTab" });
+      if (hasTab("Chats")) {
+        container.navigate("Tabs", { screen: "Chats" });
+      } else {
+        showDetailInTab(
+          "SettingsTab",
+          { name: "OverflowChats" },
+          [],
+          (route) => route.name === "OverflowChats",
+        );
+      }
+      return;
+    case "wrapped":
+      if (hasTab("UsageTab")) {
+        openTabDetail("UsageTab", "Wrapped");
+      } else {
+        // Usage hidden or in overflow has no tab route. It opens under Settings, as `usage` does.
+        showDetailInTab(
+          "SettingsTab",
+          { name: "OverflowUsage" },
+          [{ name: "Wrapped" }],
+          (route) => route.name === "Wrapped",
+        );
+      }
       return;
     case "usage":
-      container.navigate("Tabs", { screen: hasTab("UsageTab") ? "UsageTab" : "SettingsTab" });
+      if (hasTab("UsageTab")) {
+        container.navigate("Tabs", { screen: "UsageTab" });
+      } else {
+        showDetailInTab(
+          "SettingsTab",
+          { name: "OverflowUsage" },
+          [],
+          (route) => route.name === "OverflowUsage",
+        );
+      }
       return;
     case "workflows":
-      selectForgeList("workflows");
-      container.navigate("Tabs", {
-        screen: hasTab("PullRequests") ? "PullRequests" : "SettingsTab",
-      });
+      if (hasTab("PullRequests")) {
+        selectForgeList("workflows");
+        container.navigate("Tabs", { screen: "PullRequests" });
+      } else {
+        showDetailInTab(
+          "SettingsTab",
+          { name: "Workflows" },
+          [],
+          (route) => route.name === "Workflows",
+        );
+      }
       return;
     case "workflow-run": {
       const params = {
@@ -518,6 +563,9 @@ export function openAppLink(link: AppLink): void {
         (route) =>
           route.name === (detail === null ? "Thread" : detail.name) &&
           isThread(route) &&
+          (!("deviceKey" in link) || routeParams(route).deviceKey === link.deviceKey) &&
+          (!("terminalId" in link) || routeParams(route).terminalId === link.terminalId) &&
+          (!("tabId" in link) || routeParams(route).tabId === link.tabId) &&
           (link.kind !== "thread-file" || routeParams(route).path === link.path) &&
           (link.kind !== "thread-mcp-app" || routeParams(route).itemId === link.itemId),
       );
@@ -541,9 +589,7 @@ export function openAppLink(link: AppLink): void {
         [],
         (route) =>
           route.name === "PullRequest" &&
-          routeParams(route).environmentId === link.environmentId &&
-          routeParams(route).repository === link.repository &&
-          routeParams(route).number === link.number,
+          sameChangeRequestRoute("PullRequest", routeParams(route), params),
       );
       return;
     }
@@ -567,10 +613,7 @@ export function openAppLink(link: AppLink): void {
         { name: "Issue", params },
         [],
         (route) =>
-          route.name === "Issue" &&
-          routeParams(route).environmentId === link.environmentId &&
-          routeParams(route).scope === link.scope &&
-          routeParams(route).issueKey === link.issueKey,
+          route.name === "Issue" && sameChangeRequestRoute("Issue", routeParams(route), params),
       );
       return;
     }
@@ -610,7 +653,8 @@ export function openAppLink(link: AppLink): void {
         container.navigate("Tabs", { screen: "SettingsTab" });
         container.dispatch({
           type: "SET_PARAMS",
-          payload: { params },
+          // A link names its own machine, so it is no longer about the one a route was added to.
+          payload: { params: { ...params, routeFor: undefined } },
           source: top.key,
           target: stack.key,
         });
@@ -618,7 +662,7 @@ export function openAppLink(link: AppLink): void {
       }
       const environmentParams =
         "environmentId" in params
-          ? { environmentId: EnvironmentId.make(params.environmentId) }
+          ? { ...params, environmentId: EnvironmentId.make(params.environmentId) }
           : params;
       showDetailInTab(
         "SettingsTab",
@@ -685,7 +729,7 @@ export function recordRootNavigationState(): void {
 
 let installed = false;
 
-/** Opens deep links and universal links, including cold-start ones. */
+/** Opens deep links, universal links, and tapped notifications, including cold-start ones. */
 export function installAppLinks(): void {
   if (installed) return;
   installed = true;

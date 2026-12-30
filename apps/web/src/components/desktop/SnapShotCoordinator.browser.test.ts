@@ -1,23 +1,23 @@
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import {
-  type DesktopBridge,
-  type DesktopSnapShotEvent,
-  type DesktopSnapShotId,
-  EnvironmentId,
-  ProjectId,
-  ThreadId,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type {
+  DesktopBridge,
+  DesktopSnapShotEvent,
+  DesktopSnapShotId,
+} from "@t3tools/contracts/ipc";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { createElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { act, render, stubGlobal } from "../../../test/render";
 import {
+  COMPOSER_DRAFT_STORAGE_KEY,
   DraftId,
   hydrateImagesFromPersisted,
   useComposerDraftStore,
 } from "../../composerDraftStore";
-import { useHandleNewThread } from "../../hooks/useHandleNewThread";
+import { LAST_USED_PROJECT_STORAGE_KEY, useHandleNewThread } from "../../hooks/useHandleNewThread";
+import { useThreadRouteTarget } from "../../hooks/useThreadRouteTarget";
 import {
   __resetClientSettingsPersistenceForTests,
   __setClientSettingsForTests,
@@ -35,6 +35,7 @@ import {
 
 vi.mock(import("../../hooks/useSettings"), { spy: true });
 vi.mock(import("../../hooks/useHandleNewThread"), { spy: true });
+vi.mock(import("../../hooks/useThreadRouteTarget"), { spy: true });
 vi.mock(import("../../lib/snapShotSound"), { spy: true });
 vi.mock(import("../../lib/imageCompression"), { spy: true });
 
@@ -123,64 +124,94 @@ describe("open question delivery", () => {
 });
 
 describe("durable snapshot delivery", () => {
-  it.each([false])(
-    "retains a capture on quota failure and retries without duplicates (staged: %s)",
-    async (staged) => {
-      using _env = setup();
-      const target = scopeThreadRef(environmentId, ThreadId.make("quota-thread"));
-      const capture = {
-        id: "12345678-1234-1234-1234-123456789abc",
-        name: "window.png",
-        mimeType: "image/png" as const,
-        sizeBytes: 68,
-        dataUrl:
-          "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGP4/x8AAwAB//wl3FEAAAAASUVORK5CYII=",
-        source: {
-          kind: "snap-shot" as const,
-          capturedAt: "2026-09-01T00:00:00.000Z",
-          appName: "Editor",
-          windowTitle: "main.ts",
-        },
-      };
-      const acknowledgeSnapShot = vi.fn(async () => undefined);
-      const bridge = {
-        readSnapShot: async () => capture,
-        acknowledgeSnapShot,
-      } as unknown as DesktopBridge;
-      const write = storage.setItem.getMockImplementation()!;
-      storage.setItem.mockImplementation(() => {
-        throw new Error("QuotaExceededError");
-      });
-      try {
-        if (staged) {
-          const store = useComposerDraftStore.getState();
-          store.addImage(target, {
-            type: "image",
-            ...capture,
-            previewUrl: capture.dataUrl,
-            file: new File([new Uint8Array([1, 2, 3])], capture.name, { type: capture.mimeType }),
-          });
-          void store.syncPersistedAttachments(target, [capture]);
-        }
-        await expect(deliverSnapShot(bridge, capture, () => target)).rejects.toThrow(
-          "could not be saved",
-        );
-        expect(acknowledgeSnapShot).not.toHaveBeenCalled();
-        expect(
-          useComposerDraftStore.getState().getComposerDraft(target)?.nonPersistedImageIds,
-        ).toContain(capture.id);
-        storage.setItem.mockImplementation(write);
-        await deliverSnapShot(bridge, capture, () => target);
-        expect(acknowledgeSnapShot).toHaveBeenCalledExactlyOnceWith(capture.id);
-        expect(useComposerDraftStore.getState().getComposerDraft(target)?.images).toHaveLength(1);
-        expect(
-          useComposerDraftStore.getState().getComposerDraft(target)?.persistedAttachments,
-        ).toHaveLength(1);
-      } finally {
-        storage.setItem.mockImplementation(write);
+  it("retains a capture on quota failure and retries without duplicates", async () => {
+    using _env = setup();
+    const target = scopeThreadRef(environmentId, ThreadId.make("quota-thread"));
+    const capture = {
+      id: "12345678-1234-1234-1234-123456789abc",
+      name: "window.png",
+      mimeType: "image/png" as const,
+      sizeBytes: 68,
+      dataUrl:
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGP4/x8AAwAB//wl3FEAAAAASUVORK5CYII=",
+      source: {
+        kind: "snap-shot" as const,
+        capturedAt: "2026-09-01T00:00:00.000Z",
+        appName: "Editor",
+        windowTitle: "main.ts",
+      },
+    };
+    const acknowledgeSnapShot = vi.fn(async () => undefined);
+    const bridge = {
+      readSnapShot: async () => capture,
+      acknowledgeSnapShot,
+    } as unknown as DesktopBridge;
+    const write = storage.setItem.getMockImplementation()!;
+    storage.setItem.mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    try {
+      await expect(deliverSnapShot(bridge, capture, () => target)).rejects.toThrow(
+        "could not be saved",
+      );
+      expect(acknowledgeSnapShot).not.toHaveBeenCalled();
+      expect(
+        useComposerDraftStore.getState().getComposerDraft(target)?.nonPersistedImageIds,
+      ).toContain(capture.id);
+      storage.setItem.mockImplementation(write);
+      await deliverSnapShot(bridge, capture, () => target);
+      expect(acknowledgeSnapShot).toHaveBeenCalledExactlyOnceWith(capture.id);
+      expect(useComposerDraftStore.getState().getComposerDraft(target)?.images).toHaveLength(1);
+      expect(
+        useComposerDraftStore.getState().getComposerDraft(target)?.persistedAttachments,
+      ).toHaveLength(1);
+    } finally {
+      storage.setItem.mockImplementation(write);
+    }
+  });
+
+  it("retains a capture whose save was deferred by a failed storage read", async () => {
+    using _env = setup();
+    const store = useComposerDraftStore.getState();
+    store.setPrompt(scopeThreadRef(environmentId, ThreadId.make("existing")), "existing draft");
+    window.dispatchEvent(new Event("beforeunload"));
+    const target = scopeThreadRef(environmentId, ThreadId.make("deferred-thread"));
+    const capture = {
+      id: "12345678-1234-1234-1234-123456789abd",
+      name: "window.png",
+      mimeType: "image/png" as const,
+      sizeBytes: 68,
+      dataUrl:
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGP4/x8AAwAB//wl3FEAAAAASUVORK5CYII=",
+      source: {
+        kind: "snap-shot" as const,
+        capturedAt: "2026-09-01T00:00:00.000Z",
+        appName: "Editor",
+        windowTitle: "main.ts",
+      },
+    };
+    const acknowledgeSnapShot = vi.fn(async () => undefined);
+    const bridge = {
+      readSnapShot: async () => capture,
+      acknowledgeSnapShot,
+    } as unknown as DesktopBridge;
+    const read = storage.getItem;
+    let failNextDraftRead = true;
+    vi.spyOn(storage, "getItem").mockImplementation((key) => {
+      if (key === COMPOSER_DRAFT_STORAGE_KEY && failNextDraftRead) {
+        failNextDraftRead = false;
+        throw new Error("Storage temporarily unavailable");
       }
-    },
-  );
+      return read(key);
+    });
+
+    await expect(deliverSnapShot(bridge, capture, () => target)).rejects.toThrow(
+      "could not be saved",
+    );
+    expect(acknowledgeSnapShot).not.toHaveBeenCalled();
+    await deliverSnapShot(bridge, capture, () => target);
+    expect(acknowledgeSnapShot).toHaveBeenCalledExactlyOnceWith(capture.id);
+  });
 });
 
 describe("snapshot destination ownership", () => {
@@ -236,6 +267,9 @@ describe("snapshot destination ownership", () => {
       routeDraftId: routeIsDraft ? draftId : null,
       routeThreadRef: routeIsDraft ? null : threadRef,
     }));
+    vi.mocked(useThreadRouteTarget).mockImplementation(() =>
+      routeIsDraft ? { kind: "draft", draftId } : { kind: "server", threadRef },
+    );
     let pending = false;
     let receive: ((event: DesktopSnapShotEvent) => void) | undefined;
     using _bridge = stubGlobal("desktopBridge", {
@@ -268,6 +302,123 @@ describe("snapshot destination ownership", () => {
       expect(store.getComposerDraft(threadRef)?.images.map(({ name }) => name) ?? []).toEqual([
         "window.png",
       ]),
+    );
+  });
+
+  it("remembers the route's project without starting SnapShot while it is off", async () => {
+    using _env = setup();
+    using _settings = { [Symbol.dispose]: __resetClientSettingsPersistenceForTests };
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, snapShotEnabled: false });
+    const projectRef = scopeProjectRef(environmentId, ProjectId.make("remembered-project"));
+    const draftId = DraftId.make("remembered-draft");
+    useComposerDraftStore.getState().setProjectDraftThreadId(projectRef, draftId);
+    vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "draft", draftId });
+
+    await using _screen = await render(createElement(SnapShotCoordinator));
+
+    expect(JSON.parse(localStorage.getItem(LAST_USED_PROJECT_STORAGE_KEY) ?? "null")).toBe(
+      `${environmentId}:remembered-project`,
+    );
+    expect(useHandleNewThread).not.toHaveBeenCalled();
+  });
+
+  it("sends a capture to the conversation shown before SnapShot was turned on", async () => {
+    using _env = setup();
+    using _settings = { [Symbol.dispose]: __resetClientSettingsPersistenceForTests };
+    const settings = {
+      ...DEFAULT_CLIENT_SETTINGS,
+      snapShotPlaySound: false,
+    };
+    __setClientSettingsForTests({ ...settings, snapShotEnabled: false });
+    const projectRef = scopeProjectRef(environmentId, ProjectId.make("earlier-project"));
+    const draftId = DraftId.make("earlier-draft");
+    const store = useComposerDraftStore.getState();
+    store.setProjectDraftThreadId(projectRef, draftId);
+    const handleNewThread = vi.fn(async () => null);
+    vi.mocked(useHandleNewThread).mockImplementation(() => ({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: projectRef,
+      defaultProjectFallbackReady: true,
+      handleNewThread,
+      readActiveGroup: () => null,
+      routeDraftId: null,
+      routeThreadRef: null,
+    }));
+    let routeIsDraft = true;
+    vi.mocked(useThreadRouteTarget).mockImplementation(() =>
+      routeIsDraft ? { kind: "draft", draftId } : null,
+    );
+    const capture = {
+      id: "12345678-1234-1234-1234-123456789abd" as DesktopSnapShotId,
+      name: "earlier.png",
+      dataUrl:
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGP4/x8AAwAB//wl3FEAAAAASUVORK5CYII=",
+      mimeType: "image/png" as const,
+      sizeBytes: 68,
+      source: { kind: "snap-shot" as const, capturedAt: "2026-09-01T00:00:00.000Z" },
+    };
+    let pending = false;
+    let receive: ((event: DesktopSnapShotEvent) => void) | undefined;
+    using _bridge = stubGlobal("desktopBridge", {
+      onSnapShotEvent: (listener: (event: DesktopSnapShotEvent) => void) => {
+        receive = listener;
+        return () => {
+          receive = undefined;
+        };
+      },
+      listPendingSnapShots: async () => (pending ? [capture] : []),
+      readSnapShot: async () => capture,
+      acknowledgeSnapShot: async () => {
+        pending = false;
+      },
+    });
+    await using screen = await render(createElement(SnapShotCoordinator));
+    routeIsDraft = false;
+    await screen.rerender(createElement(SnapShotCoordinator));
+    __setClientSettingsForTests({ ...settings, snapShotEnabled: true });
+    await screen.rerender(createElement(SnapShotCoordinator));
+    await act(async () => {
+      pending = true;
+      receive?.({ type: "ready", id: capture.id });
+    });
+
+    await vi.waitFor(() =>
+      expect(store.getComposerDraft(draftId)?.images.map(({ name }) => name) ?? []).toEqual([
+        "earlier.png",
+      ]),
+    );
+    expect(handleNewThread).not.toHaveBeenCalled();
+  });
+
+  it("drops its bridge subscription and window listeners when SnapShot is turned off", async () => {
+    using _env = setup();
+    using _settings = { [Symbol.dispose]: __resetClientSettingsPersistenceForTests };
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, snapShotEnabled: true });
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: null,
+      defaultProjectFallbackReady: true,
+      handleNewThread: async () => null,
+      readActiveGroup: () => null,
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+    const unsubscribe = vi.fn();
+    using _bridge = stubGlobal("desktopBridge", {
+      onSnapShotEvent: () => unsubscribe,
+      listPendingSnapShots: async () => [],
+    });
+    const removeListener = vi.spyOn(window, "removeEventListener");
+    await using screen = await render(createElement(SnapShotCoordinator));
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, snapShotEnabled: false });
+    await screen.rerender(createElement(SnapShotCoordinator));
+
+    expect(unsubscribe).toHaveBeenCalled();
+    expect(removeListener.mock.calls.map(([type]) => type)).toEqual(
+      expect.arrayContaining(["focus"]),
     );
   });
 });

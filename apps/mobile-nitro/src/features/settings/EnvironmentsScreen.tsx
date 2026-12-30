@@ -1,51 +1,67 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
-import { Fragment } from "react";
-import { useNavigation } from "nitro-ui-navigation";
-import type { StackNavigationProp } from "nitro-ui-navigation";
-import { Text, View } from "nitro-ui-renderer";
+import { type EnvironmentPresentation, hostFreezeNotice } from "@t3tools/client-runtime/connection";
+import {
+  ENVIRONMENT_ACTIONS,
+  environmentListLine,
+  environmentRowActions,
+  environmentSwipeActions,
+  type EnvironmentAction,
+  type EnvironmentTone,
+  groupEnvironments,
+} from "@t3tools/client-runtime/environment-page";
+import { MACHINE_SYMBOLS } from "@t3tools/client-runtime/machine-symbols";
+import { pullRequestRoutingSummary } from "@t3tools/client-runtime/pull-request-routing-options";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { msg } from "gt-i18n";
+import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
+import { Text, View } from "nitro-ui-renderer";
+import { useRef, useState } from "react";
 
 import { useMessages } from "../../i18n/messages.ts";
 import type { SettingsRoutes } from "../../routes.ts";
-import { environmentPresentations } from "../../state/environments.ts";
+import { environmentCatalog, environmentPresentations } from "../../state/environments.ts";
+import { Button } from "../../ui/Button.tsx";
+import { ContextMenu } from "../../ui/ContextMenu.tsx";
+import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
-import { ScrollPage } from "../../ui/ScrollPage.tsx";
+import { SwipeActions } from "../../ui/SwipeActions.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { ConnectionEnvironmentRow } from "./EnvironmentRows.tsx";
+import { SettingsPage } from "./controls.tsx";
+import { runEnvironmentAction, useEnvironmentAccess } from "./environmentActions.ts";
+import { toneColor } from "./EnvironmentHeader.tsx";
+import { phaseColor } from "./environmentStatus.ts";
+import { refreshServerUpdates, UpdateAllServersSection } from "./UpdateAllServersSection.tsx";
 
-/** apps/mobile's Environments page: this device's environments. */
+/** apps/mobile's Environments page: every machine once, pinned ones first. */
 export function EnvironmentsScreen() {
-  const theme = useTheme();
   const m = useMessages();
   const navigation = useNavigation<StackNavigationProp<SettingsRoutes>>();
   const presentations = [...useAtomValue(environmentPresentations.presentationsAtom).values()];
-  const pinned = presentations.filter((presentation) => presentation.entry.pinned === true);
-  const unpinned = presentations.filter((presentation) => presentation.entry.pinned !== true);
+  const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
+  const permissions = useAtomValue(environmentCatalog.pullRequestRoutingPermissionsValueAtom);
+  const [refreshing, setRefreshing] = useState(false);
+  const { pinned, others } = groupEnvironments(presentations, ({ entry }) => entry.pinned === true);
   const open = (environmentId: EnvironmentId) => navigation.push("Environment", { environmentId });
-
-  const renderCard = (key: string, items: typeof presentations) => (
-    <View
-      key={key}
-      layout={{ overflow: "hidden" }}
-      style={{ background: theme.groupedCard, cornerRadius: 24 }}
-    >
-      {items.map((presentation, index) => (
-        <Fragment key={presentation.entry.target.environmentId}>
-          {index === 0 ? null : (
-            <View layout={{ height: 1, marginLeft: 16 }} style={{ background: theme.separator }} />
-          )}
-          <ConnectionEnvironmentRow
-            presentation={presentation}
-            expanded={false}
-            opensDetails
-            onToggle={() => open(presentation.entry.target.environmentId)}
-          />
-        </Fragment>
-      ))}
-    </View>
+  const row = (presentation: EnvironmentPresentation) => (
+    <EnvironmentRow
+      key={presentation.entry.target.environmentId}
+      presentation={presentation}
+      onOpen={() => open(presentation.entry.target.environmentId)}
+    />
   );
+  const refreshPending = useRef(false);
+  const refresh = async () => {
+    if (refreshPending.current) return;
+    refreshPending.current = true;
+    setRefreshing(true);
+    await refreshServerUpdates();
+    refreshPending.current = false;
+    setRefreshing(false);
+  };
+  const add = () => navigation.push("AddEnvironment", undefined);
 
   return (
     <View layout={{ flex: 1 }}>
@@ -53,80 +69,193 @@ export function EnvironmentsScreen() {
         itemStyle="standard"
         actions={{
           items: [{ id: "add", title: m(msg("Add environment")), systemImage: "plus" }],
-          onSelect: () => navigation.push("AddEnvironment", undefined),
+          onSelect: add,
         }}
       />
-      <ScrollPage
-        paddingTop={16}
-        paddingBottom={24}
-        paddingHorizontal={20}
-        background={theme.screen}
+      <SettingsPage
+        lazy
+        {...(presentations.length > 0
+          ? { refreshControl: { refreshing, onRefresh: () => void refresh() } }
+          : {})}
       >
-        {pinned.length > 0 ? (
-          <View key="pinned" layout={{ gap: 12, paddingBottom: unpinned.length > 0 ? 20 : 0 }}>
-            <Text
-              fontSize={14}
-              fontWeight="bold"
-              color={theme.secondary}
-              layout={{ paddingLeft: 4 }}
-            >
-              {m(
-                msg({ context: "section heading for pinned environments" })`Pinned`,
-              ).toLocaleUpperCase()}
-            </Text>
-            {renderCard("pinned-card", pinned)}
-          </View>
-        ) : null}
-        {presentations.length === 0 ? (
-          <View
-            key="empty"
-            layout={{
-              alignItems: "center",
-              gap: 12,
-              paddingLeft: 24,
-              paddingRight: 24,
-              paddingTop: 32,
-              paddingBottom: 32,
-            }}
-            style={{ background: theme.groupedCard, cornerRadius: 24 }}
+        {presentations.length === 0 ? <NoEnvironments key="empty" onAdd={add} /> : null}
+        <UpdateAllServersSection key="update" />
+        {pinned.length === 0 ? null : (
+          <GroupedSection
+            key="pinned"
+            separated
+            title={m(msg({ context: "section heading for pinned environments" })`Pinned`)}
           >
-            <View
-              layout={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}
-              style={{ background: theme.subtle, cornerRadius: 16 }}
-            >
-              <Icon
-                name="point.3.connected.trianglepath.dotted"
-                size={20}
-                color={theme.iconMuted}
-              />
-            </View>
-            <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
-              {m(msg("No environments connected yet."))}
-            </Text>
-            <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
-              {m(msg("Tap + to add one."))}
-            </Text>
-          </View>
-        ) : unpinned.length > 0 ? (
-          pinned.length > 0 ? (
-            <View key="unpinned" layout={{ gap: 12 }}>
-              <Text
-                fontSize={14}
-                fontWeight="bold"
-                color={theme.secondary}
-                layout={{ paddingLeft: 4 }}
-              >
-                {m(
-                  msg({ context: "section heading for unpinned environments" })`Other environments`,
-                ).toLocaleUpperCase()}
-              </Text>
-              {renderCard("unpinned-card", unpinned)}
-            </View>
-          ) : (
-            renderCard("unpinned", unpinned)
-          )
-        ) : null}
-      </ScrollPage>
+            {pinned.map(row)}
+          </GroupedSection>
+        )}
+        {others.length === 0 ? null : (
+          <GroupedSection key="others" separated title={m(msg("On this device"))}>
+            {others.map(row)}
+          </GroupedSection>
+        )}
+        {catalog.entries.size < 2 ? null : (
+          <GroupedSection
+            key="all"
+            title={m(msg({ context: "section of settings for every machine" })`All environments`)}
+          >
+            <GroupedRow
+              icon="arrow.triangle.pull"
+              title={m(msg("Pull request routing"))}
+              detail={pullRequestRoutingSummary(catalog.entries.values(), permissions, m)}
+              chevron
+              onPress={() => navigation.push("PullRequestRouting", undefined)}
+            />
+          </GroupedSection>
+        )}
+      </SettingsPage>
     </View>
+  );
+}
+
+function NoEnvironments(props: { readonly onAdd: () => void }) {
+  const m = useMessages();
+  const theme = useTheme();
+  return (
+    <View layout={{ alignItems: "center", gap: 10, paddingTop: 72 }}>
+      <View
+        layout={{ width: 72, height: 72, alignItems: "center", justifyContent: "center" }}
+        style={{ background: theme.groupedCard, cornerRadius: 18 }}
+      >
+        <Icon name="server.rack" size={34} color={theme.muted} />
+      </View>
+      <Text fontSize={20} fontWeight="bold" color={theme.foreground} numberOfLines={1}>
+        {m(msg("No machines yet"))}
+      </Text>
+      <Text fontSize={15} color={theme.muted} numberOfLines={0} textAlign="center">
+        {m(msg("Add the computer where your agents run."))}
+      </Text>
+      <Button label={m(msg("Add environment"))} tone="contrast" onPress={props.onAdd} />
+    </View>
+  );
+}
+
+/** A machine's icon on a tile, with its connection as a dot on the corner. */
+function MachineTile(props: {
+  readonly kind: EnvironmentMachineKind;
+  readonly dot: string | null;
+  readonly dimmed?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <View layout={{ width: 40, height: 40 }} style={{ opacity: props.dimmed === true ? 0.5 : 1 }}>
+      <View
+        layout={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}
+        style={{ background: theme.iconTile, cornerRadius: 10 }}
+      >
+        <Icon name={MACHINE_SYMBOLS[props.kind]} size={20} color={theme.foreground} />
+      </View>
+      {props.dot === null ? null : (
+        <View
+          layout={{
+            position: "absolute",
+            right: 0,
+            bottom: 0,
+            width: 15,
+            height: 15,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+          // The ring is the card showing around the dot.
+          style={{ background: theme.groupedCard, cornerRadius: 7.5 }}
+        >
+          <View
+            layout={{ width: 10, height: 10 }}
+            style={{ background: props.dot, cornerRadius: 5 }}
+          />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function EnvironmentRow(props: {
+  readonly presentation: EnvironmentPresentation;
+  readonly onOpen: () => void;
+}) {
+  const m = useMessages();
+  const theme = useTheme();
+  const { presentation, onOpen } = props;
+  const { entry, connection, serverConfig } = presentation;
+  const { environmentId, label } = entry.target;
+  const access = useEnvironmentAccess(presentation);
+  const off = !entry.enabled && connection.phase !== "unsupported";
+  // The last freeze stays known after a machine drops; the drop is what matters then.
+  const freeze = access.connected
+    ? hostFreezeNotice(label, serverConfig?.lastEventLoopStall, m)
+    : null;
+  const line: { readonly text: string; readonly tone: EnvironmentTone } =
+    entry.serverUpdateRequired === true && !off
+      ? { text: m(msg("Update required")), tone: "warning" }
+      : freeze !== null
+        ? { text: freeze.title, tone: "warning" }
+        : environmentListLine(presentation, access.route, m);
+  const run = (action: EnvironmentAction) =>
+    runEnvironmentAction(action, environmentId, { onRename: onOpen });
+  const swipeTitles: Partial<Record<EnvironmentAction, string>> = {
+    remove: m(msg({ context: "verb, swipe action" })`Remove`),
+  };
+  return (
+    <SwipeActions
+      resetKey={environmentId}
+      background={theme.groupedCard}
+      actions={environmentSwipeActions(access.actions).map((action) => {
+        const title = swipeTitles[action] ?? m(ENVIRONMENT_ACTIONS[action].title);
+        return {
+          id: action,
+          title,
+          accessibilityLabel: `${title}, ${label}`,
+          systemImage: ENVIRONMENT_ACTIONS[action].icon,
+          tone:
+            action === "remove"
+              ? ("danger" as const)
+              : action === "pin" || action === "unpin"
+                ? ("secondary" as const)
+                : ("primary" as const),
+          fullSwipe:
+            action === "turn-off" || action === "turn-on" ? ("close" as const) : ("none" as const),
+        };
+      })}
+      onAction={async (id) => {
+        const action = id as EnvironmentAction;
+        const done = await run(action);
+        // The row stays, or its removal takes it away; either way it slides back.
+        return done && action === "remove";
+      }}
+    >
+      <ContextMenu
+        items={environmentRowActions({ ...access.actions, canRename: access.canRename }).map(
+          (action) => ({
+            id: action,
+            title: m(ENVIRONMENT_ACTIONS[action].title),
+            systemImage: ENVIRONMENT_ACTIONS[action].icon,
+            destructive: action === "remove",
+          }),
+        )}
+        onSelect={(id) => void run(id as EnvironmentAction)}
+      >
+        <GroupedRow
+          leading={
+            <MachineTile
+              kind={resolveEnvironmentMachineKind(serverConfig)}
+              dot={off ? null : phaseColor(theme, connection.phase)}
+              dimmed={off}
+            />
+          }
+          title={label}
+          {...(off ? { tint: theme.tertiary } : {})}
+          subtitle={line.text}
+          subtitleLines={1}
+          subtitleColor={off ? theme.tertiary : toneColor(theme, line.tone)}
+          chevron
+          onPress={onOpen}
+        />
+      </ContextMenu>
+    </SwipeActions>
   );
 }

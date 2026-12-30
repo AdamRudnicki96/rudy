@@ -1,5 +1,5 @@
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
-import type { ResolvedKeybindingsConfig } from "@t3tools/contracts";
+import { type ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { T, useGT } from "gt-react";
 import { CheckIcon, FolderPlusIcon, PlusIcon, SettingsIcon } from "lucide-react";
 import {

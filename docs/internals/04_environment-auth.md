@@ -17,14 +17,32 @@ The environment issues its own sessions and enforces their capabilities. See
   Narrower clients receive explicit scopes.
 - **No recoverable secrets in read models.** Only the creation response returns a raw pairing
   credential; access listings expose metadata only.
+- **A device key groups, it does not prove.** Access listings name the key a session is bound to
+  (a hash of its public half), so a client can show one device's sessions on several environments
+  together. Each environment reports its own keys and could name one that never connected to it.
+  Clients therefore use a shared key only to group rows: a revoke goes to the environments the
+  user confirmed by name and to no other. Revoking a session bound to a key ends every session of
+  that key on that environment; one without a key ends alone.
 - **DPoP binding.** Browser cookies, bearer tokens, and DPoP tokens share the scoped session model.
   DPoP binds tokens to a client proof key; an invalid proof must fail rather than fall back to
   bearer auth. Plain paired DPoP sessions renew in place so live sockets and Sharing & access rows
   stay stable; CLI and desktop sessions never self-renew so revoking cuts them off.
+  The desktop app holds the host's local bootstrap secret and replaces an expiring or revoked local
+  session automatically.
 - **WebSocket tickets and per-RPC authorization.** Bearer and DPoP clients mint short-lived tickets
   over authenticated HTTP so long-lived tokens never appear in socket URLs. DPoP RPC tickets stay
-  proof-key bound at upgrade. A successful handshake grants no extra authority: every RPC declares
-  and checks its required scope in [`RpcAuthorization.ts`](../../apps/server/src/auth/RpcAuthorization.ts).
+  proof-key bound at upgrade. On an address it reaches directly, a client whose socket can
+  set headers does not wait for the ticket: its first socket authenticates the upgrade like an HTTP
+  request. That may fail without a reason, or never be answered, so the ticket path runs beside it
+  as it does without headers. Only the socket with the ticket holds back, until the one with headers
+  has failed or is slow. Do not start the ticket path later than that: by then the address may be
+  another machine's, and its time limits no longer match. The socket with
+  headers carries the long-lived token to a new connection, so it is cancelled when the device leaves
+  the network it checked the address on. A client whose sockets cannot be cancelled while they
+  connect must not send headers. Code that must know before a socket opens (a route check, the updater) asks for a ticket
+  only. A successful handshake grants no extra
+  authority: every RPC declares and checks its required scope in
+  [`RpcAuthorization.ts`](../../apps/server/src/auth/RpcAuthorization.ts).
 - **Secret references need `providers:manage`.** A request that names a secret for the server to
   read needs `providers:manage` on top of its method's scope, whether the reference is saved in
   settings or used once, as in a secret request answered with a reference. Typed values need only
@@ -52,6 +70,9 @@ The environment issues its own sessions and enforces their capabilities. See
   picks its own modes, so only a caller at the broadest mode a thread may run in here (full access,
   or an administrator's ceiling below it) can start or change runs, change what workflows store, or
   read webhook paths. Narrower callers can still read runs.
+- **Local MCP commands belong to one provider session.** Only its current credential can use its
+  gateway routes. Worktrees of the same project share discovery replies on disk. Keep credentials,
+  command arguments and environment settings out of those files.
 - **A project's worktree layout commands run only as a person approved them.** The commands come
   from the project folder's `t3.json` and run as the server's OS user, so each runs only after a
   client session holding `terminal:operate` approved its exact text for that project.

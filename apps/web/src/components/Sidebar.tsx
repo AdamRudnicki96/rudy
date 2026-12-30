@@ -1,12 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { T, useGT } from "gt-react";
 import { PlusIcon } from "lucide-react";
 import { type ReactElement, type ReactNode, useRef, useState } from "react";
 
 import { isElectron } from "../env";
-import { useAcknowledgeThreadWoke } from "../hooks/useThreadActions";
+import { useMarkThreadVisited } from "../hooks/useThreadActions";
 import { useClientSettings } from "../hooks/useSettings";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { shortcutLabelForCommand } from "../keybindings";
@@ -237,7 +237,7 @@ function useSidebarPanel(routeReveal: SidebarRouteReveal) {
   const [searchText, setSearchText] = useState("");
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
-  const acknowledgeWoke = useAcknowledgeThreadWoke();
+  const acknowledgeWoke = useMarkThreadVisited();
   const toggleSelection = useThreadSelectionStore((store) => store.toggleThread);
   const rangeSelectTo = useThreadSelectionStore((store) => store.rangeSelectTo);
   const groupNameOf = useConversationGroupNames();
@@ -321,7 +321,6 @@ function useSidebarPanel(routeReveal: SidebarRouteReveal) {
     scope,
     navigation,
     projects,
-    serverConfigs: lookups.serverConfigs,
     keybindings,
   });
   const clearFilters = useStableCallback((): void => {

@@ -1,5 +1,5 @@
 import { projectMcpServerDetailLines } from "@t3tools/client-runtime/project-mcp-servers";
-import type { McpServerTransport } from "@t3tools/contracts";
+import { type McpServerTransport } from "@t3tools/contracts/agentTools";
 import { T, Var } from "gt-react";
 import { useSyncExternalStore } from "react";
 

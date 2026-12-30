@@ -4,11 +4,8 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import {
-  AuthFilesystemReadScope,
-  AuthProvidersManageScope,
-  type ProjectMcpServerEntry,
-} from "@t3tools/contracts";
+import { AuthFilesystemReadScope, AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import type { ProjectMcpServerEntry } from "@t3tools/contracts/agentTools";
 import { T, useGT } from "gt-react-native";
 import { useState } from "react";
 import { Pressable } from "react-native";

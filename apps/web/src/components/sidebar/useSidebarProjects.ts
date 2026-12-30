@@ -1,8 +1,9 @@
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
-import type { ContextMenuSource, ScopedProjectRef } from "@t3tools/contracts";
-import { useGT } from "gt-react";
+import { type ContextMenuSource } from "@t3tools/contracts/ipc";
+import { type ScopedProjectRef } from "@t3tools/contracts/environment";
+import { useGT, useMessages } from "gt-react";
 
 import { openCommandPalette } from "../../commandPaletteBus";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
@@ -24,12 +25,13 @@ import { reportThreadError } from "./useSidebarThreadActions";
 /** What the rail and the project picker do to a project. */
 export function useSidebarProjects(navigation: SidebarNavigation) {
   const gt = useGT();
+  const m = useMessages();
   const projects = useProjects();
   const newThreadContext = useHandleNewThread();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const { canPinProjectGroup, setProjectGroupPinned, toggleProjectGroupPin } = useProjectPin();
   const { copyToClipboard: copyPath } = useCopyToClipboard<{ path: string }>({
-    onError: (error) => reportThreadError(gt`Failed to copy path`, error),
+    onError: (error) => reportThreadError(gt`Failed to copy path`, error, m),
   });
 
   const openSettings = useStableCallback(

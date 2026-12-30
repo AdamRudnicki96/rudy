@@ -3,13 +3,12 @@ import {
   projectMcpServerDetailLines,
 } from "@t3tools/client-runtime/project-mcp-servers";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthProvidersManageScope,
-  type EnvironmentId,
-  type ProjectId,
-  type ProjectMcpServerDecisionKind,
-  type ProjectMcpServerEntry,
-} from "@t3tools/contracts";
+import type {
+  ProjectMcpServerDecisionKind,
+  ProjectMcpServerEntry,
+} from "@t3tools/contracts/agentTools";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { msg } from "gt-react-native";
 
 import * as Dialog from "../../components/ui/Dialog";

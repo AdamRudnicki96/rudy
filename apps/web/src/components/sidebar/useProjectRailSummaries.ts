@@ -10,7 +10,6 @@ import { summarizeProjectRail } from "./projectRail.logic";
 export interface UseProjectRailSummariesArgs {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly delegatedUnderParent: ReadonlySet<string>;
-  readonly environmentLookup: Parameters<typeof partitionThreadList>[0]["snoozeEnvironmentIds"];
   readonly logicalProjectKeys: ReadonlyMap<string, string>;
 }
 
@@ -30,8 +29,6 @@ export function useProjectRailSummaries(
     // oxlint-disable-next-line react/purity -- snooze and settle wake times compare against the clock whenever the threads change
     now: new Date().toISOString(),
     delegatedUnderParent: args.delegatedUnderParent,
-    snoozeEnvironmentIds: args.environmentLookup,
-    settlementEnvironmentIds: args.environmentLookup,
   });
   const openThreads = [
     ...partition.pinnedThreads,

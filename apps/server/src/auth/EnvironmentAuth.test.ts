@@ -1,6 +1,6 @@
 import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { AuthAdministrativeClientScopes } from "@t3tools/contracts";
+import { AuthAdministrativeClientScopes } from "@t3tools/contracts/auth";
 import { expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -924,6 +924,48 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           },
         } as never;
         expect((yield* serverAuth.authenticateHttpRequest(request)).sessionId).toBeTypeOf("string");
+      }).pipe(
+        Effect.provide(layerEnvironmentAuth({ desktopBootstrapToken: "desktop-bootstrap-token" })),
+      ),
+    );
+
+    it.effect("authenticates an RPC upgrade by its DPoP headers, bound to the key", () =>
+      Effect.gen(function* () {
+        const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+        const key = makeDpopKey();
+        const other = makeDpopKey();
+        const { access_token: token } = yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
+          "desktop-bootstrap-token",
+          ["orchestration:read"],
+          requestMetadata,
+          { proofKeyThumbprint: key.thumbprint },
+        );
+        const iat = Math.floor((yield* DateTime.now).epochMilliseconds / 1_000);
+        const proof = { method: "GET", url: "http://192.168.1.50:3773/ws", token, iat };
+        const upgrade = (headers: Record<string, string>) =>
+          serverAuth.authenticateWebSocketUpgrade(
+            {
+              method: "GET",
+              url: "/ws?orchestrationProtocol=2",
+              cookies: {},
+              headers: { host: "192.168.1.50:3773", ...headers },
+            } as never,
+            "rpc",
+          );
+
+        const accepted = yield* upgrade({ authorization: `DPoP ${token}`, dpop: key.sign(proof) });
+        expect(accepted.proofKeyThumbprint).toBe(key.thumbprint);
+
+        const wrongKey = yield* Effect.flip(
+          upgrade({ authorization: `DPoP ${token}`, dpop: other.sign(proof) }),
+        );
+        expect(
+          wrongKey._tag === "ServerAuthInvalidCredentialError" && wrongKey.dpopFailureReason,
+        ).toBe("key_mismatch");
+        const noProof = yield* Effect.flip(upgrade({ authorization: `Bearer ${token}` }));
+        expect(
+          noProof._tag === "ServerAuthInvalidCredentialError" && noProof.dpopFailureReason,
+        ).toBe("invalid_proof");
       }).pipe(
         Effect.provide(layerEnvironmentAuth({ desktopBootstrapToken: "desktop-bootstrap-token" })),
       ),

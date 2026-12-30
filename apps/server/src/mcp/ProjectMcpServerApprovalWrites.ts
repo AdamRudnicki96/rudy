@@ -1,10 +1,10 @@
 import type {
   McpServerName,
   McpServerTransport,
-  ProjectId,
   ProjectMcpApprovalError,
   ProjectMcpServerDecisionKind,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/agentTools";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";

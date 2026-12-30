@@ -1,5 +1,4 @@
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
-import { CLI_RELEASE_REPOSITORY } from "@t3tools/shared/cliRelease";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { canMaintainEnvironment, findEnvironmentUpdate } from "./environment-maintenance";
@@ -58,7 +57,7 @@ describe("environment release checks", () => {
   const signal = new AbortController().signal;
   const feed = (...tags: ReadonlyArray<string>) =>
     new Response(
-      `<feed><id>tag:github.com,2008:https://github.com/${CLI_RELEASE_REPOSITORY}/releases</id>${tags
+      `<feed><id>tag:github.com,2008:https://github.com/pingdotgg/t3code/releases</id>${tags
         .map((tag) => `<entry><id>tag:github.com,2008:Repository/1/${tag}</id></entry>`)
         .join("")}</feed>`,
     );
@@ -67,7 +66,7 @@ describe("environment release checks", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) =>
-        url === `https://github.com/${CLI_RELEASE_REPOSITORY}/releases.atom`
+        url === "https://github.com/pingdotgg/t3code/releases.atom"
           ? feed(
               "desktop-preview",
               "v1.0.0-preview.20260924.3",

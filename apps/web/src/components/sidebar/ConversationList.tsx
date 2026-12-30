@@ -1,7 +1,7 @@
 import { DndContext, useDroppable } from "@dnd-kit/core";
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { EnvironmentId } from "@t3tools/contracts";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import type { ConversationSort } from "@t3tools/client-runtime/state/conversation-panel";
 import { T, useGT } from "gt-react";

@@ -1,9 +1,6 @@
 import type { GitStatus, GitStatusEntry } from "@pierre/trees";
-import type {
-  ProjectEntry,
-  VcsStatusLocalResult,
-  VcsWorkingTreeFileChange,
-} from "@t3tools/contracts";
+import { type ProjectEntry } from "@t3tools/contracts/project";
+import { type VcsStatusLocalResult, type VcsWorkingTreeFileChange } from "@t3tools/contracts/git";
 import {
   normalizeProjectPathForComparison,
   normalizeProjectPathForDispatch,

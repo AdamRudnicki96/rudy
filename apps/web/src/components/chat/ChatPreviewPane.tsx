@@ -1,13 +1,10 @@
 import { T, useGT } from "gt-react";
 import { Maximize2Icon, Minimize2Icon, XIcon } from "lucide-react";
 import { lazy, Suspense, type ReactNode } from "react";
-import type {
-  EditorId,
-  EnvironmentId,
-  ProjectId,
-  ResolvedKeybindingsConfig,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import { type EditorId } from "@t3tools/contracts/editor";
+import { type EnvironmentId, type ProjectId } from "@t3tools/contracts/baseSchemas";
+import { type ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import type { DraftId } from "~/composerDraftStore";
 import type { ChatPreviewSurface } from "~/chatPreviewStore";

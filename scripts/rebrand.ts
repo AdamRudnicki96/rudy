@@ -13,8 +13,10 @@ import * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { Argument, Command } from "effect/cli";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as Argument from "effect/cli/Argument";
+import * as Command from "effect/cli/Command";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 const replacements: ReadonlyArray<readonly [RegExp, string]> = [[/T3 Code/g, "Rudy"]];
 
@@ -22,7 +24,7 @@ const skippedPaths: ReadonlyArray<RegExp> = [
   /^\.repos\//,
   /^\.agents\//,
   /^patches\//,
-  /^(README|AGENTS|CLAUDE|TRADEMARK)\.md$/,
+  /^(README|AGENTS|CLAUDE|TRADEMARK|FORK)\.md$/,
   /\/i18n\/translations\//,
   /\/testkit\/fixtures\//,
   /^apps\/marketing\/src\/pages\/(privacy-policy|terms-of-service|security-policy|legal)\.astro$/,
