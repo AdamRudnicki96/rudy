@@ -1896,6 +1896,7 @@ export default function DiffPanel({
           <DiffFileTree
             ariaLabel={gt`${{ section: reviewSectionTitle }} files`}
             entries={fileTreeEntries}
+            expansionKey={gitStatusScopeKey ?? undefined}
             selectedPath={selectedFilePath}
             revealRequestId={selectedFileRevealRequestId}
             onSelectFile={(filePath) => {
