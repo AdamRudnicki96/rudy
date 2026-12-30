@@ -1,9 +1,8 @@
+import type { ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import type {
   OrchestrationV2ProjectedTurnItem,
   OrchestrationV2TurnItem,
-  ThreadId,
-  TurnItemId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import { makeAsyncRotatingFileSink } from "@t3tools/shared/logging";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Clock from "effect/Clock";
@@ -39,7 +38,10 @@ type Observe = (
     | [
         route: Route,
         rows: ReadonlyArray<
-          OrchestrationV2ProjectedTurnItem | OrchestrationV2TurnItem | { readonly skipped: true }
+          | OrchestrationV2ProjectedTurnItem
+          | OrchestrationV2TurnItem
+          | { readonly skipped: true }
+          | { readonly unread: true }
         >,
         selected?: ReadonlyArray<{ readonly itemId: TurnItemId }>,
       ]
@@ -140,7 +142,7 @@ const make = Effect.gen(function* () {
     const ids = selected && new Set(selected.map((message) => message.itemId));
     const hasBody = route === "detail" || route === "command" || route === "export";
     for (const row of rows) {
-      if ("skipped" in row) continue;
+      if ("skipped" in row || "unread" in row) continue;
       const item = "item" in row ? row.item : row;
       if (ids && !ids.has(item.id)) continue;
       const threadId = "item" in row ? row.sourceThreadId : item.threadId;

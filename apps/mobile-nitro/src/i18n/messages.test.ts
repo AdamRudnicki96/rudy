@@ -1,15 +1,13 @@
 import { msg, part, plural, select } from "gt-i18n";
-import { afterEach, describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 
 import "../platform/intlPolyfills.ts";
-import { applyLanguage, m } from "./messages.ts";
+import { applyLanguage, currentFormattingLocale, m } from "./messages.ts";
 
 describe("mobile-nitro i18n (GT v12)", () => {
-  afterEach(async () => {
+  it("renders plain strings, variables, plurals, and selects in English", async () => {
     await applyLanguage("en", []);
-  });
-
-  it("renders plain strings, variables, plurals, and selects in English by default", () => {
+    expect(currentFormattingLocale()).toBe("en");
     expect(m(msg("Cancel"))).toBe("Cancel");
     expect(m(msg`Stop ${{ position: 2 }}`)).toBe("Stop 2");
     expect(
@@ -29,12 +27,12 @@ describe("mobile-nitro i18n (GT v12)", () => {
     ).toBe("Open merge request");
   });
 
-  it("stays English when asked for an unsupported language", async () => {
-    await applyLanguage("de", ["de-DE"]);
+  it("keeps English when the device or a saved language is not English", async () => {
+    await applyLanguage("system", ["de-AT"]);
     expect(m(msg("Cancel"))).toBe("Cancel");
-    expect(m(msg`#${{ number: 42 }} changes`)).toBe("#42 changes");
+    await applyLanguage("pl", []);
+    expect(m(msg("No licenses match that search."))).toBe("No licenses match that search.");
     await applyLanguage("en", []);
-    expect(m(msg("Cancel"))).toBe("Cancel");
   });
 
   it("keeps cached plural answers apart for rules that differ", () => {

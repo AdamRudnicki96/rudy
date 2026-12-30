@@ -1,5 +1,5 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import { type AnyRouter, type HistoryState, useRouter } from "@tanstack/react-router";
 
 import { type DraftId, useComposerDraftStore } from "../../composerDraftStore";
@@ -73,7 +73,7 @@ export function useSidebarNavigation() {
           params: buildThreadRouteParams(threadRef),
         }).pathname === router.state.location.pathname;
       if (isOpen) {
-        queuePendingFileDrop({ threadRef, files });
+        queuePendingFileDrop({ target: threadRef, files });
         return;
       }
 
@@ -88,7 +88,7 @@ export function useSidebarNavigation() {
           return;
         }
         if (queuedId === null) {
-          queuedId = queuePendingFileDrop({ threadRef, files });
+          queuedId = queuePendingFileDrop({ target: threadRef, files });
         }
         settled.resolve();
       });

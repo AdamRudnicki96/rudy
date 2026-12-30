@@ -6,11 +6,9 @@ import {
   conversationNeedsUser,
 } from "@t3tools/client-runtime/state/conversation-panel";
 import { resolveSettledThreadTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import {
-  AuthOrchestrationOperateScope,
-  type ContextMenuSource,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { type ContextMenuSource } from "@t3tools/contracts/ipc";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { T, useGT } from "gt-react";
 import {

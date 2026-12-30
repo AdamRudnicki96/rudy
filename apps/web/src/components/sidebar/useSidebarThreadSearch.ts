@@ -1,9 +1,10 @@
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { searchThreadList } from "@t3tools/client-runtime/state/thread-list";
+import { canLeadThreadList, searchThreadList } from "@t3tools/client-runtime/state/thread-list";
 import {
   filterSearchableThreads,
   groupProjectIdsByEnvironment,
+  leadFor,
   nextShownOrder,
   type ShownOrder,
   threadSearchMatchKey,
@@ -29,15 +30,21 @@ export interface UseSidebarThreadSearchArgs {
   /** What the search box holds; null while it does not search messages and titles. */
   readonly query: string | null;
   readonly onClear: () => void;
-  readonly lookups: Pick<SidebarLookups, "environmentLabelById" | "projectByKey">;
-  readonly scope: Pick<SidebarScope, "scopedProjectGroups" | "scopedProjectRefs">;
+  readonly lookups: Pick<
+    SidebarLookups,
+    "environmentLabelById" | "projectByKey" | "projectDisplayNameByKey"
+  >;
+  readonly scope: Pick<
+    SidebarScope,
+    "scopedProjectGroups" | "scopedProjectRefs" | "routeRowThreadKey"
+  >;
   readonly threads: readonly EnvironmentThreadShell[];
   readonly navigation: SidebarNavigation;
 }
 
 export function useSidebarThreadSearch(args: UseSidebarThreadSearchArgs) {
   const { lookups, navigation, scope, threads } = args;
-  const { environmentLabelById, projectByKey } = lookups;
+  const { environmentLabelById, projectByKey, projectDisplayNameByKey } = lookups;
   const query = args.query ?? "";
   const isSearching = query.trim() !== "";
   const connectedEnvironmentIds = useConnectedEnvironmentIds();
@@ -66,7 +73,10 @@ export function useSidebarThreadSearch(args: UseSidebarThreadSearchArgs) {
   const candidates = isSearching ? filterSearchableThreads(threads) : threads;
   const projectTitleOf = (thread: EnvironmentThreadShell): string | null => {
     const project = projectByKey.get(`${thread.environmentId}:${thread.projectId}`);
-    return project && !project.isScratch ? project.title : null;
+    if (!project || project.isScratch) return null;
+    return (
+      projectDisplayNameByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? project.title
+    );
   };
   const environmentLabelOf =
     environmentLabelById.size > 1
@@ -77,20 +87,22 @@ export function useSidebarThreadSearch(args: UseSidebarThreadSearchArgs) {
     messageSearch.matches.length === 0
       ? null
       : new Map(candidates.map((thread) => [matchKeyOf(thread), thread]));
+  const searchSubjectOf = (key: string) => {
+    const thread = threadByMatchKey?.get(key);
+    return thread
+      ? threadSearchSubject(thread, projectTitleOf(thread), environmentLabelOf?.(thread))
+      : undefined;
+  };
+  // oxlint-disable-next-line react/purity -- Recency ranking samples the clock when the search matches change; the compiler recomputes it only then.
+  const searchRankedAt = Date.now();
   const rankedMatches =
     threadByMatchKey === null
       ? []
       : rankMessageMatches(
           messageSearch.matches,
-          (match) => {
-            const thread = threadByMatchKey.get(threadSearchMatchKey(match));
-            return thread
-              ? threadSearchSubject(thread, projectTitleOf(thread), environmentLabelOf?.(thread))
-              : undefined;
-          },
+          (match) => searchSubjectOf(threadSearchMatchKey(match)),
           foldSearchQuery(query),
-          // oxlint-disable-next-line react/purity -- Recency ranking samples the clock when the search matches change; the compiler recomputes it only then.
-          Date.now(),
+          searchRankedAt,
           // A list filter, as on mobile: a pick would move rows unexplained.
           { picks: false },
         );
@@ -102,15 +114,26 @@ export function useSidebarThreadSearch(args: UseSidebarThreadSearchArgs) {
     messageSearch.query,
     [...matchByKey.keys()],
     Number.POSITIVE_INFINITY,
-    { locked: highlightedKey !== null || messageSearch.isSettled },
+    {
+      locked: highlightedKey !== null || messageSearch.isSettled,
+      canLead: (key) =>
+        canLeadThreadList({
+          match: matchByKey.get(key),
+          subject: searchSubjectOf(key),
+          openThreadKey: scope.routeRowThreadKey,
+          query: messageSearch.query,
+          now: searchRankedAt,
+        }),
+    },
   );
   if (messageOrder !== shownMessageOrder) {
     setShownMessageOrder(messageOrder);
   }
-  const { titleMatches, contentMatches } = searchThreadList(
+  const leadKey = leadFor(messageOrder, query);
+  const { results: threadResults, contentMatches } = searchThreadList(
     candidates,
     query,
-    new Set(messageOrder.keys),
+    new Map(messageOrder.keys.map((key) => [key, { leads: key === leadKey }])),
     undefined,
     {
       projectTitleOf,
@@ -118,15 +141,15 @@ export function useSidebarThreadSearch(args: UseSidebarThreadSearchArgs) {
       titleLimit: TITLE_RESULTS_LIMIT,
     },
   );
+  const contentMatchKeys = new Set(contentMatches.map(matchKeyOf));
   // Only rows listed for their messages show one, and open find on it.
-  const results = [
-    ...titleMatches.map((thread) => ({ thread, key: threadShellKey(thread), match: null })),
-    ...contentMatches.map((thread) => ({
-      thread,
-      key: threadShellKey(thread),
-      match: matchByKey.get(matchKeyOf(thread)) ?? null,
-    })),
-  ];
+  const results = threadResults.map((thread) => ({
+    thread,
+    key: threadShellKey(thread),
+    match: contentMatchKeys.has(matchKeyOf(thread))
+      ? (matchByKey.get(matchKeyOf(thread)) ?? null)
+      : null,
+  }));
 
   // The highlight follows its thread, so rows that arrive late do not move
   // it under Enter; a new query starts at the top.

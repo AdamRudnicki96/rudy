@@ -4,8 +4,15 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
 export const resolveUserDataPath = Effect.fn("desktop.userData.resolveUserDataPath")(
-  function* (input: { readonly appDataDirectory: string; readonly isDevelopment: boolean }) {
+  function* (input: {
+    readonly appDataDirectory: string;
+    readonly isDevelopment: boolean;
+    readonly userDataDirectoryOverride?: string | undefined;
+  }) {
     const path = yield* Path.Path;
+    if (input.isDevelopment && input.userDataDirectoryOverride !== undefined) {
+      return path.resolve(input.userDataDirectoryOverride);
+    }
     // Separate profiles are what let Rudy and T3 Code run at the same time.
     const directoryName = input.isDevelopment
       ? APP_IDENTITY.developmentUserDataDirectoryName

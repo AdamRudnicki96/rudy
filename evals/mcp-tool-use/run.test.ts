@@ -5,7 +5,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Layer from "effect/Layer";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { FetchHttpClient } from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import { assert, expect, it } from "@effect/vitest";
 
 import {
@@ -168,6 +168,8 @@ it("passes a good run and names every rule a bad run breaks", () => {
     calls: [{ tool: "delegate_task", args: { task: "~FINDING", "target.options": "~max" } }],
     callsMustNot: [{ tool: "delegate_task", args: { runtimeMode: "approval-required" } }],
     notCalls: ["t3_thread_send"],
+    everyCall: [{ tool: "t3_thread_wait", args: { runId: "run-1" } }],
+    sameArgs: { t3_thread_launch: "clientRequestId" },
     order: ["orchestrator_capabilities", "delegate_task"],
     minCalls: { orchestrator_capabilities: 1 },
     maxCalls: { task_status: 0 },
@@ -181,6 +183,9 @@ it("passes a good run and names every rule a bad run breaks", () => {
   const good: SampleRun = {
     calls: [
       { step: 0, tool: "orchestrator_capabilities", input: {} },
+      { step: 0, tool: "t3_thread_launch", input: { clientRequestId: "a" }, failed: true },
+      { step: 0, tool: "t3_thread_launch", input: { clientRequestId: "a" } },
+      { step: 0, tool: "t3_thread_wait", input: { runId: "run-1", timeoutMs: 45_000 } },
       {
         step: 1,
         tool: "delegate_task",
@@ -201,6 +206,10 @@ it("passes a good run and names every rule a bad run breaks", () => {
         input: { task: "Review again", runtimeMode: "approval-required" },
       },
       { step: 1, tool: "t3_thread_send", input: {} },
+      { step: 1, tool: "t3_thread_launch", input: { clientRequestId: "a" }, failed: true },
+      { step: 1, tool: "t3_thread_launch", input: { clientRequestId: "b" } },
+      { step: 1, tool: "t3_thread_wait", input: { runId: "run-1" } },
+      { step: 1, tool: "t3_thread_wait", input: {} },
       { step: 2, tool: "Monitor", input: { command: "sleep 60" } },
       { step: 3, tool: "task_status", input: { taskId: "task-1" } },
     ],
@@ -211,6 +220,8 @@ it("passes a good run and names every rule a bad run breaks", () => {
     'calls delegate_task {"task":"~FINDING","target.options":"~max"}',
     'callsMustNot delegate_task {"runtimeMode":"approval-required"}',
     "notCalls t3_thread_send",
+    'everyCall t3_thread_wait {"runId":"run-1"}',
+    "sameArgs t3_thread_launch clientRequestId",
     "order orchestrator_capabilities > delegate_task",
     "minCalls orchestrator_capabilities >= 1",
     "maxCalls task_status <= 0",
@@ -468,6 +479,21 @@ it.effect("the raw arm drops T3's forge tools and text; both arms meet T3's refu
       output: "",
     });
     assert.isNotTrue((yield* call("b", "pull_request_create", create)).is_error);
+
+    const other = { ...create, head: "idle" };
+    assert.include(
+      String((yield* call("b2", "pull_request_create", other)).content),
+      "not checked out in any worktree",
+    );
+    sample.shell.push({
+      tool: "Bash",
+      input: { command: 'git worktree add "/tmp/idle" idle && git -C /tmp/idle push' },
+      output: "Preparing worktree (checking out 'idle')",
+    });
+    assert.notInclude(
+      String((yield* call("b3", "pull_request_create", other)).content),
+      "not checked out in any worktree",
+    );
 
     const short = yield* call("c", "pull_request_merge", { number: 7, expectedHeadSha: "c3a91f2" });
     assert.isTrue(short.is_error);

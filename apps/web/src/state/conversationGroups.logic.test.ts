@@ -1,4 +1,5 @@
-import { EnvironmentId, type ThreadGroupRegistry } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type ThreadGroupRegistry } from "@t3tools/contracts/threadGroups";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

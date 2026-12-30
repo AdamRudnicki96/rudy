@@ -12,15 +12,15 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
-import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
-import { msg, part, plural, useGT } from "gt-react";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
+import { msg, mSource, part, plural, useGT, useMessages } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import { registerAdvanceToNextThread } from "../../advanceToNextThread";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useThreadActions } from "../../hooks/useThreadActions";
-import { m } from "../../i18n/messages";
 import { registerSettleAndAdvance, registerSnoozeAndAdvance } from "../../settleAndAdvance";
 import { readThreadShell } from "../../state/entities";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
@@ -32,11 +32,12 @@ import {
 import { useThreadSelectionStore } from "../../threadSelectionStore";
 import { shouldNavigateAfterThreadPark } from "../Sidebar.logic";
 import type { SnoozePreset } from "../Sidebar.snooze";
+import type { MessageResolver } from "../../i18n/messages";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { threadShellKey } from "./conversationList.logic";
 import type { SidebarNavigation } from "./useSidebarNavigation";
 
-export function reportThreadError(title: string, error: unknown): void {
+export function reportThreadError(title: string, error: unknown, m: MessageResolver): void {
   toastManager.add(
     stackedThreadToast({
       type: "error",
@@ -50,9 +51,10 @@ export function reportThreadError(title: string, error: unknown): void {
 export function reportThreadFailure(
   title: string,
   result: AtomCommandResult<unknown, unknown>,
+  m: MessageResolver,
 ): void {
   if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-    reportThreadError(title, squashAtomCommandFailure(result));
+    reportThreadError(title, squashAtomCommandFailure(result), m);
   }
 }
 
@@ -72,6 +74,7 @@ export function canOperateThreads(
 export function checkThreadOperations(
   threads: ReadonlyArray<ThreadEnvironment>,
   isTriage = false,
+  m: MessageResolver = mSource,
 ): boolean {
   if (canOperateThreads(threads, isTriage)) {
     return true;
@@ -119,6 +122,7 @@ export interface UseSidebarThreadActionsArgs {
 export function useSidebarThreadActions(args: UseSidebarThreadActionsArgs) {
   const { departing, navigation, orderedKeys, threadByKey } = args;
   const gt = useGT();
+  const m = useMessages();
   const threadActions = useThreadActions();
   const handleNewThread = useNewThreadHandler();
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
@@ -229,7 +233,7 @@ export function useSidebarThreadActions(args: UseSidebarThreadActionsArgs) {
       settlingKeysRef.current.delete(threadKey);
       if (result._tag === "Failure") {
         departing.stay(threadKey);
-        reportThreadFailure(gt`Failed to settle thread`, result);
+        reportThreadFailure(gt`Failed to settle thread`, result, m);
         return;
       }
       leaveParkedThread(threadRef, "settle", navigateAway);
@@ -274,7 +278,7 @@ export function useSidebarThreadActions(args: UseSidebarThreadActionsArgs) {
     (threadRef: ScopedThreadRef, preset: Pick<SnoozePreset, "snoozedUntil">): void => {
       void performSnooze(threadRef, preset).then((outcome) => {
         if (outcome.error !== undefined) {
-          reportThreadError(gt`Failed to snooze thread`, outcome.error);
+          reportThreadError(gt`Failed to snooze thread`, outcome.error, m);
         }
       });
     },
@@ -284,7 +288,7 @@ export function useSidebarThreadActions(args: UseSidebarThreadActionsArgs) {
       selected: readonly EnvironmentThreadShell[],
       preset: Pick<SnoozePreset, "snoozedUntil">,
     ): Promise<void> => {
-      if (!checkThreadOperations(selected, true)) {
+      if (!checkThreadOperations(selected, true, m)) {
         return;
       }
       const coSnoozingKeys = new Set(selected.map(threadShellKey));
@@ -307,6 +311,7 @@ export function useSidebarThreadActions(args: UseSidebarThreadActionsArgs) {
               )}`
             : gt`Failed to snooze threads`,
           errors[0],
+          m,
         );
       }
     },
@@ -316,18 +321,24 @@ export function useSidebarThreadActions(args: UseSidebarThreadActionsArgs) {
     reportThreadFailure(
       gt`Failed to un-settle thread`,
       await threadActions.unsettleThread(threadRef),
+      m,
     );
   });
   const unsnooze = useStableCallback(async (threadRef: ScopedThreadRef): Promise<void> => {
-    reportThreadFailure(gt`Failed to wake thread`, await threadActions.unsnoozeThread(threadRef));
+    reportThreadFailure(
+      gt`Failed to wake thread`,
+      await threadActions.unsnoozeThread(threadRef),
+      m,
+    );
   });
   const pin = useStableCallback(async (threadRef: ScopedThreadRef): Promise<void> => {
-    reportThreadFailure(gt`Failed to pin thread`, await threadActions.pinThread(threadRef));
+    reportThreadFailure(gt`Failed to pin thread`, await threadActions.pinThread(threadRef), m);
   });
   const unpin = useStableCallback(async (threadRef: ScopedThreadRef): Promise<void> => {
     reportThreadFailure(
       gt`Failed to unpin thread`,
       await threadActions.confirmAndUnpinThread(threadRef),
+      m,
     );
   });
   const reorderPins = useStableCallback(
@@ -341,7 +352,7 @@ export function useSidebarThreadActions(args: UseSidebarThreadActionsArgs) {
         }
         const result = await threadActions.reorderPinnedThread(ref, write.orderKey);
         if (result._tag === "Failure") {
-          reportThreadFailure(gt`Failed to reorder pinned threads`, result);
+          reportThreadFailure(gt`Failed to reorder pinned threads`, result, m);
           return false;
         }
       }
@@ -377,6 +388,7 @@ export function useSidebarThreadActions(args: UseSidebarThreadActionsArgs) {
             environmentId: threadRef.environmentId,
             input: { threadId: threadRef.threadId, title: trimmed },
           }),
+          m,
         );
       }
     },

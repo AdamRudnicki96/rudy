@@ -1,10 +1,8 @@
-import type {
-  McpServers,
-  ProjectId,
-  ServerSettings,
-  ThreadToolOverrides,
-} from "@t3tools/contracts";
+import type { McpServers, ThreadToolOverrides } from "@t3tools/contracts/agentTools";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 
+import type { StdioServer } from "./StdioMcp.ts";
 import type { McpGatewayUpstream } from "./McpGateway.ts";
 import { REFERENCE } from "./mcpEnvironmentReferences.ts";
 import { resolveAgentTools } from "./resolveAgentTools.ts";
@@ -114,17 +112,18 @@ export const gatewayStillAllows = (
     readonly projectId: ProjectId | null;
     readonly toolOverrides?: ThreadToolOverrides | undefined;
   } | null,
-  upstream: McpGatewayUpstream,
+  upstream: McpGatewayUpstream | StdioServer,
   approvedProjectFileMcpServers?: McpServers,
 ): boolean => {
-  if (!settings.mcpGatewayEnabled || thread === null) return false;
-  const server = resolveAgentTools(
+  if (thread === null) return false;
+  const tools = resolveAgentTools(
     settings,
     thread.projectId,
     thread.toolOverrides,
     approvedProjectFileMcpServers,
-  ).servers.find((candidate) => candidate.name === upstream.name);
-  if (server?.transport.type !== "http") return false;
+  );
+  const server = tools.servers.find((candidate) => candidate.name === upstream.name);
+  if (!server) return false;
   // The whole effective configuration, secrets included: a rotated or removed header or client
   // secret ends the route just as a new address does, so a route never outlives its credentials.
   // Routes hold the expanded config sessions use; settings keep the `${NAME}` references.
@@ -142,7 +141,7 @@ export const gatewayCandidate = (
   name: string,
   approvedProjectFileMcpServers?: McpServers,
 ): McpGatewayUpstream | undefined => {
-  if (!settings.mcpGatewayEnabled || thread === null) return undefined;
+  if (thread === null) return undefined;
   const server = resolveAgentTools(
     settings,
     thread.projectId,

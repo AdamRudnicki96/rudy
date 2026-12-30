@@ -1,8 +1,8 @@
 import { ClientCapabilities, PlatformConnectionSource } from "@t3tools/client-runtime/platform";
 import { ConnectionBlockedError, Wakeups } from "@t3tools/client-runtime/connection";
 import * as Clock from "effect/Clock";
+import { translatableDetail } from "@t3tools/client-runtime/errors";
 import { msg } from "gt-react-native";
-import { m } from "../i18n/messages";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -15,6 +15,7 @@ import { AppState } from "react-native";
 import { authClientMetadata } from "../lib/authClientMetadata";
 import * as Runtime from "../lib/runtime";
 import { mobileApplicationActiveWakeup } from "./app-state-wakeups";
+import { appState } from "./background-activity";
 import * as EnvironmentOwnedDataCleanup from "./environment-owned-data-cleanup";
 import { createMobileNetworkState } from "./network-state";
 import * as ConnectionStorage from "./storage";
@@ -29,6 +30,7 @@ const layerConnectivity = mobileNetworkState.layerConnectivity;
 const networkPathChanges = mobileNetworkState.networkPathChanges;
 
 const layerWakeups = Wakeups.layer({
+  appState,
   changes: Stream.mergeAll(
     [
       Stream.callback<"application-active-probe" | "application-active-long">((queue) =>
@@ -77,7 +79,7 @@ const layerCapabilities = Layer.succeedContext(
           Effect.fail(
             new ConnectionBlockedError({
               reason: "unsupported",
-              detail: m(
+              ...translatableDetail(
                 msg`${{ feature: "SSH" }} environments are only available in the desktop app.`,
               ),
             }),
@@ -87,7 +89,7 @@ const layerCapabilities = Layer.succeedContext(
           Effect.fail(
             new ConnectionBlockedError({
               reason: "unsupported",
-              detail: m(
+              ...translatableDetail(
                 msg`${{ feature: "SSH" }} environments are only available in the desktop app.`,
               ),
             }),

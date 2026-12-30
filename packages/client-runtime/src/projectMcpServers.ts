@@ -1,4 +1,4 @@
-import type { McpServerTransport, ProjectMcpServerEntry } from "@t3tools/contracts";
+import type { McpServerTransport, ProjectMcpServerEntry } from "@t3tools/contracts/agentTools";
 
 /** A t3.json server that would reach agents once approved, and that nobody has decided on yet. */
 export function needsProjectMcpDecision(entry: ProjectMcpServerEntry): boolean {

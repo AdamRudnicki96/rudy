@@ -3,8 +3,10 @@ import {
   isPrivateNetworkHost,
   isSharedAddressSpaceHost,
   isTailnetHost,
+  normalizeHostname,
 } from "@t3tools/shared/hostClassification";
-import type { DesktopSshEnvironmentTarget } from "@t3tools/contracts";
+import { parseUrl } from "@t3tools/shared/url";
+import type { DesktopSshEnvironmentTarget } from "@t3tools/contracts/ipc";
 import * as Option from "effect/Option";
 
 import {
@@ -19,7 +21,7 @@ import {
   PrimaryConnectionTarget,
   SshConnectionTarget,
 } from "./model.ts";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 export type ConnectionRouteKind = "loopback" | "lan" | "tailnet" | "vpn" | "public" | "ssh";
@@ -106,11 +108,14 @@ function routeHostname(route: ConnectionRoute): string | null {
   }
 }
 
-function directAddressKind(hostname: string, tailscale = false) {
+export function directAddressKind(hostname: string, tailscale = false) {
   if (isLocalLoopbackHost(hostname)) return "loopback";
   if (tailscale || isTailnetHost(hostname)) return "tailnet";
   if (isSharedAddressSpaceHost(hostname)) return "vpn";
-  return isPrivateNetworkHost(hostname) ? "lan" : "public";
+  // OpenWrt and many home routers name LAN hosts under `.lan`.
+  return isPrivateNetworkHost(hostname) || normalizeHostname(hostname).endsWith(".lan")
+    ? "lan"
+    : "public";
 }
 
 export function connectionRouteKind(route: ConnectionRoute): ConnectionRouteKind {
@@ -145,8 +150,7 @@ export function routeKeepsItsHost(route: ConnectionRoute): boolean {
  * Whether uploads reach the server with no proxy or forward between. Only then may a
  * file pass the usual size cap, and the server checks the same from its side.
  *
- * `tailscalePeer` is the server's word that this socket's peer has a Tailscale address. A name
- * alone cannot show that: a short MagicDNS name such as `desk` can also resolve on the LAN.
+ * The server can confirm a Tailscale peer even when the client dials a custom domain.
  */
 export function isDirectUploadConnection(
   connection: Pick<PreparedConnection, "target" | "httpBaseUrl"> | null,
@@ -156,10 +160,21 @@ export function isDirectUploadConnection(
   if (tag !== "PrimaryConnectionTarget" && tag !== "BearerConnectionTarget") return false;
   try {
     const kind = directAddressKind(new URL(connection!.httpBaseUrl).hostname, tailscalePeer);
-    return kind === "loopback" || kind === "tailnet" || kind === "vpn";
+    return kind === "loopback" || kind === "lan" || kind === "tailnet" || kind === "vpn";
   } catch {
     return false;
   }
+}
+
+/** The kind of route that holds uploads to the usual size cap; null when direct or not connected. */
+export type IndirectUploadRoute = "other";
+
+export function indirectUploadRoute(
+  connection: Pick<PreparedConnection, "target" | "httpBaseUrl"> | null,
+  tailscalePeer = false,
+): IndirectUploadRoute | null {
+  if (connection === null || isDirectUploadConnection(connection, tailscalePeer)) return null;
+  return "other";
 }
 
 /** A loopback or LAN host answers within a few seconds or is not there. */
@@ -229,9 +244,13 @@ function routeAddressKey(route: ConnectionRoute): string | null {
   }
 }
 
-/** @public */
-export function connectionRouteLabelText(route: ConnectionRoute, resolve: M = mFallback): string {
-  switch (connectionRouteKind(route)) {
+/** What a direct address is called; a public one by its hostname. */
+export function addressLabelText(
+  kind: ReturnType<typeof directAddressKind>,
+  httpBaseUrl: string | null,
+  resolve: M = mSource,
+): string {
+  switch (kind) {
     case "loopback":
       return resolve(msg("This device"));
     case "lan":
@@ -239,19 +258,31 @@ export function connectionRouteLabelText(route: ConnectionRoute, resolve: M = mF
     case "tailnet":
       // Tailscale Serve answers over HTTPS on the machine's name; the same machine's
       // plain address is another route, so the two are told apart.
-      return routeHttpBaseUrl(route)?.startsWith("https:") === true
+      return httpBaseUrl?.startsWith("https:") === true
         ? resolve(msg("Tailscale HTTPS"))
         : "Tailscale";
     case "vpn":
       return "VPN";
+    case "public":
+      return (
+        (httpBaseUrl === null ? null : (parseUrl(httpBaseUrl)?.hostname ?? null)) ??
+        resolve(msg("Remote link"))
+      );
+  }
+}
+
+/** @public */
+export function connectionRouteLabelText(route: ConnectionRoute, resolve: M = mSource): string {
+  const kind = connectionRouteKind(route);
+  switch (kind) {
     case "ssh": {
       const profile = Option.getOrNull(route.profile);
       return profile?._tag === "SshConnectionProfile"
         ? `SSH ${profile.target.username ? `${profile.target.username}@` : ""}${profile.target.hostname}`
         : "SSH";
     }
-    case "public":
-      return routeHostname(route) ?? resolve(msg("Remote link"));
+    default:
+      return addressLabelText(kind, routeHttpBaseUrl(route), resolve);
   }
 }
 
@@ -446,6 +477,18 @@ export function credentialConnectionId(connectionId: string): string {
 export function isLearned(route: ConnectionRoute): boolean {
   const profile = Option.getOrNull(route.profile);
   return profile?._tag === "BearerConnectionProfile" && profile.learned === true;
+}
+
+/** The route whose address the user typed, and can change. */
+export const typedAddressRoute = (entry: ConnectionCatalogEntry): ConnectionRoute | undefined =>
+  connectionRoutes(entry).find(
+    (route) => route.target._tag === "BearerConnectionTarget" && !isLearned(route),
+  );
+
+/** Whether a route's address can be changed here. */
+export function canEditRouteAddress(entry: ConnectionCatalogEntry, routeId: string): boolean {
+  const typed = typedAddressRoute(entry);
+  return typed !== undefined && connectionRouteId(typed.target) === routeId;
 }
 
 /**

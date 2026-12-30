@@ -1,12 +1,8 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import {
-  AuthOrchestrationOperateScope,
-  AuthSettingsWriteScope,
-  type EnvironmentId,
-  type ProjectScript,
-  type ProjectScriptIcon,
-  type ResolvedKeybindingsConfig,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import type { ProjectScript, ProjectScriptIcon } from "@t3tools/contracts/project";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -491,6 +487,7 @@ function ProjectScriptEditorForm({
                           <button
                             key={entry.id}
                             type="button"
+                            aria-pressed={isSelected}
                             className={`relative flex flex-col items-center gap-2 rounded-md border px-2 py-2 text-xs dark:border-transparent ${
                               isSelected
                                 ? "border-primary/70 bg-primary/10 ring-inset dark:ring-1 dark:ring-primary/30"
@@ -511,7 +508,6 @@ function ProjectScriptEditorForm({
                 </Popover>
                 <Input
                   id="script-name"
-                  dir="auto"
                   ref={nameInputRef}
                   placeholder={gt({ context: "example action name" })`Test`}
                   value={name}
@@ -544,6 +540,7 @@ function ProjectScriptEditorForm({
                 <T>Command</T>
               </Label>
               <Textarea
+                dir="ltr"
                 id="script-command"
                 data-script-command-input
                 // oxlint-disable-next-line t3code/no-untranslated-copy -- example shell command
@@ -622,7 +619,9 @@ function ProjectScriptEditorForm({
               />
             </label>
             {validationError && (
-              <p className="text-sm text-destructive-foreground">{validationError}</p>
+              <p role="alert" className="text-sm text-destructive-foreground">
+                {validationError}
+              </p>
             )}
           </fieldset>
         </form>

@@ -1,7 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
 import type { PeerLinkHealth } from "@t3tools/client-runtime/state/peerLinks";
-import { AuthMcpClientAccess, resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import { peerLinkStatusText } from "@t3tools/client-runtime/link-form";
+import { AuthMcpClientAccess } from "@t3tools/contracts/auth";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import * as DateTime from "effect/DateTime";
 import { useGT, useMessages, plural, part, n } from "gt-react";
 import { ArrowRightIcon, ClockAlertIcon, PlusIcon, TriangleAlertIcon, XIcon } from "lucide-react";
@@ -35,8 +37,8 @@ import {
   isLinkEdge,
   linkNeedsAttention,
   linkTroubleRank,
-} from "./environmentsMap.logic";
-import { peerLinkStatusText, useForgetPeerLink } from "./LinkedEnvironmentsSettings";
+} from "@t3tools/client-runtime/environments-map";
+import { useForgetPeerLink } from "./LinkedEnvironmentsSettings";
 import { savedBackendStatus } from "./SavedEnvironmentRows";
 
 type GT = ReturnType<typeof useGT>;
@@ -48,7 +50,7 @@ export const accessLevel = (access: AuthMcpClientAccess) => ACCESS_LEVELS.indexO
 export function healthTone(health: PeerLinkHealth): string {
   if (health.kind === "expired" || health.kind === "failing") return "text-destructive-foreground";
   if (health.kind === "unreachable") return "text-muted-foreground";
-  return health.expiresInDays === null ? "text-foreground/70" : "text-warning-foreground";
+  return health.expiresInDays === null ? "text-muted-foreground" : "text-warning-foreground";
 }
 
 export function healthLabel(health: PeerLinkHealth, gt: GT): string {
@@ -308,13 +310,11 @@ function LinkButton({
         className="grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset lg:grid-cols-[auto_minmax(0,10rem)_minmax(0,10rem)_minmax(0,1fr)_auto]"
         onClick={() => onSelect({ kind: "edge", id: edge.id })}
       >
-        <AccessMeter access={edge.link.access} className="text-foreground/80" />
+        <AccessMeter access={edge.link.access} className="text-foreground" />
         <span className="truncate font-medium text-foreground" dir={textDirection(label)}>
           {label}
         </span>
-        <span className="truncate text-foreground/80">
-          {m(accessConfig[edge.link.access].label)}
-        </span>
+        <span className="truncate text-foreground">{m(accessConfig[edge.link.access].label)}</span>
         <span className="hidden truncate font-mono text-2xs text-muted-foreground lg:block">
           {edge.link.urls[0]}
         </span>
@@ -552,7 +552,7 @@ function MemberButton({
       <span className="truncate font-medium text-foreground" dir={textDirection(member.label)}>
         {member.label}
       </span>
-      <span className="truncate text-foreground/80">{member.detail}</span>
+      <span className="truncate text-foreground">{member.detail}</span>
       <span className="hidden truncate font-mono text-2xs text-muted-foreground lg:block">
         {member.address}
       </span>
@@ -767,7 +767,11 @@ function NodeDetails({
                 {" · "}
                 {connectionStatusTitle(environment.connection, m)}
                 {environment.serverConfig
-                  ? ` · ${environment.serverConfig.environment.serverVersion}`
+                  ? ` · ${
+                      environment.connection.phase === "connected"
+                        ? environment.serverConfig.environment.serverVersion
+                        : gt`Last known host version ${{ version: environment.serverConfig.environment.serverVersion }}`
+                    }`
                   : ""}
               </>
             }
@@ -874,7 +878,7 @@ function LinkDetails({
         <dt className={term}>{gt({ context: "access level" })`Access`}</dt>
         <dd>
           <span className="flex items-center gap-2 font-medium text-foreground">
-            <AccessMeter access={link.access} className="text-foreground/80" />
+            <AccessMeter access={link.access} className="text-foreground" />
             {m(access.label)}
           </span>
           <span className="text-muted-foreground">{m(access.description)}</span>
@@ -887,7 +891,7 @@ function LinkDetails({
           )}
         >
           <HealthGlyph health={health} />
-          {peerLinkStatusText(health, gt)}
+          {peerLinkStatusText(health, m)}
         </dd>
         <dt className={term}>{gt({ context: "label before the date a link expires" })`Expires`}</dt>
         <dd className="text-foreground">{when(link.expiresAt)}</dd>

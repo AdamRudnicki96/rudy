@@ -1,5 +1,6 @@
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ResolvedKeybindingsConfig, ScopedThreadRef } from "@t3tools/contracts";
+import { type ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useEffect } from "react";
 
 import { isCommandPaletteOpen } from "../../commandPaletteBus";

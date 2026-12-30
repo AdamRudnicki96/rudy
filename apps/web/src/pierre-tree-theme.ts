@@ -128,9 +128,9 @@ export function titleClippedPierreTreeRow(event: PointerEvent<HTMLElement>): voi
     return;
   }
   const label = row.getAttribute("aria-label");
-  const clipped = Array.from(row.querySelectorAll<HTMLElement>("[data-truncate-container]")).some(
-    (element) => element.scrollWidth > element.clientWidth,
-  );
+  const clipped = Array.from(
+    row.querySelectorAll<HTMLElement>("[data-truncate-content='visible']"),
+  ).some((element) => element.scrollWidth > element.clientWidth);
   if (label && clipped) {
     row.title = label;
   } else {

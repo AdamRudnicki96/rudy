@@ -1,8 +1,6 @@
 import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import {
-  ChatFileAttachment as ChatFileAttachmentSchema,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { ChatFileAttachment as ChatFileAttachmentSchema } from "@t3tools/contracts/chatAttachment";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";

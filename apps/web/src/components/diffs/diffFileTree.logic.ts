@@ -1,5 +1,10 @@
 import type { FileDiffMetadata } from "@pierre/diffs";
-import type { FileTreeBatchOperation, FileTreeIconConfig, GitStatus } from "@pierre/trees";
+import type {
+  FileTreeBatchOperation,
+  FileTreeIconConfig,
+  FileTreeSortComparator,
+  GitStatus,
+} from "@pierre/trees";
 
 import { resolveFileDiffPath } from "~/lib/diffRendering";
 import { basenameOfPath, resolvePierreIconForEntry, T3_PIERRE_ICONS } from "~/pierre-icons";
@@ -39,7 +44,8 @@ export function diffFileTreeEntries(
 // Pierre cannot store a file and a directory at the same path. Give only those
 // files an invisible suffix, keeping real paths at the diff/viewer boundary.
 export function diffFileTreeModel(paths: ReadonlyArray<string>) {
-  const directories = new Set(collectDirectoryPaths(paths));
+  const directoryPaths = collectDirectoryPaths(paths);
+  const directories = new Set(directoryPaths);
   let occupiedNames: Set<string> | undefined;
   const selectionByModelPath = new Map<string, string>();
   const modelBySelectionPath = new Map<string, string>();
@@ -61,6 +67,7 @@ export function diffFileTreeModel(paths: ReadonlyArray<string>) {
     return modelPath;
   });
   return {
+    directoryPaths,
     paths: modelBySelectionPath.size === 0 ? paths : modelPaths,
     selectionPath: (modelPath: string) => selectionByModelPath.get(modelPath) ?? modelPath,
     modelPath: (path: string) => modelBySelectionPath.get(path) ?? path,
@@ -70,28 +77,49 @@ export function diffFileTreeModel(paths: ReadonlyArray<string>) {
 
 export function collectDirectoryPaths(paths: ReadonlyArray<string>): ReadonlyArray<string> {
   const directories = new Set<string>();
-  const unseenAncestors: string[] = [];
   for (const path of paths) {
-    // Once one ancestor is known, all of its ancestors are too, so the walk stops there.
-    for (let end = path.lastIndexOf("/"); end > 0; end = path.lastIndexOf("/", end - 1)) {
-      const directory = path.slice(0, end + 1);
-      if (directories.has(directory)) {
-        break;
-      }
-      unseenAncestors.push(directory);
+    const lastSlash = path.lastIndexOf("/");
+    if (lastSlash === -1) continue;
+    const parent = path.slice(0, lastSlash + 1);
+    if (directories.has(parent)) continue;
+    for (let slash = path.indexOf("/"); slash !== lastSlash; slash = path.indexOf("/", slash + 1)) {
+      directories.add(path.slice(0, slash + 1));
     }
-    while (unseenAncestors.length > 0) {
-      const directory = unseenAncestors.pop();
-      if (directory !== undefined) {
-        directories.add(directory);
-      }
-    }
+    directories.add(parent);
   }
   return [...directories];
 }
 
-function pathDepth(path: string): number {
-  return path.split("/").filter(Boolean).length;
+/** Where each file, and each directory (with a trailing slash), first appears in `paths`. */
+export function diffFileTreePositions(paths: ReadonlyArray<string>): ReadonlyMap<string, number> {
+  const positions = new Map<string, number>();
+  paths.forEach((path, index) => {
+    positions.set(path, index);
+    let directory = "";
+    for (const segment of path.split("/").slice(0, -1)) {
+      directory += `${segment}/`;
+      if (!positions.has(directory)) positions.set(directory, index);
+    }
+  });
+  return positions;
+}
+
+export function compareDiffFileTreeEntries(
+  getPositions: () => ReadonlyMap<string, number>,
+): FileTreeSortComparator {
+  return (left, right) => {
+    const positions = getPositions();
+    return (
+      (positions.get(left.path) ?? Number.MAX_SAFE_INTEGER) -
+        (positions.get(right.path) ?? Number.MAX_SAFE_INTEGER) ||
+      left.depth - right.depth ||
+      left.path.localeCompare(right.path)
+    );
+  };
+}
+
+function withDepth(path: string) {
+  return { path, depth: path.split("/").filter(Boolean).length };
 }
 
 export function buildDiffFileTreeUpdates(
@@ -109,18 +137,49 @@ export function buildDiffFileTreeUpdates(
   }
   const removedDirectories = [...previousDirectories]
     .filter((directory) => !nextDirectories.has(directory))
-    .toSorted((left, right) => pathDepth(right) - pathDepth(left));
-  for (const directory of removedDirectories) {
+    .map(withDepth)
+    .sort((left, right) => right.depth - left.depth);
+  for (const { path: directory } of removedDirectories) {
     updates.push({ type: "remove", path: directory, recursive: true });
   }
 
   const addedDirectories = [...nextDirectories]
     .filter((directory) => !previousDirectories.has(directory))
-    .toSorted((left, right) => pathDepth(left) - pathDepth(right));
-  for (const directory of addedDirectories) updates.push({ type: "add", path: directory });
+    .map(withDepth)
+    .sort((left, right) => left.depth - right.depth);
+  for (const { path: directory } of addedDirectories)
+    updates.push({ type: "add", path: directory });
   for (const path of nextPaths) {
     if (!previous.has(path)) updates.push({ type: "add", path });
   }
 
   return updates;
+}
+
+function parentPath(path: string): string {
+  const trimmed = path.endsWith("/") ? path.slice(0, -1) : path;
+  return trimmed.slice(0, trimmed.lastIndexOf("/") + 1);
+}
+
+/**
+ * Whether every pair of sibling paths both trees hold keeps its order. The tree sorts siblings by
+ * position only as they are added, so a batch can extend a tree only while this holds.
+ */
+export function keepsSiblingOrder(
+  previousPositions: ReadonlyMap<string, number>,
+  nextPositions: ReadonlyMap<string, number>,
+): boolean {
+  const lastBySiblings = new Map<string, number>();
+  const shared = [...previousPositions]
+    .filter(([path]) => nextPositions.has(path))
+    .toSorted(([, left], [, right]) => left - right);
+  for (const [path] of shared) {
+    const parent = parentPath(path);
+    const position = nextPositions.get(path) ?? 0;
+    if (position < (lastBySiblings.get(parent) ?? -1)) {
+      return false;
+    }
+    lastBySiblings.set(parent, position);
+  }
+  return true;
 }

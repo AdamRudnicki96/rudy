@@ -1,10 +1,7 @@
-import {
-  AuthStandardClientScopes,
-  EnvironmentId,
-  WS_METHODS,
-  type ServerConfig,
-  type ServerConfigStreamEvent,
-} from "@t3tools/contracts";
+import { AuthStandardClientScopes } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import { ServerConfig, ServerConfigStreamEvent } from "@t3tools/contracts/server";
 import { describe, expect, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
@@ -195,6 +192,11 @@ function recordLogs(logs: Array<unknown>, annotations?: Array<unknown>) {
   );
 }
 
+const resolveAuthorizedSocket = (authorized: RemoteEnvironmentAuthorization.AuthorizedSocket) => {
+  if ("withTicket" in authorized) return authorized.withTicket;
+  return Effect.succeed(authorized);
+};
+
 const makeHarness = Effect.fn("TestConnectionHarness.make")(function* (options?: {
   readonly networkStatus?: NetworkStatus;
   readonly prepare?: (
@@ -278,6 +280,7 @@ const makeHarness = Effect.fn("TestConnectionHarness.make")(function* (options?:
             Stream.map((config) => ({ version: 1 as const, type: "snapshot" as const, config })),
           ),
         ready: options?.ready?.(attempt) ?? Effect.void,
+        socketOpened: Effect.void,
         probe: options?.probe?.(attempt) ?? Effect.void,
         inboundFrames: options?.inboundFrames ?? Effect.succeed(0),
         awaitingReply: options?.awaitingReply?.(attempt) ?? Effect.succeed(false),
@@ -997,7 +1000,7 @@ describe("EnvironmentSupervisor", () => {
     }).pipe(Effect.provide(TestClock.layer())),
   );
 
-  it.effect("replaces a remote socket only after 2.5 seconds of silence", () =>
+  it.effect("replaces a remote socket only after 1 second of silence", () =>
     Effect.gen(function* () {
       const harness = yield* makeSilentSocketHarness({ replacement: "fails" });
       const supervisor = yield* EnvironmentSupervisor.make(REMOTE_ENTRY, {
@@ -1006,7 +1009,7 @@ describe("EnvironmentSupervisor", () => {
 
       yield* awaitState(supervisor.state, (state) => state.phase === "connected");
       yield* harness.wake("application-active-probe");
-      yield* TestClock.adjust("2499 millis");
+      yield* TestClock.adjust("999 millis");
       expect(yield* Ref.get(harness.sessionCount)).toBe(1);
 
       yield* TestClock.adjust("1 millis");
@@ -1390,7 +1393,10 @@ describe("EnvironmentSupervisor", () => {
               httpBaseUrl: TARGET.httpBaseUrl,
               wsBaseUrl: TARGET.wsBaseUrl,
             })
-            .pipe(Effect.map((prepared) => ({ ...prepared, target: REMOTE_TARGET }))),
+            .pipe(
+              Effect.flatMap(resolveAuthorizedSocket),
+              Effect.map((prepared) => ({ ...prepared, target: REMOTE_TARGET })),
+            ),
       });
       const supervisor = yield* EnvironmentSupervisor.make(REMOTE_ENTRY, {
         initiallyDesired: true,
@@ -1744,6 +1750,8 @@ describe("EnvironmentSupervisor routes", () => {
       expect(Option.getOrThrow(yield* SubscriptionRef.get(supervisor.prepared)).target._tag).toBe(
         "BearerConnectionTarget",
       );
+      yield* Effect.yieldNow;
+      yield* Effect.yieldNow;
       expect(yield* Ref.get(harness.releaseCount)).toBe(1);
     }),
   );

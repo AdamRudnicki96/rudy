@@ -5,16 +5,18 @@ import {
   type AtomCommandResult,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ScopedThreadRef, ThreadGroup } from "@t3tools/contracts";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
+import { type ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import { normalizeThreadGroupName } from "@t3tools/shared/threadGroupRegistry";
 import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
-import { msg } from "gt-react";
+import * as Atom from "effect/reactivity/Atom";
+import { msg, useMessages } from "gt-react";
 import { shallow } from "zustand/shallow";
 
+import type { MessageResolver } from "../i18n/messages";
 import { toastManager } from "../components/ui/toast";
 import { DraftId, useComposerDraftStore } from "../composerDraftStore";
-import { m } from "../i18n/messages";
 import { randomUUID } from "../lib/utils";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import {
@@ -205,7 +207,10 @@ function unregisteredDraftsIn(state: GroupState, name: string): readonly DraftId
 
 type GroupChange = Promise<AtomCommandResult<unknown, unknown>>;
 
-function reportFailures(results: ReadonlyArray<AtomCommandResult<unknown, unknown>>): boolean {
+function reportFailures(
+  results: ReadonlyArray<AtomCommandResult<unknown, unknown>>,
+  m: MessageResolver,
+): boolean {
   const failed = results.find((result) => result._tag === "Failure");
   if (failed === undefined || failed._tag !== "Failure") {
     return true;
@@ -220,7 +225,7 @@ function reportFailures(results: ReadonlyArray<AtomCommandResult<unknown, unknow
   return false;
 }
 
-function reportUnsupported(): void {
+function reportUnsupported(m: MessageResolver): void {
   toastManager.add({
     type: "error",
     title: m(msg("Could not update the group")),
@@ -229,7 +234,7 @@ function reportUnsupported(): void {
 }
 
 /** Null, with a toast, when the text has no letter or number. */
-function requireGroupName(raw: string): string | null {
+function requireGroupName(raw: string, m: MessageResolver): string | null {
   const name = normalizeThreadGroupName(raw);
   if (name === null) {
     toastManager.add({
@@ -245,6 +250,7 @@ function requireGroupName(raw: string): string | null {
  * promises settle with whether the change was saved.
  */
 export function useConversationGroupActions() {
+  const m = useMessages();
   const updateGroups = useOrchestrationCommand(threadEnvironment.updateGroups, {
     reportFailure: false,
   });
@@ -257,7 +263,7 @@ export function useConversationGroupActions() {
     const state = appAtomRegistry.get(groupStateAtom);
     const source = state.sources.get(environmentId);
     if (source === undefined) {
-      reportUnsupported();
+      reportUnsupported(m);
       return null;
     }
     const existing = existingGroup(state, environmentId, name);
@@ -269,7 +275,7 @@ export function useConversationGroupActions() {
     }
     const created = await updateGroups({ environmentId, input: { type: "create", name } });
     if (created._tag === "Failure") {
-      reportFailures([created]);
+      reportFailures([created], m);
       return null;
     }
     const groupId = created.value.groupId;
@@ -322,7 +328,7 @@ export function useConversationGroupActions() {
       rawName: string,
       { isEmpty }: { readonly isEmpty: boolean },
     ): Promise<string | null> => {
-      const name = requireGroupName(rawName);
+      const name = requireGroupName(rawName, m);
       if (name === null || readConversationGroups().some((group) => group.name === name)) {
         return name;
       }
@@ -338,14 +344,14 @@ export function useConversationGroupActions() {
         candidates.find((id) => presentations.get(id)?.connection.phase === "connected") ??
         candidates[0];
       if (environmentId === undefined) {
-        reportUnsupported();
+        reportUnsupported(m);
         return null;
       }
       return (await ensure(environmentId, name)) === null ? null : name;
     },
     /** Renaming to another group's name merges the two. */
     rename: async (from: string, to: string): Promise<boolean> => {
-      const name = requireGroupName(to);
+      const name = requireGroupName(to, m);
       if (name === null) {
         return false;
       }
@@ -365,7 +371,7 @@ export function useConversationGroupActions() {
             : [updateGroups({ environmentId, input: { type: "rename", groupId, name } })],
         ),
       );
-      const isSaved = reportFailures(results);
+      const isSaved = reportFailures(results, m);
       if (isSaved) {
         for (const draftId of drafts) {
           storeDraftGroup(draftId, { id: randomUUID(), name });
@@ -384,7 +390,7 @@ export function useConversationGroupActions() {
             : [updateGroups({ environmentId, input: { type: "delete", groupId } })],
         ),
       );
-      const isSaved = reportFailures(results);
+      const isSaved = reportFailures(results, m);
       if (isSaved) {
         for (const draftId of drafts) {
           storeDraftGroup(draftId, null);
@@ -416,14 +422,14 @@ export function useConversationGroupActions() {
             : [updateGroups({ environmentId, input: { type: "reorder", groupIds } })];
         }),
       );
-      return reportFailures(results);
+      return reportFailures(results, m);
     },
     /** Puts conversations in the group, created where it is missing, or in none for null. */
     assign: async (
       threadRefs: readonly ScopedThreadRef[],
       rawName: string | null,
     ): Promise<boolean> => {
-      const name = rawName === null ? null : requireGroupName(rawName);
+      const name = rawName === null ? null : requireGroupName(rawName, m);
       if (rawName !== null && name === null) {
         return false;
       }
@@ -452,11 +458,16 @@ export function useConversationGroupActions() {
           });
         }),
       );
-      return reportFailures(results.filter((result) => result !== null)) && ensured;
+      return (
+        reportFailures(
+          results.filter((result) => result !== null),
+          m,
+        ) && ensured
+      );
     },
     /** Moves an unsent draft, with its text, into the group, or out of any for null. */
     assignDraft: async (draftId: DraftId, rawName: string | null): Promise<boolean> => {
-      const name = rawName === null ? null : requireGroupName(rawName);
+      const name = rawName === null ? null : requireGroupName(rawName, m);
       const draft = useComposerDraftStore.getState().getDraftSession(draftId);
       if (draft === null || (rawName !== null && name === null)) {
         return false;

@@ -32,6 +32,8 @@ Rudy doesn't animate its interface. Panels, menus, and dialogs open and close in
 
 On web and desktop, choose **Create theme** in **Settings → Appearance** to edit a palette, import a Rudy or VS Code theme, or export your theme as JSON. An imported VS Code theme also colors code with its syntax colors.
 
+On mobile, choose **Add theme** in **Settings → Appearance** to create a theme, or to add a Rudy or VS Code theme from a file or copied JSON. It stays on that device. Custom CSS and syntax colors do not apply on mobile.
+
 ### Custom CSS
 
 Open **Custom CSS** in the theme editor for styling beyond palette colors. Custom CSS is saved with the theme and included in exports.
@@ -43,7 +45,7 @@ Open **Custom CSS** in the theme editor for styling beyond palette colors. Custo
 
 ### Ask an agent
 
-An agent running on the same machine as the server in **Full access** mode can restyle Rudy for you (for example, "give Rudy a solarized theme"). It publishes an [environment theme](#environment-themes) and switches connected web and desktop clients to it. Ask the agent to switch back to a built-in theme to undo.
+An agent running on the same machine as the server in **Full access** mode can restyle Rudy for you (for example, "give Rudy a solarized theme"). It publishes an [environment theme](#environment-themes) and switches connected web and desktop clients to it. Ask the agent to switch back to a built-in theme to undo. It can also arrange thread rows in the sidebar and the mobile thread list (for example, "put the branch on the top line and hide the project name"). Each device applies the layout once; your own later edits in **Settings → Appearance** (mobile: **Settings → Thread rows**) win.
 
 ## Environment themes
 

@@ -1,5 +1,5 @@
 import { useDraggable } from "@dnd-kit/core";
-import type { ContextMenuSource } from "@t3tools/contracts";
+import { type ContextMenuSource } from "@t3tools/contracts/ipc";
 import type { ConversationCounts } from "@t3tools/client-runtime/state/conversation-panel";
 import { useGT } from "gt-react";
 import { HashIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react";

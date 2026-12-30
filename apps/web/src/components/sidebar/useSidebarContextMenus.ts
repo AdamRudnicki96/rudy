@@ -12,15 +12,12 @@ import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { canSnooze } from "@t3tools/client-runtime/state/thread-settled";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
-import {
-  AuthOrchestrationOperateScope,
-  type ContextMenuSource,
-  type ResolvedKeybindingsConfig,
-  type ScopedProjectRef,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { type ContextMenuSource } from "@t3tools/contracts/ipc";
+import { type ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import { type ScopedProjectRef, type ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
-import { msg, part, plural, useGT } from "gt-react";
+import { msg, part, plural, useGT, useMessages } from "gt-react";
 
 import { type DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { configuredHostedAppUrl } from "../../hostedPairing";
@@ -29,7 +26,6 @@ import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { canTurnThreadIntoProject, useThreadActions } from "../../hooks/useThreadActions";
-import { m } from "../../i18n/messages";
 import { shortcutLabelForCommand } from "../../keybindings";
 import { copyThreadReference } from "../../lib/copyThreadReference";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
@@ -140,6 +136,7 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
   const { actions, keybindings, lookups, navigation, timestampFormat } = args;
   const { projectByKey, serverConfigs } = lookups;
   const gt = useGT();
+  const m = useMessages();
   const confirmThreadDelete = useClientSettings((settings) => settings.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((settings) => settings.confirmThreadArchive);
   const threadPopoutWindowsEnabled = useClientSettings(
@@ -155,7 +152,7 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
   const clearSelection = useThreadSelectionStore((store) => store.clearSelection);
   const removeFromSelection = useThreadSelectionStore((store) => store.removeFromSelection);
   const { copyToClipboard: copyPath } = useCopyToClipboard<{ path: string }>({
-    onError: (error) => reportThreadError(gt`Failed to copy path`, error),
+    onError: (error) => reportThreadError(gt`Failed to copy path`, error, m),
   });
   const { copyToClipboard: copyBranch } = useCopyToClipboard<{ branch: string }>({
     target: {
@@ -163,10 +160,10 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
       unavailableMessage: msg("Clipboard API is unavailable while copying branch name."),
       failureMessage: msg("Failed to copy branch name to the clipboard."),
     },
-    onError: (error) => reportThreadError(gt`Failed to copy branch`, error),
+    onError: (error) => reportThreadError(gt`Failed to copy branch`, error, m),
   });
   const { copyToClipboard: copyThreadId } = useCopyToClipboard<{ threadId: string }>({
-    onError: (error) => reportThreadError(gt`Failed to copy thread ID`, error),
+    onError: (error) => reportThreadError(gt`Failed to copy thread ID`, error, m),
   });
   // A menu can stay open for long; its action reads the thread as it is by then.
   const readThread = useStableCallback((key: string) => args.threadByKey.get(key));
@@ -197,7 +194,13 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
         return;
       }
     }
-    if (!checkThreadOperations(threadKeys.flatMap((key) => readThread(key) ?? []))) {
+    if (
+      !checkThreadOperations(
+        threadKeys.flatMap((key) => readThread(key) ?? []),
+        false,
+        m,
+      )
+    ) {
       return;
     }
     const { deletedThreadKeys, firstFailure } = await deleteSelectedThreadEntries({
@@ -212,7 +215,7 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
       },
     });
     if (firstFailure !== null) {
-      reportThreadError(gt`Failed to delete threads`, squashAtomCommandFailure(firstFailure));
+      reportThreadError(gt`Failed to delete threads`, squashAtomCommandFailure(firstFailure), m);
     }
     removeFromSelection(
       getThreadKeysToDeselectAfterDelete(selectedKeys, deletedThreadKeys, (threadKey) => {
@@ -342,7 +345,7 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
     const needsCheck = action !== "mark-unread";
     if (
       targets.length === 0 ||
-      (needsCheck && !checkThreadOperations(targets, isThreadTriageAction(action)))
+      (needsCheck && !checkThreadOperations(targets, isThreadTriageAction(action), m))
     ) {
       return;
     }
@@ -389,6 +392,7 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
               }),
             ),
           ),
+          m,
         );
         if (toast) {
           toastManager.add(toast);
@@ -485,7 +489,7 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
     const action = clicked.value;
     if (
       threadActionRequiresOperate(action) &&
-      !checkThreadOperations([thread], isThreadTriageAction(action))
+      !checkThreadOperations([thread], isThreadTriageAction(action), m)
     ) {
       return;
     }
@@ -525,7 +529,7 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
           }),
         );
         if (result._tag === "Failure") {
-          reportThreadError(gt`Could not create thread`, squashAtomCommandFailure(result));
+          reportThreadError(gt`Could not create thread`, squashAtomCommandFailure(result), m);
         }
         return;
       }
@@ -533,7 +537,7 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
         if (wasPoppedOut) {
           closeThreadPopout(threadRef);
         } else {
-          popOutThread(threadRef);
+          popOutThread(threadRef, m);
         }
         return;
       case "settle":
@@ -560,7 +564,7 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
             description: thread.title,
           });
         } else {
-          reportThreadFailure(gt`Could not turn thread into a project`, result);
+          reportThreadFailure(gt`Could not turn thread into a project`, result, m);
         }
         return;
       }
@@ -577,12 +581,15 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
         if (isRegeneratingTitle) {
           return;
         }
-        const toast = titleRegenerationToast([
-          await regenerateThreadTitle({
-            environmentId: threadRef.environmentId,
-            input: { threadId: threadRef.threadId },
-          }),
-        ]);
+        const toast = titleRegenerationToast(
+          [
+            await regenerateThreadTitle({
+              environmentId: threadRef.environmentId,
+              input: { threadId: threadRef.threadId },
+            }),
+          ],
+          m,
+        );
         if (toast) {
           toastManager.add(toast);
         }
@@ -639,6 +646,7 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
         reportThreadFailure(
           didArchive ? gt`Thread archived, but navigation failed` : gt`Failed to archive thread`,
           result,
+          m,
         );
         return;
       }
@@ -657,7 +665,7 @@ export function useSidebarContextMenus(args: UseSidebarContextMenusArgs) {
             return;
           }
         }
-        reportThreadFailure(gt`Failed to delete thread`, await deleteThread(threadRef));
+        reportThreadFailure(gt`Failed to delete thread`, await deleteThread(threadRef), m);
         return;
       }
       default:

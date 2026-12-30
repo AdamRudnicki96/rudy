@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "@effect/vitest";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
@@ -26,6 +26,8 @@ import {
   removeConnectionFromCatalog,
   setConnectionEnabledInCatalog,
   setConnectionPinnedInCatalog,
+  lastConnectedRoutesFromCatalog,
+  setLastConnectedRouteInCatalog,
 } from "./storageDocument.ts";
 
 const encodeConnectionCatalogDocument = Schema.encodeEffect(ConnectionCatalogDocument);
@@ -390,5 +392,51 @@ describe("ConnectionCatalogDocument", () => {
     expect(sshOnly.credentials).toEqual([
       { connectionId: SSH_TARGET.connectionId, credential: SSH_CREDENTIAL },
     ]);
+  });
+
+  it("remembers the last connected route and prunes it when removed or cleared", () => {
+    const withRoutes = registerConnectionInCatalog(
+      registerConnectionInCatalog(
+        EMPTY_CONNECTION_CATALOG_DOCUMENT,
+        new BearerConnectionRegistration({
+          target: BEARER_TARGET,
+          profile: BEARER_PROFILE,
+          credential: BEARER_CREDENTIAL,
+        }),
+      ),
+      new SshConnectionRegistration({
+        target: SSH_TARGET,
+        profile: SSH_PROFILE,
+        credential: SSH_CREDENTIAL,
+      }),
+      [BEARER_TARGET, SSH_TARGET],
+    );
+
+    const remembered = setLastConnectedRouteInCatalog(withRoutes, ENVIRONMENT_ID, "bearer-1");
+    expect(lastConnectedRoutesFromCatalog(remembered).get(ENVIRONMENT_ID)).toBe("bearer-1");
+    expect(setLastConnectedRouteInCatalog(remembered, ENVIRONMENT_ID, "bearer-1")).toBe(remembered);
+    expect(setLastConnectedRouteInCatalog(remembered, ENVIRONMENT_ID, "missing-route")).toBe(
+      remembered,
+    );
+    expect(
+      lastConnectedRoutesFromCatalog(
+        setRoutesInCatalog(remembered, ENVIRONMENT_ID, [BEARER_TARGET]),
+      ).get(ENVIRONMENT_ID),
+    ).toBe("bearer-1");
+    expect(
+      lastConnectedRoutesFromCatalog(
+        setRoutesInCatalog(remembered, ENVIRONMENT_ID, [SSH_TARGET]),
+      ).get(ENVIRONMENT_ID),
+    ).toBeUndefined();
+    expect(
+      lastConnectedRoutesFromCatalog(
+        setLastConnectedRouteInCatalog(remembered, ENVIRONMENT_ID, null),
+      ).get(ENVIRONMENT_ID),
+    ).toBeUndefined();
+    expect(
+      lastConnectedRoutesFromCatalog(removeConnectionFromCatalog(remembered, ENVIRONMENT_ID)).get(
+        ENVIRONMENT_ID,
+      ),
+    ).toBeUndefined();
   });
 });

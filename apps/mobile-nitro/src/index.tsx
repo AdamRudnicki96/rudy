@@ -24,7 +24,7 @@ function FailureScreen(props: { readonly error: unknown }) {
       <ScrollViewContent layout={{ padding: 20, paddingTop: 80, gap: 12 }}>
         <Text fontWeight="bold" color={0xd70015ff}>
           {/* oxlint-disable-next-line t3code/no-untranslated-copy -- renders before the app and its catalogs load */}
-          T3 Nitro failed to start
+          Rudy Nitro failed to start
         </Text>
         <Text fontSize={12} color={0x1c1c1eff}>
           {text}
@@ -56,21 +56,30 @@ class Boundary extends Component<{ readonly children: ReactNode }, { error: unkn
 type AppLoad = { App: ComponentType; stopPrewarming: () => void } | { error: unknown };
 
 // Start evaluating the app before the first React commit. Keep evaluation failures renderable.
-const appLoad = Promise.all([
-  import("./state/environments.ts"),
-  import("./state/registry.ts"),
-  import("./state/threadList.ts"),
-  import("./state/threads.ts"),
-])
+// GT must be set up before any shared runtime code runs: client-runtime renders English error
+// text with gt-i18n's mSource, which throws until initializeGT(), and a connection layer that
+// throws while building leaves the catalog empty. initializeGT needs the polyfills.
+const appLoad = import("./platform/intlPolyfills.ts")
+  .then(() => import("./i18n/messages.ts"))
+  .then(({ ensureGTInitialized }) => ensureGTInitialized())
+  .then(() =>
+    Promise.all([
+      import("./state/environments.ts"),
+      import("./state/registry.ts"),
+      import("./state/threadList.ts"),
+      import("./state/threads.ts"),
+    ]),
+  )
   .then(
     async ([
       { environmentCatalog, environmentShell },
       { appAtomRegistry },
       { environmentOperateScopesAtom, threadListEnvironmentsAtom, workspaceStateAtom },
-      { environmentProjects, environmentThreadShells },
+      { environmentProjects, steadyNavigationThreadShellsAtom },
     ]): Promise<AppLoad> => {
       const prewarmStops: Array<() => void> = [];
       const prewarmedShells = new Set<string>();
+
       markPerf("connections-start");
       prewarmStops.push(appAtomRegistry.mount(environmentCatalog.catalogAtom));
       // What Chats reads at its first render. Mounted here, each environment's cached config
@@ -79,7 +88,7 @@ const appLoad = Promise.all([
         appAtomRegistry.mount(threadListEnvironmentsAtom),
         appAtomRegistry.mount(workspaceStateAtom),
         appAtomRegistry.mount(environmentOperateScopesAtom),
-        appAtomRegistry.mount(environmentThreadShells.navigationThreadShellsAtom),
+        appAtomRegistry.mount(steadyNavigationThreadShellsAtom),
         appAtomRegistry.mount(environmentProjects.projectsAtom),
       );
       prewarmStops.push(
@@ -104,9 +113,6 @@ const appLoad = Promise.all([
       };
 
       try {
-        await import("./platform/intlPolyfills.ts");
-        const { ensureGTInitialized } = await import("./i18n/messages.ts");
-        await ensureGTInitialized();
         markStartupPhase("App import started");
         // Before the first render, so Chats lays out its shelves and filters once.
         (await import("./state/preferences.ts")).loadPreferences();

@@ -3,13 +3,25 @@ import { useGT } from "gt-react";
 import { XIcon } from "lucide-react";
 import { cn } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
-import { ControlledOpenContext, renderRetainedPopup } from "~/components/ui/dialog";
+import {
+  ControlledOpenContext,
+  ignoreHeldEscape,
+  renderRetainedPopup,
+} from "~/components/ui/dialog";
+import { PopupActionsProvider, renderWithCloseOnBack, usePopupActionsRef } from "./open-popups";
 import { usePortalContainer } from "./portal-container";
 
 function Sheet<Payload>(props: SheetPrimitive.Root.Props<Payload>) {
+  const actionsRef = usePopupActionsRef(props.actionsRef);
   return (
     <ControlledOpenContext value={props.open}>
-      <SheetPrimitive.Root {...props} />
+      <PopupActionsProvider value={actionsRef}>
+        <SheetPrimitive.Root
+          {...props}
+          actionsRef={actionsRef}
+          onOpenChange={ignoreHeldEscape(props.onOpenChange)}
+        />
+      </PopupActionsProvider>
     </ControlledOpenContext>
   );
 }
@@ -18,10 +30,21 @@ function SheetPortal(props: SheetPrimitive.Portal.Props) {
   return <SheetPrimitive.Portal container={usePortalContainer()} {...props} />;
 }
 
-function SheetBackdrop({ className, ...props }: SheetPrimitive.Backdrop.Props) {
+/** `page` keeps the floating preview player visible over the sheet; `navigation` covers it. */
+type SheetLayer = "page" | "navigation";
+
+function SheetBackdrop({
+  className,
+  layer = "page",
+  ...props
+}: SheetPrimitive.Backdrop.Props & { layer?: SheetLayer }) {
   return (
     <SheetPrimitive.Backdrop
-      className={cn("fixed inset-0 z-(--z-sheet)", className)}
+      className={cn(
+        "fixed inset-0",
+        layer === "navigation" ? "z-(--z-navigation-sheet)" : "z-(--z-sheet)",
+        className,
+      )}
       data-slot="sheet-backdrop"
       {...props}
     />
@@ -31,16 +54,19 @@ function SheetBackdrop({ className, ...props }: SheetPrimitive.Backdrop.Props) {
 function SheetViewport({
   className,
   side,
+  layer = "page",
   variant = "default",
   ...props
 }: SheetPrimitive.Viewport.Props & {
+  layer?: SheetLayer;
   side?: "right" | "left" | "top" | "bottom";
   variant?: "default" | "inset";
 }) {
   return (
     <SheetPrimitive.Viewport
       className={cn(
-        "fixed inset-0 z-(--z-sheet) grid [-webkit-app-region:no-drag]",
+        "fixed inset-0 grid [-webkit-app-region:no-drag]",
+        layer === "navigation" ? "z-(--z-navigation-sheet)" : "z-(--z-sheet)",
         side === "bottom" && "grid grid-rows-[1fr_auto] pt-12",
         side === "top" && "grid grid-rows-[auto_1fr] pb-12",
         side === "left" && "flex justify-start",
@@ -60,20 +86,22 @@ function SheetPopup({
   showCloseButton = true,
   keepMounted = false,
   side = "right",
+  layer = "page",
   variant = "default",
   ...props
 }: SheetPrimitive.Popup.Props & {
   showCloseButton?: boolean;
   keepMounted?: boolean;
   side?: "right" | "left" | "top" | "bottom";
+  layer?: SheetLayer;
   variant?: "default" | "inset";
 }) {
   const gt = useGT();
 
   return (
     <SheetPortal keepMounted={keepMounted}>
-      <SheetBackdrop />
-      <SheetViewport side={side} variant={variant}>
+      <SheetBackdrop layer={layer} />
+      <SheetViewport side={side} layer={layer} variant={variant}>
         <SheetPrimitive.Popup
           className={cn(
             "relative flex max-h-full min-h-0 w-full min-w-0 flex-col bg-popover not-dark:bg-clip-padding text-popover-foreground shadow-lg/5 will-change-transform before:pointer-events-none before:absolute before:inset-0 before:shadow-[0_1px_--theme(--color-black/4%)] max-sm:before:hidden dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
@@ -86,7 +114,7 @@ function SheetPopup({
             className,
           )}
           data-slot="sheet-popup"
-          render={keepMounted ? undefined : renderRetainedPopup}
+          render={keepMounted ? renderWithCloseOnBack : renderRetainedPopup}
           {...props}
         >
           {children}

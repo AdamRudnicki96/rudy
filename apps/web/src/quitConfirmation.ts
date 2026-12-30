@@ -3,12 +3,13 @@ import {
   presentThreadShell,
 } from "@t3tools/client-runtime/state/models";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
-import type {
-  DesktopBridge,
-  OrchestrationV2ShellThreadStatus,
-  OrchestrationV2ThreadShell,
-} from "@t3tools/contracts";
-import { Atom, type AtomRegistry } from "effect/reactivity";
+import { type DesktopBridge } from "@t3tools/contracts/ipc";
+import {
+  type OrchestrationV2ShellThreadStatus,
+  type OrchestrationV2ThreadShell,
+} from "@t3tools/contracts/orchestrationV2";
+import * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import { environmentCatalog } from "./connection/catalog";
 import { runsOnThisDesktop } from "./connection/desktopLocal";

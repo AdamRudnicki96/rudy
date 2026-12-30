@@ -1,8 +1,8 @@
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import type {
-  ThreadGroup,
   ThreadGroupRegistry,
   ThreadGroupRegistryEntry,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadGroups";
 
 const NAME_MAX_LENGTH = 80;
 

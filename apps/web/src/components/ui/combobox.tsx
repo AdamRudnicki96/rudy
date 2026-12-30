@@ -7,7 +7,12 @@ import { Input } from "~/components/ui/input";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { SearchFieldFrame, searchFieldInputClassName } from "~/components/ui/search-field";
 import { FLOATING_SIDE_OFFSET } from "./floatingSurface";
-import { OpenPopupRegistration, PopupActionsProvider, usePopupActionsRef } from "./open-popups";
+import {
+  OpenPopupRegistration,
+  PopupActionsProvider,
+  renderWithCloseOnBack,
+  usePopupActionsRef,
+} from "./open-popups";
 import { usePortalContainer } from "./portal-container";
 
 const ComboboxContext = React.createContext<{
@@ -33,8 +38,24 @@ function Combobox<Value, Multiple extends boolean | undefined = false>(
   );
 }
 
+// Base UI's list navigation otherwise intercepts modified Arrow/Home/End keys.
+const MODIFIED_NAV_KEYS = new Set(["ArrowUp", "ArrowDown", "Home", "End"]);
+export function preventBaseUIModifiedNavKey(
+  event: React.KeyboardEvent<HTMLInputElement> & { preventBaseUIHandler: () => void },
+) {
+  const otherMod = event.ctrlKey || event.shiftKey || event.metaKey;
+  if ((!otherMod && !event.altKey) || !MODIFIED_NAV_KEYS.has(event.key)) return;
+  const opensClosedList =
+    event.altKey &&
+    !otherMod &&
+    event.key === "ArrowDown" &&
+    event.currentTarget.getAttribute("aria-expanded") !== "true";
+  if (!opensClosedList) event.preventBaseUIHandler();
+}
+
 function ComboboxInput({
   className,
+  onKeyDown,
   showTrigger = true,
   showClear = false,
   startAddon,
@@ -65,13 +86,17 @@ function ComboboxInput({
       <ComboboxPrimitive.Input
         className={cn(
           startAddon &&
-            "data-[size=sm]:*:data-[slot=combobox-input]:ps-[calc(--spacing(7.5)-1px)] *:data-[slot=combobox-input]:ps-[calc(--spacing(8.5)-1px)] sm:data-[size=sm]:*:data-[slot=combobox-input]:ps-[calc(--spacing(7)-1px)] sm:*:data-[slot=combobox-input]:ps-[calc(--spacing(8)-1px)]",
+            "data-[size=sm]:*:data-[slot=combobox-input]:pl-[calc(--spacing(7.5)-1px)] *:data-[slot=combobox-input]:pl-[calc(--spacing(8.5)-1px)] sm:data-[size=sm]:*:data-[slot=combobox-input]:pl-[calc(--spacing(7)-1px)] sm:*:data-[slot=combobox-input]:pl-[calc(--spacing(8)-1px)]",
           sizeValue === "sm"
-            ? "has-[+[data-slot=combobox-trigger],+[data-slot=combobox-clear]]:*:data-[slot=combobox-input]:pe-6.5"
-            : "has-[+[data-slot=combobox-trigger],+[data-slot=combobox-clear]]:*:data-[slot=combobox-input]:pe-7",
+            ? "has-[+[data-slot=combobox-trigger],+[data-slot=combobox-clear]]:*:data-[slot=combobox-input]:pr-6.5"
+            : "has-[+[data-slot=combobox-trigger],+[data-slot=combobox-clear]]:*:data-[slot=combobox-input]:pr-7",
           className,
         )}
         data-slot="combobox-input"
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          preventBaseUIModifiedNavKey(event);
+        }}
         render={
           <Input
             className={cn(
@@ -111,10 +136,13 @@ function ComboboxInput({
   );
 }
 
-function ComboboxSearchInput(props: React.ComponentProps<typeof ComboboxInput>) {
+function ComboboxSearchInput({
+  pending = false,
+  ...props
+}: React.ComponentProps<typeof ComboboxInput> & { pending?: boolean }) {
   return (
     <div className="min-w-0 shrink-0 px-2 pt-2 pb-1">
-      <SearchFieldFrame>
+      <SearchFieldFrame isBusy={pending}>
         <ComboboxInput
           // The wrapping label has no text, so without this the field has no accessible name.
           aria-label={props.placeholder}
@@ -146,6 +174,7 @@ function ComboboxPopup({
   align = "start",
   collisionAvoidance,
   anchor: anchorProp,
+  maxHeight = "default",
   ...props
 }: ComboboxPrimitive.Popup.Props & {
   align?: ComboboxPrimitive.Positioner.Props["align"];
@@ -154,6 +183,7 @@ function ComboboxPopup({
   side?: ComboboxPrimitive.Positioner.Props["side"];
   anchor?: ComboboxPrimitive.Positioner.Props["anchor"];
   collisionAvoidance?: ComboboxPrimitive.Positioner.Props["collisionAvoidance"];
+  maxHeight?: "default" | "available";
 }) {
   const { chipsRef, multiple } = React.use(ComboboxContext);
   const anchor = anchorProp ?? (multiple ? chipsRef : undefined);
@@ -168,6 +198,7 @@ function ComboboxPopup({
         collisionAvoidance={collisionAvoidance}
         className="z-[130] select-none data-anchor-hidden:pointer-events-none data-anchor-hidden:opacity-0"
         data-slot="combobox-positioner"
+        render={renderWithCloseOnBack}
         side={side}
         sideOffset={sideOffset}
       >
@@ -179,8 +210,22 @@ function ComboboxPopup({
         >
           <ComboboxPrimitive.Popup
             // Electron drag hit-testing ignores z-index; items over a drag region would swallow clicks.
-            className="flex min-w-0 max-h-[min(var(--available-height),23rem)] flex-1 flex-col overflow-hidden text-foreground [-webkit-app-region:no-drag]"
+            className={cn(
+              "flex min-w-0 flex-1 flex-col overflow-hidden text-foreground [-webkit-app-region:no-drag]",
+              maxHeight === "available"
+                ? "max-h-(--available-height)"
+                : "max-h-[min(var(--available-height),23rem)]",
+            )}
             data-slot="combobox-popup"
+            // Base UI focuses the popup, not its search input, on every touch open to keep the
+            // on-screen keyboard down. Only touch-first devices need that, not touchscreen laptops.
+            onFocus={(event) => {
+              if (event.target !== event.currentTarget) return;
+              if (window.matchMedia("(pointer: coarse)").matches) return;
+              event.currentTarget
+                .querySelector<HTMLInputElement>('input[role="combobox"]')
+                ?.focus();
+            }}
             {...props}
           >
             {children}

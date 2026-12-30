@@ -1,3 +1,4 @@
+/* oxlint-disable t3code/no-mock-soup-in-tests -- fakes for native Expo modules in Node */
 /// <reference types="node" />
 
 import * as NodeCrypto from "node:crypto";

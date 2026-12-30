@@ -1,7 +1,7 @@
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "@effect/vitest";
 import * as Option from "effect/Option";
-import { mFallback } from "gt-i18n";
+import { mSource } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 import {
@@ -12,6 +12,7 @@ import {
 import { pullRequestRoutingConnectionKey } from "./pullRequestRoutingPermissions.ts";
 import { BearerConnectionTarget, SshConnectionTarget } from "./model.ts";
 import {
+  canEditRouteAddress,
   connectionRouteId,
   connectionRouteLabelText,
   credentialConnectionId,
@@ -89,7 +90,7 @@ describe("connection routes", () => {
     expect(routeKeepsItsHost(SSH)).toBe(false);
   });
 
-  it("takes large uploads only on loopback and Tailscale routes it reaches itself", () => {
+  it("takes large uploads on direct loopback, LAN and Tailscale routes", () => {
     const connection = (route: ConnectionRoute, httpBaseUrl: string) => ({
       target: route.target,
       httpBaseUrl,
@@ -98,19 +99,17 @@ describe("connection routes", () => {
     expect(direct("http://127.0.0.1:3773/")).toBe(true);
     expect(direct("https://desk.tail1234.ts.net/")).toBe(true);
     expect(direct("http://100.101.102.103:3773/")).toBe(true);
-    expect(direct("http://192.168.1.10:3773/")).toBe(false);
+    expect(direct("http://192.168.1.10:3773/")).toBe(true);
+    expect(direct("http://desk:3773/")).toBe(true);
     expect(direct("https://desk.example.com/")).toBe(false);
-    // A short MagicDNS name also resolves on a LAN, so only the server's view of the peer counts.
-    expect(direct("http://desk:3773/")).toBe(false);
-    expect(isDirectUploadConnection(connection(LAN, "http://desk:3773/"), true)).toBe(true);
-    // An SSH forward listens on loopback, which says nothing about the path the bytes take.
+    expect(isDirectUploadConnection(connection(LAN, "https://desk.example.com/"), true)).toBe(true);
     expect(isDirectUploadConnection(connection(SSH, "http://127.0.0.1:3773/"), true)).toBe(false);
     expect(isDirectUploadConnection(null)).toBe(false);
   });
 
   it("translates the Tailscale HTTPS label", () => {
     const resolve: M = (encodedMsg, options) => {
-      const english = mFallback(encodedMsg, options);
+      const english = mSource(encodedMsg, options);
       return `[${english}]` as typeof english;
     };
     expect(connectionRouteLabelText(TAILNET, resolve)).toBe("[Tailscale HTTPS]");
@@ -119,11 +118,22 @@ describe("connection routes", () => {
     ).toBe("Tailscale");
   });
 
+  it("lets only the typed address be edited, also when it is the first route", () => {
+    const entry = entryWithRoutes({ ...LAN, enabled: true } as ConnectionCatalogEntry, [
+      LAN,
+      learned("tailnet", "https://desk.tail1234.ts.net/"),
+    ]);
+    expect(canEditRouteAddress(entry, "lan")).toBe(true);
+    expect(canEditRouteAddress(entry, "tailnet")).toBe(false);
+  });
+
   it("places a new route after faster kinds and ahead of SSH", () => {
     expect(insertRoute([SSH], LAN)).toEqual([LAN, SSH]);
     expect(insertRoute([LAN, SSH], TAILNET)).toEqual([LAN, TAILNET, SSH]);
     expect(insertRoute([TAILNET], LAN)).toEqual([LAN, TAILNET]);
     expect(insertRoute([LAN, TAILNET], SSH)).toEqual([LAN, TAILNET, SSH]);
+    const nas = direct("nas", "http://nas.lan:3773/");
+    expect(insertRoute([TAILNET], nas)).toEqual([nas, TAILNET]);
   });
 
   it("puts a newly paired route ahead of saved routes of the same kind", () => {

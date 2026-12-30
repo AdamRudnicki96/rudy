@@ -1,4 +1,4 @@
-import type { ThreadPullRequestSnapshot } from "@t3tools/contracts";
+import type { ThreadPullRequestSnapshot } from "@t3tools/contracts/threadPullRequest";
 import * as DateTime from "effect/DateTime";
 
 import { resolveThreadPullRequestChains } from "../threadPullRequests.ts";

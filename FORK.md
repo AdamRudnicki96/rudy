@@ -249,6 +249,10 @@ _2026-12-07._ Jobs run on GitHub's own runners, not Blacksmith. Workflows Rudy d
 runs-on: *blacksmith :: .github/workflows :!.github/workflows/mobile-*
 ```
 
+_2026-12-30._ Both Ghostty build scripts apply [our patches](native/libghostty-vt/patches/README.md) to the pinned checkout, because Zig crashes on it from an empty cache.
+
+**On merge:** keep the patch step. Drop a patch once the new Ghostty pin builds without it.
+
 ### Dependencies
 
 **On merge:** take upstream's `pnpm-lock.yaml`, then run `vp i` so it drops what Rudy removed. Keep Rudy's newer version of a package only where Rudy's code needs it, as with `@pierre/trees`.

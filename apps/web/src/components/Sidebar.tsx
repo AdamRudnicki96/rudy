@@ -1,16 +1,17 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { T, useGT } from "gt-react";
 import { PlusIcon } from "lucide-react";
 import { type ReactElement, type ReactNode, useRef, useState } from "react";
 
 import { isElectron } from "../env";
-import { useAcknowledgeThreadWoke } from "../hooks/useThreadActions";
+import { useMarkThreadVisited } from "../hooks/useThreadActions";
 import { useClientSettings } from "../hooks/useSettings";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { shortcutLabelForCommand } from "../keybindings";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
+import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { isMacPlatform } from "../lib/utils";
 import { useConversationGroupNames } from "../state/conversationGroups";
 import { primaryServerKeybindingsAtom } from "../state/server";
@@ -51,7 +52,7 @@ import { useSidebarShortcuts } from "./sidebar/useSidebarShortcuts";
 import { useDepartingThread, useSidebarThreadActions } from "./sidebar/useSidebarThreadActions";
 import { useSidebarThreads } from "./sidebar/useSidebarThreads";
 import { useSidebarThreadSearch } from "./sidebar/useSidebarThreadSearch";
-import { SidebarContent, SidebarGroup } from "./ui/sidebar";
+import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
 
 export interface SidebarProps {
   readonly routeReveal: SidebarRouteReveal;
@@ -237,11 +238,12 @@ function useSidebarPanel(routeReveal: SidebarRouteReveal) {
   const [searchText, setSearchText] = useState("");
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
-  const acknowledgeWoke = useAcknowledgeThreadWoke();
+  const acknowledgeWoke = useMarkThreadVisited();
   const toggleSelection = useThreadSelectionStore((store) => store.toggleThread);
   const rangeSelectTo = useThreadSelectionStore((store) => store.rangeSelectTo);
   const groupNameOf = useConversationGroupNames();
   const navigation = useSidebarNavigation();
+  const { isMobile } = useSidebarMobile();
   const lookups = useSidebarLookups();
   const preferences = useConversationPreferences();
   const groupQuery = parseGroupQuery(searchText);
@@ -321,7 +323,6 @@ function useSidebarPanel(routeReveal: SidebarRouteReveal) {
     scope,
     navigation,
     projects,
-    serverConfigs: lookups.serverConfigs,
     keybindings,
   });
   const clearFilters = useStableCallback((): void => {
@@ -424,9 +425,39 @@ function useSidebarPanel(routeReveal: SidebarRouteReveal) {
         return;
       }
       // macOS keeps counting quick clicks across rows, so only the open row's trailing click is a double-click.
-      if (!isTrailingDoubleClick(event.detail) || routeThreadKey !== threadKey) {
-        void navigation.openThread(threadRef);
+      if (isTrailingDoubleClick(event.detail) && routeThreadKey === threadKey) {
+        return;
       }
+      void navigation.openThread(threadRef);
+      if (routeThreadKey !== threadKey) {
+        return;
+      }
+      // Staying on the same route skips the usual thread-entry focus effect.
+      const doc = event.currentTarget.ownerDocument;
+      if (event.detail === 1 && !isMobile && !window.matchMedia("(pointer: coarse)").matches) {
+        restoreFocusOnThreadReenter(threadRef, doc);
+      }
+      if (actions.renamingKey === threadKey) {
+        return;
+      }
+      // Focus left the row, so its own F2 rename cannot see the key; honour F2 as the next key.
+      const disarm = () => {
+        doc.removeEventListener("keydown", onNextKey, true);
+        doc.removeEventListener("pointerdown", disarm, true);
+      };
+      const onNextKey = (keyEvent: KeyboardEvent) => {
+        disarm();
+        const thread = threads.threadByKey.get(threadKey);
+        if (keyEvent.key !== "F2" || keyEvent.defaultPrevented || !thread) {
+          return;
+        }
+        // Focus may be back in a terminal, which must not also send F2 to its program.
+        keyEvent.preventDefault();
+        keyEvent.stopPropagation();
+        actions.startRename(threadRef, thread.title);
+      };
+      doc.addEventListener("keydown", onNextKey, true);
+      doc.addEventListener("pointerdown", disarm, true);
     },
   );
   const rowActions: ConversationRowActions = {

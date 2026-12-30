@@ -41,6 +41,7 @@ describe("isRebrandedPath", () => {
     expect(isRebrandedPath("apps/marketing/src/pages/privacy-policy.astro")).toBe(false);
     expect(isRebrandedPath("apps/web/src/i18n/translations/de.json")).toBe(false);
     expect(isRebrandedPath("apps/web/src/components/ChatView.tsx")).toBe(true);
+    expect(isRebrandedPath("FORK.md")).toBe(false);
   });
 });
 
