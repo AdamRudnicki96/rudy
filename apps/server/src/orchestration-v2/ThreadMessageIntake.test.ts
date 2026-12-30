@@ -314,16 +314,21 @@ it.effect("a client's group goes through the registry: known by id, else by name
   Effect.gen(function* () {
     const captured: Array<OrchestrationV2ServerCommand> = [];
     const groups = yield* ThreadGroupService.ThreadGroupService;
-    const known = yield* groups.ensure("Known");
+    const now = yield* DateTime.now;
+    const threadId = ThreadId.make("thread-group-intake");
+    const thread = makeThread(threadId, now);
+    const known = yield* groups.ensure("Known", thread.projectId);
     const setGroup = (group: { readonly id: string; readonly name: string }) =>
       dispatchCommand({
         type: "thread.group.set",
         commandId: CommandId.make(`set-group:${group.id}`),
-        threadId: ThreadId.make("thread-group-intake"),
+        threadId,
         group,
       }).pipe(Effect.flip);
 
     yield* Effect.gen(function* () {
+      const sink = yield* EventSink.EventSinkV2;
+      yield* sink.write({ events: [threadCreatedEvent("intake:group:thread", thread, now)] });
       yield* setGroup({ id: known.id, name: "Stale name" });
       yield* setGroup({ id: "from-an-older-client", name: "KNOWN" });
       yield* setGroup({ id: "new-from-an-older-client", name: "Brand New" });
@@ -334,7 +339,7 @@ it.effect("a client's group goes through the registry: known by id, else by name
     );
     expect(sent.slice(0, 2)).toEqual([known, known]);
     expect(sent[2]?.name).toBe("brand-new");
-    expect(yield* groups.resolve(sent[2])).toEqual(sent[2]);
+    expect(yield* groups.resolve(sent[2], thread.projectId)).toEqual(sent[2]);
   }).pipe(Effect.provide(layerIntakeTest)),
 );
 

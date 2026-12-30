@@ -1,3 +1,4 @@
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import type {
   ThreadGroupRegistry,
@@ -34,16 +35,29 @@ export function findThreadGroupEntry(
   registry: ThreadGroupRegistry,
   groupId: string,
 ): ThreadGroupRegistryEntry | undefined {
-  return registry.find((entry) => entry.id === groupId || entry.aliases.includes(groupId));
+  // An id shared by several projects once stays the id of one group and an alias of the others.
+  return (
+    registry.find((entry) => entry.id === groupId) ??
+    registry.find((entry) => entry.aliases.includes(groupId))
+  );
+}
+
+/** Whether threads of the project can be in the group. */
+export function threadGroupFitsProject(
+  entry: ThreadGroupRegistryEntry,
+  projectId: ProjectId | undefined,
+): boolean {
+  return entry.projectId === undefined || entry.projectId === projectId;
 }
 
 /**
- * The group a thread is in now, under its current id and name, or null. A null registry means
- * the server keeps none (or has yet to fill it), so the thread's own copy of the name counts.
+ * The group a thread of the project is in now, under its current id and name, or null. A null
+ * registry means the server keeps none, so the thread's own copy of the name counts.
  */
 export function resolveThreadGroup(
   registry: ThreadGroupRegistry | null,
   group: ThreadGroup | null | undefined,
+  projectId: ProjectId,
 ): ThreadGroup | null {
   if (group == null) {
     return null;
@@ -52,6 +66,9 @@ export function resolveThreadGroup(
     const name = normalizeThreadGroupName(group.name);
     return name === null ? null : { id: group.id, name };
   }
-  const entry = findThreadGroupEntry(registry, group.id);
+  const entry = findThreadGroupEntry(
+    registry.filter((candidate) => threadGroupFitsProject(candidate, projectId)),
+    group.id,
+  );
   return entry === undefined ? null : { id: entry.id, name: entry.name };
 }

@@ -1,3 +1,4 @@
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import { ServerSettingsError } from "@t3tools/contracts/settings";
 import { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import {
@@ -15,6 +16,7 @@ import {
   findThreadGroupEntry,
   normalizeThreadGroupName,
   resolveThreadGroup,
+  threadGroupFitsProject,
 } from "@t3tools/shared/threadGroupRegistry";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -26,8 +28,8 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as ServerSettings from "../serverSettings.ts";
 
 /**
- * The user's thread groups. Threads store only a group id, which resolves through the registry
- * in server settings, so a rename, merge or delete writes no thread.
+ * The user's thread groups, each for one project. Threads store only a group id, which resolves
+ * through the registry in server settings, so a rename, merge or delete writes no thread.
  */
 export class ThreadGroupService extends Context.Service<
   ThreadGroupService,
@@ -35,52 +37,62 @@ export class ThreadGroupService extends Context.Service<
     readonly update: (
       input: ThreadGroupsUpdateInput,
     ) => Effect.Effect<ThreadGroupsUpdateResult, ThreadGroupsUpdateError>;
-    /** The group with this name, created when there is none. */
+    /** The project's group with this name, created when there is none. */
     readonly ensure: (
       name: string,
+      projectId: ProjectId,
     ) => Effect.Effect<ThreadGroup, ThreadGroupNameInvalidError | ThreadGroupStorageError>;
     /**
-     * The registered group for one a caller names: by id, else by name, created when there is
+     * The project's group for one a caller names: by id, else by name, created when there is
      * none. An id the registry lacks is never adopted, or it would bring back the threads of
      * a deleted group.
      */
     readonly register: (
       group: ThreadGroup,
+      projectId: ProjectId,
     ) => Effect.Effect<ThreadGroup, ThreadGroupNameInvalidError | ThreadGroupStorageError>;
-    /** The group a thread is in now, or null when its group is not registered. */
+    /** The group a thread of the project is in now, or null when its group is not registered. */
     readonly resolve: (
       group: ThreadGroup | null | undefined,
+      projectId: ProjectId,
     ) => Effect.Effect<ThreadGroup | null, ThreadGroupStorageError>;
-    /** Fills a registry that was never filled from the groups existing threads are in. */
-    readonly seed: Effect.Effect<void, ThreadGroupStorageError>;
+    /**
+     * Gives the groups of older versions, which fit every project, to the projects whose threads
+     * are in them. One that no thread is in goes away.
+     */
+    readonly assignProjects: Effect.Effect<void, ThreadGroupStorageError>;
   }
 >()("t3/threadGroups/ThreadGroupService") {}
 
 const isServerSettingsError = Schema.is(ServerSettingsError);
 
-const append = (registry: ThreadGroupRegistry, id: string, name: string): ThreadGroupRegistry => [
-  ...registry,
-  { id, name, aliases: [] },
-];
+const isUnassigned = (entry: ThreadGroupRegistryEntry): boolean => entry.projectId === undefined;
 
-/** `rows` come most recently used first, which becomes the display order. */
-function seededRegistry(rows: ReadonlyArray<ThreadGroup>): ThreadGroupRegistry {
-  const byName = new Map<string, { id: string; name: string; aliases: string[] }>();
-  const seen = new Set<string>();
-  for (const row of rows) {
-    const name = normalizeThreadGroupName(row.name);
-    if (name === null || seen.has(row.id)) {
-      continue;
+/** `rows` come most recently used first; the first project keeps the group's own id. */
+function withProjects(
+  registry: ThreadGroupRegistry,
+  rows: ReadonlyArray<{ readonly groupId: string; readonly projectId: ProjectId }>,
+): ThreadGroupRegistry {
+  return registry.flatMap((entry) => {
+    if (!isUnassigned(entry)) {
+      return [entry];
     }
-    seen.add(row.id);
-    const entry = byName.get(name);
-    if (entry === undefined) {
-      byName.set(name, { id: row.id, name, aliases: [] });
-    } else {
-      entry.aliases.push(row.id);
-    }
-  }
-  return [...byName.values()];
+    const projectIds = new Set(
+      rows
+        .filter(({ groupId }) => findThreadGroupEntry([entry], groupId) !== undefined)
+        .map(({ projectId }) => projectId),
+    );
+    return [...projectIds].map((projectId, index) =>
+      index === 0
+        ? { ...entry, projectId }
+        : {
+            ...entry,
+            id: `${entry.id}:${projectId}`,
+            aliases: [entry.id, ...entry.aliases],
+            projectId,
+          },
+    );
+  });
 }
 
 function renamed(
@@ -88,7 +100,9 @@ function renamed(
   entry: ThreadGroupRegistryEntry,
   name: string,
 ): ThreadGroupRegistry {
-  const target = registry.find((other) => other.name === name && other.id !== entry.id);
+  const target = registry.find(
+    (other) => other.name === name && other.id !== entry.id && other.projectId === entry.projectId,
+  );
   if (target === undefined) {
     return registry.map((other) => (other.id === entry.id ? { ...other, name } : other));
   }
@@ -121,38 +135,16 @@ const make = Effect.gen(function* () {
   const random = yield* SecureRandom.SecureRandom;
 
   const registry = settings.getSettings.pipe(
-    Effect.map((current) => current.threadGroupRegistry),
+    Effect.map((current) => current.threadGroupRegistry ?? []),
     Effect.mapError((cause) => new ThreadGroupStorageError({ operation: "read", cause })),
   );
 
-  const readSeed = Effect.fn("ThreadGroupService.readSeed")(function* () {
-    const rows = yield* sql<{ readonly id: string; readonly name: string }>`
-      SELECT id, name FROM (
-        SELECT
-          json_extract(payload_json, '$.group.id') AS id,
-          json_extract(payload_json, '$.group.name') AS name,
-          MAX(updated_at) AS used_at
-        FROM orchestration_v2_projection_threads
-        WHERE deleted_at IS NULL AND json_valid(payload_json)
-        GROUP BY 1, 2
-      )
-      WHERE id IS NOT NULL AND name IS NOT NULL
-      ORDER BY used_at DESC, id ASC
-    `.pipe(
-      NodeSqliteClient.readOnly,
-      Effect.mapError((cause) => new ThreadGroupStorageError({ operation: "seed", cause })),
-    );
-    return seededRegistry(rows);
-  });
-
-  /** Runs under the settings write lock. A change that comes before the seed seeds first. */
+  /** Runs under the settings write lock. */
   const mutate = <E>(
     change: (current: ThreadGroupRegistry) => Effect.Effect<ThreadGroupRegistry, E>,
   ) =>
     settings
-      .updateThreadGroupRegistry((current) =>
-        (current === null ? readSeed() : Effect.succeed(current)).pipe(Effect.flatMap(change)),
-      )
+      .updateThreadGroupRegistry((current) => change(current ?? []))
       .pipe(
         Effect.map((saved) => saved.threadGroupRegistry ?? []),
         Effect.mapError((error): E | ThreadGroupStorageError =>
@@ -167,19 +159,29 @@ const make = Effect.gen(function* () {
     return name === null ? Effect.fail(new ThreadGroupNameInvalidError()) : Effect.succeed(name);
   };
 
-  const create = Effect.fn("ThreadGroupService.create")(function* (rawName: string) {
+  const create = Effect.fn("ThreadGroupService.create")(function* (
+    rawName: string,
+    projectId: ProjectId | undefined,
+  ) {
     const name = yield* requireName(rawName);
-    const named = (entries: ThreadGroupRegistry) => entries.find((entry) => entry.name === name);
+    const named = (entries: ThreadGroupRegistry) =>
+      entries.find((entry) => entry.name === name && threadGroupFitsProject(entry, projectId));
     const current = yield* registry;
-    const existing = current === null ? undefined : named(current);
-    if (current !== null && existing !== undefined) {
+    const existing = named(current);
+    if (existing !== undefined) {
       return { registry: current, groupId: existing.id, name };
     }
     const id = yield* random
       .uuidV4()
       .pipe(Effect.mapError((cause) => new ThreadGroupStorageError({ operation: "write", cause })));
+    const added: ThreadGroupRegistryEntry = {
+      id,
+      name,
+      aliases: [],
+      ...(projectId === undefined ? {} : { projectId }),
+    };
     const saved = yield* mutate((entries) =>
-      Effect.succeed(named(entries) === undefined ? append(entries, id, name) : entries),
+      Effect.succeed(named(entries) === undefined ? [...entries, added] : entries),
     );
     return { registry: saved, groupId: named(saved)?.id ?? id, name };
   });
@@ -188,7 +190,7 @@ const make = Effect.gen(function* () {
     function* (input) {
       switch (input.type) {
         case "create": {
-          const created = yield* create(input.name);
+          const created = yield* create(input.name, input.projectId);
           return { registry: created.registry, groupId: created.groupId };
         }
         case "rename": {
@@ -222,42 +224,64 @@ const make = Effect.gen(function* () {
   );
 
   const ensure: ThreadGroupService["Service"]["ensure"] = Effect.fn("ThreadGroupService.ensure")(
-    function* (rawName) {
-      const { groupId, name } = yield* create(rawName);
+    function* (rawName, projectId) {
+      const { groupId, name } = yield* create(rawName, projectId);
       return { id: groupId, name };
     },
   );
 
-  const seed = Effect.gen(function* () {
-    if ((yield* registry) === null) {
-      yield* mutate(Effect.succeed);
+  const readUsage = Effect.fn("ThreadGroupService.readUsage")(function* () {
+    return yield* sql<{ readonly groupId: string; readonly projectId: ProjectId }>`
+      SELECT groupId, projectId FROM (
+        SELECT
+          json_extract(payload_json, '$.group.id') AS groupId,
+          project_id AS projectId,
+          MAX(updated_at) AS used_at
+        FROM orchestration_v2_projection_threads
+        WHERE deleted_at IS NULL AND json_valid(payload_json)
+        GROUP BY 1, 2
+      )
+      WHERE groupId IS NOT NULL
+      ORDER BY used_at DESC, projectId ASC
+    `.pipe(
+      NodeSqliteClient.readOnly,
+      Effect.mapError((cause) => new ThreadGroupStorageError({ operation: "read", cause })),
+    );
+  });
+
+  const assignProjects = Effect.gen(function* () {
+    if ((yield* registry).some(isUnassigned)) {
+      yield* mutate((entries) =>
+        readUsage().pipe(Effect.map((rows) => withProjects(entries, rows))),
+      );
     }
-  }).pipe(Effect.withSpan("ThreadGroupService.seed"));
+  }).pipe(Effect.withSpan("ThreadGroupService.assignProjects"));
 
   const resolve: ThreadGroupService["Service"]["resolve"] = Effect.fn("ThreadGroupService.resolve")(
-    function* (group) {
-      return resolveThreadGroup(yield* registry, group);
+    function* (group, projectId) {
+      return resolveThreadGroup(yield* registry, group, projectId);
     },
   );
 
   const register: ThreadGroupService["Service"]["register"] = Effect.fn(
     "ThreadGroupService.register",
-  )(function* (group) {
-    yield* seed;
-    return (yield* resolve(group)) ?? (yield* ensure(group.name));
+  )(function* (group, projectId) {
+    return (yield* resolve(group, projectId)) ?? (yield* ensure(group.name, projectId));
   });
 
-  return ThreadGroupService.of({ update, ensure, register, resolve, seed });
+  return ThreadGroupService.of({ update, ensure, register, resolve, assignProjects });
 });
 
 export const layer = Layer.effect(ThreadGroupService, make);
 
-/** Seeds beside startup, so reading the threads holds nothing up. A failure retries next start. */
-export const layerSeedWorker = Layer.effectDiscard(
+/** Runs beside startup, so reading the threads holds nothing up. A failure retries next start. */
+export const layerProjectAssignment = Layer.effectDiscard(
   Effect.gen(function* () {
     const groups = yield* ThreadGroupService;
-    yield* groups.seed.pipe(
-      Effect.catch((cause) => Effect.logWarning("Failed to fill the thread groups", { cause })),
+    yield* groups.assignProjects.pipe(
+      Effect.catch((cause) =>
+        Effect.logWarning("Failed to assign the thread groups to projects", { cause }),
+      ),
       Effect.forkScoped,
     );
   }),

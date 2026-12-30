@@ -979,7 +979,7 @@ const make = Effect.gen(function* () {
         ...(bundle === undefined ? {} : { bundle }),
       };
       const group = yield* threadGroups
-        .resolve(thread.group)
+        .resolve(thread.group, thread.projectId)
         .pipe(Effect.orElseSucceed(() => null));
       const optional: Pick<OrchestratorMcpThreadImportInput, "group" | "pin" | "messageContext"> = {
         ...(group ? { group } : {}),

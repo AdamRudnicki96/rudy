@@ -184,7 +184,7 @@ const make = Effect.gen(function* () {
         input.group === undefined
           ? undefined
           : yield* groups
-              .register(input.group)
+              .register(input.group, input.projectId)
               .pipe(
                 Effect.catch((cause) =>
                   Effect.logWarning("Imported a thread without its group", { cause }).pipe(
