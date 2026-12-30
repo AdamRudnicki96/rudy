@@ -12,7 +12,7 @@ import { useStableCallback } from "../hooks/useStableCallback";
 import { shortcutLabelForCommand } from "../keybindings";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
-import { isMacPlatform } from "../lib/utils";
+import { cn, isMacPlatform } from "../lib/utils";
 import { useConversationGroupNames } from "../state/conversationGroups";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { useEnvironmentsWithScope } from "../state/session";
@@ -129,7 +129,11 @@ export default function Sidebar({ routeReveal }: SidebarProps): ReactElement {
         <div className="flex min-w-0 flex-1 flex-col md:me-(--island-gap) md:overflow-hidden md:rounded-(--island-radius) md:bg-sidebar md:island-ring">
           <SidebarContent
             ref={contentRef}
-            className="min-h-full"
+            className={cn(
+              "min-h-full",
+              // A page can add rows to tags above the ones in view.
+              preferences.filter.shelf === "settled" && "[overflow-anchor:auto]",
+            )}
             fixedHeader={
               <div className="border-b border-sidebar-border">
                 <SidebarGroup className="z-[1]">

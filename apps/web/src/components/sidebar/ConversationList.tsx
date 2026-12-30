@@ -234,12 +234,18 @@ export function ConversationList(props: ConversationListProps): ReactElement {
             </button>
           </li>
         )}
-        {view.sections.map((section) => (
+        {view.sections.map((section, index) => (
           <ConversationZone
             key={zoneId(section.name)}
             name={section.name}
             isEmpty={section.items.length === 0}
+            isFirst={index === 0}
           >
+            {section.name === null && index > 0 && (
+              <li className="flex h-8 list-none items-center px-2 text-sm text-sidebar-muted-foreground">
+                <T>No tag</T>
+              </li>
+            )}
             {section.name !== null && (
               <ConversationGroupHeader
                 name={section.name}
@@ -281,11 +287,17 @@ export function ConversationList(props: ConversationListProps): ReactElement {
 interface ConversationZoneProps {
   readonly name: string | null;
   readonly isEmpty: boolean;
+  readonly isFirst: boolean;
   readonly children: ReactNode;
 }
 
 /** A group, or the ungrouped conversations: one drop target around its rows. */
-function ConversationZone({ name, isEmpty, children }: ConversationZoneProps): ReactElement {
+function ConversationZone({
+  name,
+  isEmpty,
+  isFirst,
+  children,
+}: ConversationZoneProps): ReactElement {
   const { isOver, setNodeRef } = useDroppable({ id: zoneId(name) });
   return (
     <li
@@ -293,7 +305,7 @@ function ConversationZone({ name, isEmpty, children }: ConversationZoneProps): R
       data-conversation-zone={name ?? ""}
       className={cn(
         "list-none rounded-lg",
-        name !== null ? "mt-2" : isEmpty && "-mb-2 min-h-3",
+        name !== null || !isFirst ? "mt-2" : isEmpty && "-mb-2 min-h-3",
         isOver && "bg-primary/15 inset-ring-2 inset-ring-ring",
       )}
     >

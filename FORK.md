@@ -159,7 +159,7 @@ _2026-12-09, rebuilt 2026-12-18 and 2026-12-30._ Rudy replaced upstream's sideba
 
 - Rows are one line. State is an icon with a tooltip, never a word or a colored heading.
 - The list sorts by what needs the user first. There is no other sort, and no manual order except among pinned rows.
-- Snoozed and settled conversations are filters in the strip above the list, not sections in it. A settled row looks like any other row, without an icon, and more load on scroll.
+- Snoozed and settled conversations are filters in the strip above the list, not sections in it. A settled row looks like any other row, without an icon, and more load on scroll. Tags come first there, so that loading more never pushes them away.
 - Each conversation shows one state, the first that fits: answer, fix, merge, read, running, pinned, idle.
 
 **On merge:** keep Rudy's files. Do not bring back upstream's rows, "Boring sidebar", row layout settings, scope menu or drag ordering. Carry over fixes to behavior: thread actions, keyboard, accessibility, performance.

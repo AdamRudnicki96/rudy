@@ -283,11 +283,21 @@ export function buildConversationListView(input: {
     (item) => groupQuery === null || item.groupName?.startsWith(groupQuery) === true,
   );
   const usedNames = new Set(chosen.map((item) => item.groupName));
-  const sections = groupConversations(
+  const grouped = groupConversations(
     chosen,
     input.groupNames.filter((name) => usedNames.has(name) || input.newGroups.has(name)),
     { dropEmpty: isFiltering },
-  ).map((section) => {
+  );
+  // Settled conversations load page by page, mostly untagged ones; above the tags they would push
+  // the tags away on every page.
+  const ordered =
+    filter.shelf === "settled"
+      ? [
+          ...grouped.filter((section) => section.name !== null),
+          ...grouped.filter((section) => section.name === null),
+        ]
+      : grouped;
+  const sections = ordered.map((section) => {
     const collapsed =
       !isFiltering && section.name !== null && input.collapsedGroups.has(section.name);
     return {

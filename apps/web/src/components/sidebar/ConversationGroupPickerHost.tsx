@@ -20,11 +20,18 @@ export interface ConversationGroupPickerRequest {
 }
 
 const usePickerRequest = create<{
-  readonly request: (ConversationGroupPickerRequest & { readonly key: string }) | null;
+  readonly request:
+    | (ConversationGroupPickerRequest & {
+        readonly key: string;
+        readonly focusedBefore: Element | null;
+      })
+    | null;
 }>(() => ({ request: null }));
 
 export function openConversationGroupPicker(request: ConversationGroupPickerRequest): void {
-  usePickerRequest.setState({ request: { ...request, key: randomUUID() } });
+  usePickerRequest.setState({
+    request: { ...request, key: randomUUID(), focusedBefore: document.activeElement },
+  });
 }
 
 export function ConversationGroupPickerHost(): ReactElement | null {
@@ -50,6 +57,13 @@ export function ConversationGroupPickerHost(): ReactElement | null {
       handleClose();
     }
   };
+  // The search field takes focus before Base UI looks for the element to return it to.
+  const resolveFinalFocus = (): HTMLElement | false => {
+    const { focusedBefore } = request;
+    return focusedBefore instanceof HTMLElement && focusedBefore.isConnected
+      ? focusedBefore
+      : false;
+  };
   const handleSelect = (name: string | null): void => {
     if (request.threads.length > 0) {
       void assign(request.threads, name);
@@ -61,7 +75,12 @@ export function ConversationGroupPickerHost(): ReactElement | null {
   return (
     <DialogWindow key={request.key} onWindowClosed={handleClose}>
       <Popover open onOpenChange={handleOpenChange}>
-        <PopoverPopup padding="none" align="start" anchor={anchorOf(request.anchor)}>
+        <PopoverPopup
+          padding="none"
+          align="start"
+          anchor={anchorOf(request.anchor)}
+          finalFocus={resolveFinalFocus}
+        >
           <GroupPicker
             projects={projects}
             value={request.value}

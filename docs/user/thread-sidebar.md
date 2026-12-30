@@ -73,7 +73,7 @@ A finished thread keeps its blue dot and its place while you read it. Both chang
 ### Filter and search
 
 - **Filter**: The icons above the search count the threads that need an answer, need a fix, are ready to merge, are unread, or are running. Click one to list only those threads; click more to combine them. The pull request icon lists threads whose PR has finished its checks and waits for you to merge or fix it. Click an icon again to turn it off.
-- **Snoozed and settled**: The last icons list your snoozed and your settled threads instead. The snoozed icon shows only while something is snoozed. Older settled threads load as you scroll.
+- **Snoozed and settled**: The last icons list your snoozed and your settled threads instead. The snoozed icon shows only while something is snoozed. Older settled threads load as you scroll, so tags come first there and threads without one last.
 - **Order**: Drafts come first, then threads that need you with the longest wait on top, then running, pinned, and quiet threads. Each tag is ordered the same way.
 - **Search**: Type to search all threads in the selected project, also snoozed and settled ones, by title, branch, PR, project, and messages. Filters that are on narrow the results. Type `#` and a name to list only the tags that start with it.
 
@@ -99,7 +99,7 @@ On web and desktop:
 - **Start a thread under a tag**: Hover the tag and click **+**. The draft is listed there before you send it.
 - **See what needs you**: A bold tag has something new. The red number counts its threads that wait for an answer, a fix, or a merge.
 - **Fold a tag**: Click its name. The thread you have open stays visible.
-- **Order tags**: Drag a tag by its name. Threads without a tag always come first.
+- **Order tags**: Drag a tag by its name. Threads without a tag come first, except in the settled list.
 - **Rename, merge, tidy, or remove**: Hover the tag and click **…**, or right-click it. Give a tag another tag's name to merge the two. **Settle all idle** settles the threads under it that have nothing left to do. **Remove tag** keeps the threads.
 
 A tag leaves the list once all its threads are settled or snoozed, and returns when you use it again. You can still pick it for a thread. On **Home**, tags with the same name in several projects are listed as one.
