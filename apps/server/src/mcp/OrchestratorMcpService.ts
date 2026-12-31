@@ -1277,9 +1277,9 @@ function listItemFromShell(
   scope: McpInvocationScope,
   shell: OrchestrationV2ThreadShell,
   nowMs: number,
-  groups: ThreadGroupRegistry | null,
+  groups: ThreadGroupRegistry,
 ): OrchestratorMcpThreadListItem {
-  const group = resolveThreadGroup(groups, shell.group);
+  const group = resolveThreadGroup(groups, shell.group, shell.projectId);
   return {
     threadId: shell.id,
     projectId: shell.projectId,
@@ -1457,9 +1457,9 @@ function threadDetail(
   shell: OrchestrationV2ThreadShell,
   nowMs: number,
   firstPage: boolean,
-  groups: ThreadGroupRegistry | null,
+  groups: ThreadGroupRegistry,
 ): OrchestratorMcpThreadDetail {
-  const group = resolveThreadGroup(groups, shell.group);
+  const group = resolveThreadGroup(groups, shell.group, shell.projectId);
   const pendingQuestionRequestIds = liveQuestionRequestIds(projection);
   const backgroundWork = threadBackgroundWork(shell);
   const pendingBackgroundTasks = backgroundWork.pendingBackgroundTasks ?? [];
@@ -1905,7 +1905,7 @@ const make = Effect.gen(function* () {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   // Groups only annotate a thread, so unreadable settings must not fail the read.
   const threadGroupRegistry = serverSettings.getSettings.pipe(
-    Effect.map((settings) => settings.threadGroupRegistry),
+    Effect.map((settings) => settings.threadGroupRegistry ?? []),
     Effect.orElseSucceed((): ThreadGroupRegistry => []),
   );
   const remoteDelegation = yield* RemoteDelegation.RemoteDelegation;

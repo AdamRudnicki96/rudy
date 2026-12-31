@@ -209,7 +209,6 @@ describe("conversation order", () => {
     status,
     groupName: null,
     createdAt: at(0),
-    lastActivityAt: status.since,
     ...input,
   });
   const keys = (items: readonly ConversationItem[]) => items.map(({ key }) => key);
@@ -238,7 +237,7 @@ describe("conversation order", () => {
   ];
 
   it("sorts by urgency, then places groups in registry order", () => {
-    const sorted = sortConversations(items, "next");
+    const sorted = sortConversations(items);
     expect(keys(sorted)).toEqual([
       "draft",
       "checks",
@@ -249,7 +248,6 @@ describe("conversation order", () => {
       "pin-b",
       "idle",
     ]);
-    expect(keys(sortConversations(items, "waiting")).slice(0, 2)).toEqual(["run-old", "pin-a"]);
 
     const names = ["infra", "empty", "spots"];
     const sections = groupConversations(sorted, names);
@@ -262,7 +260,7 @@ describe("conversation order", () => {
       ["spots", ["checks", "run-old"], true],
     ]);
     const moved = sorted.map((entry) =>
-      entry.key === "draft" ? { ...entry, lastActivityAt: at(9) } : entry,
+      entry.key === "draft" ? { ...entry, createdAt: at(9) } : entry,
     );
     const next = groupConversations(moved, names, { previous: sections });
     expect(next.map((section, index) => section === sections[index])).toEqual([

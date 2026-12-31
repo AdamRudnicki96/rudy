@@ -291,8 +291,7 @@ export function createNewThreadHandler(router: AnyRouter) {
     const hasWorktreePathOption = options?.worktreePath !== undefined;
     const hasEnvModeOption = options?.envMode !== undefined;
     const hasStartFromOriginOption = options?.startFromOrigin !== undefined;
-    const group =
-      options?.group == null ? null : draftGroupFor(options.group, projectRef.environmentId);
+    const group = options?.group == null ? null : draftGroupFor(options.group, projectRef);
     const environmentOverride = options?.environmentSelection
       ? { environmentSelection: options.environmentSelection }
       : {};

@@ -595,7 +595,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       }
       const groups = yield* ThreadGroupService.ThreadGroupService;
       const current = yield* groups
-        .resolve(projection.thread.group)
+        .resolve(projection.thread.group, projection.thread.projectId)
         .pipe(Effect.mapError(threadGroupFailure));
       // Repeating a call is safe. Moving is the user's call.
       if (current !== null && current.name !== normalizeThreadGroupName(input.group.name)) {
@@ -605,7 +605,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
         });
       }
       const group = yield* groups
-        .ensure(input.group.name)
+        .ensure(input.group.name, projection.thread.projectId)
         .pipe(Effect.mapError(threadGroupFailure));
       const result = yield* threads
         .dispatch({ ...common, group, expectedGroup: projection.thread.group ?? null })

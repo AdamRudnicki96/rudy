@@ -38,15 +38,13 @@ export function DraftGroupChip({ draftId }: DraftGroupChipProps): ReactElement {
               size="xs-pill"
               variant="outline"
               className="min-w-0"
-              aria-label={
-                name === null ? gt`Add to a group` : gt`Group ${{ name }}. Change the group`
-              }
+              aria-label={name === null ? gt`Add a tag` : gt`Tag ${{ name }}. Change the tag`}
             />
           }
         >
           <HashIcon aria-hidden className="size-3.5 shrink-0" />
           {name === null ? (
-            <T>Add to group</T>
+            <T>Add tag</T>
           ) : (
             <span className="min-w-0 truncate" dir={textDirection(name)}>
               {name}
@@ -54,7 +52,12 @@ export function DraftGroupChip({ draftId }: DraftGroupChipProps): ReactElement {
           )}
         </PopoverTrigger>
         <PopoverPopup padding="none">
-          <GroupPicker value={name} onSelect={handleSelect} onClose={handleClose} />
+          <GroupPicker
+            projects={draft === null ? [] : [draft]}
+            value={name}
+            onSelect={handleSelect}
+            onClose={handleClose}
+          />
         </PopoverPopup>
       </Popover>
       {name === null ? null : (

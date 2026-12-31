@@ -2,7 +2,7 @@ import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { remapComposerContextAttachments } from "@t3tools/shared/composerContextReferences";
 import { appendUserInputAttachmentPaths } from "../provider/userInputAttachments.ts";
 import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
-import type { CommandId } from "@t3tools/contracts/baseSchemas";
+import type { CommandId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
 import type { OrchestrationV2Command, ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
@@ -102,13 +102,14 @@ export const withQueuedAttachmentsOnSignOutText = Effect.fn(
 /** The registered group a new thread starts in. A group never keeps a thread from starting. */
 const startingGroup = Effect.fn("ThreadMessageIntake.startingGroup")(function* (
   group: ThreadGroup | undefined,
+  projectId: ProjectId,
 ) {
   if (group === undefined) {
     return undefined;
   }
   const groups = yield* ThreadGroupService.ThreadGroupService;
   return yield* groups
-    .register(group)
+    .register(group, projectId)
     .pipe(
       Effect.catch((cause) =>
         Effect.logWarning("Started a thread without its group", { cause }).pipe(
@@ -123,10 +124,12 @@ const withRegisteredGroup = Effect.fn("ThreadMessageIntake.withRegisteredGroup")
 ) {
   if (command.type === "thread.group.set" && command.group !== null) {
     const groups = yield* ThreadGroupService.ThreadGroupService;
-    return { ...command, group: yield* groups.register(command.group) };
+    const threads = yield* ThreadManagement.ThreadManagementService;
+    const { thread } = yield* threads.getThreadRecords(command.threadId, []);
+    return { ...command, group: yield* groups.register(command.group, thread.projectId) };
   }
   if (command.type === "thread.create" && command.group !== undefined) {
-    return { ...command, group: yield* startingGroup(command.group) };
+    return { ...command, group: yield* startingGroup(command.group, command.projectId) };
   }
   return command;
 });
@@ -381,7 +384,9 @@ export const launchThread = Effect.fn("ThreadMessageIntake.launchThread")(functi
 }: ThreadLaunch.ThreadLaunchInput) {
   const launches = yield* ThreadLaunch.ThreadLaunchService;
   const group =
-    request.reuseExistingThread === true ? undefined : yield* startingGroup(requestedGroup);
+    request.reuseExistingThread === true
+      ? undefined
+      : yield* startingGroup(requestedGroup, request.projectId);
   const input = { ...request, ...(group === undefined ? {} : { group }) };
   yield* AttachmentClaims.validateAttachmentLimits(input.initialMessage?.attachments ?? []);
   if (!input.initialMessage?.attachments.some(AttachmentClaims.attachmentIsPendingUpload)) {

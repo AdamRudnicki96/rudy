@@ -31,11 +31,9 @@ test(
       }),
     );
 
-    await browser.addInitScript(() => {
-      localStorage.setItem("t3code:sidebar:snoozed-expanded", "true");
-    });
-    await t3.open(awake);
-    const rowSelector = `[data-sidebar-row$=":${snoozed.threadId}"]`;
+    // An open snoozed thread keeps its row in the list.
+    await t3.open(snoozed);
+    const rowSelector = `[data-sidebar-row$=":${awake.threadId}"]`;
     const row = browser.locator(rowSelector);
     await row.waitFor();
     // The first modifier click selects the open thread too.

@@ -40,7 +40,7 @@ export type ThreadActionMenuId =
 /** `group` opens the group picker. */
 export type GroupMenuId = "group" | "ungroup";
 
-export type ConversationGroupMenuId = "new-thread" | "rename" | "delete";
+export type ConversationGroupMenuId = "new-thread" | "rename" | "settle-idle" | "delete";
 
 export type DraftActionMenuId =
   | "copy"
@@ -215,7 +215,7 @@ export function buildGroupMenuItems(
   return [
     {
       id: "group",
-      label: state.grouped ? resolve(msg("Move to group…")) : resolve(msg("Add to group…")),
+      label: state.grouped ? resolve(msg("Change tag…")) : resolve(msg("Add tag…")),
       icon: "hash",
       ...lock,
     },
@@ -223,7 +223,7 @@ export function buildGroupMenuItems(
       ? [
           {
             id: "ungroup" as const,
-            label: resolve(msg("Remove from group")),
+            label: resolve(msg("Remove tag")),
             icon: "ungroup",
             ...lock,
           },
@@ -234,14 +234,20 @@ export function buildGroupMenuItems(
 
 /** The menu of a group heading in the sidebar. */
 export function buildConversationGroupMenuItems(
+  state: { readonly canSettleIdle: boolean },
   resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<ConversationGroupMenuId>> {
   return [
     { id: "new-thread", label: resolve(msg("New thread")) },
-    { id: "rename", label: resolve(msg("Rename group")) },
+    { id: "rename", label: resolve(msg("Rename tag")) },
+    {
+      id: "settle-idle",
+      label: resolve(msg("Settle all idle")),
+      disabled: !state.canSettleIdle,
+    },
     {
       id: "delete",
-      label: resolve(msg("Delete group")),
+      label: resolve(msg("Remove tag")),
       destructive: true,
       separatorBefore: true,
     },
@@ -421,11 +427,9 @@ export function buildSidebarThreadMenuItems(
       ? [
           {
             id: "group" as const,
-            label: state.grouped ? resolve(msg("Move to group…")) : resolve(msg("Add to group…")),
+            label: state.grouped ? resolve(msg("Change tag…")) : resolve(msg("Add tag…")),
           },
-          ...(state.grouped
-            ? [{ id: "ungroup" as const, label: resolve(msg("Remove from group")) }]
-            : []),
+          ...(state.grouped ? [{ id: "ungroup" as const, label: resolve(msg("Remove tag")) }] : []),
         ]
       : []),
     ...(state.canMoveWorkspace

@@ -1729,7 +1729,11 @@ export function useComposerSend(input: ComposerSendInput) {
         (draftId === null ? null : useComposerDraftStore.getState().getDraftSession(draftId)) ??
         draftThread;
       const sendGroup = draftLaunchGroup(
-        groupedDraft && { environmentId, group: groupedDraft.group },
+        groupedDraft && {
+          environmentId,
+          projectId: activeProject.id,
+          group: groupedDraft.group,
+        },
       );
       const bootstrap =
         isLocalDraftThread || prepareWorktree

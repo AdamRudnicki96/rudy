@@ -1,14 +1,17 @@
+import { type ScopedProjectRef } from "@t3tools/contracts/environment";
 import { normalizeThreadGroupName } from "@t3tools/shared/threadGroupRegistry";
 import { useGT } from "gt-react";
 import { CheckIcon, HashIcon, PlusIcon, XIcon } from "lucide-react";
 import { type ChangeEvent, type KeyboardEvent, type ReactElement, useId, useState } from "react";
 
-import { useConversationGroups } from "~/state/conversationGroups";
+import { useProjectConversationGroups } from "~/state/conversationGroups";
 import { textDirection } from "~/textDirection";
 
 import { SearchField } from "../ui/search-field";
 
 export interface GroupPickerProps {
+  /** The projects of what is being grouped; each project has its own groups. */
+  projects: readonly ScopedProjectRef[];
   /** The group it is in now, or null. */
   value: string | null;
   /** Gets a group's normalized name, which may be new, or null to leave the current one. */
@@ -58,9 +61,14 @@ function groupPickerChoices(
  * because Base UI's Autocomplete holds on to it once the text is cleared, and Enter on an empty
  * field must not move the conversation.
  */
-export function GroupPicker({ value, onSelect, onClose }: GroupPickerProps): ReactElement {
+export function GroupPicker({
+  projects,
+  value,
+  onSelect,
+  onClose,
+}: GroupPickerProps): ReactElement {
   const gt = useGT();
-  const groups = useConversationGroups();
+  const groups = useProjectConversationGroups(projects);
   const listId = useId();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -122,7 +130,7 @@ export function GroupPicker({ value, onSelect, onClose }: GroupPickerProps): Rea
           autoFocus
           type="text"
           role="combobox"
-          aria-label={gt`Find or create a group`}
+          aria-label={gt`Find or create a tag`}
           aria-autocomplete="list"
           aria-controls={listId}
           aria-expanded
@@ -141,7 +149,7 @@ export function GroupPicker({ value, onSelect, onClose }: GroupPickerProps): Rea
       <div
         id={listId}
         role="listbox"
-        aria-label={gt`Groups`}
+        aria-label={gt`Tags`}
         className="flex max-h-64 flex-col overflow-y-auto p-1"
       >
         {choices.map((choice, index) => {

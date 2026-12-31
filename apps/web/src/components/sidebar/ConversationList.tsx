@@ -3,8 +3,7 @@ import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
-import type { ConversationSort } from "@t3tools/client-runtime/state/conversation-panel";
-import { T, useGT } from "gt-react";
+import { T } from "gt-react";
 import { HashIcon, PlusIcon } from "lucide-react";
 import {
   memo,
@@ -20,7 +19,6 @@ import { cn } from "~/lib/utils";
 import { attachSidebarTree } from "../../lib/sidebarTree";
 import { createSidebarShiftGuard } from "../Sidebar.shiftGuard";
 import { snoozeWakeLabel } from "../Sidebar.snooze";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ConversationDraftRow, type ConversationDraftRowActions } from "./ConversationDraftRow";
 import { NEW_GROUP_ZONE_ID, zoneId } from "./conversationDrag";
 import {
@@ -35,16 +33,9 @@ import {
   type ConversationListView,
   draftRowKey,
   groupRowKey,
-  startsNewState,
-  threadShellKey,
 } from "./conversationList.logic";
 import { ConversationRow, type ConversationRowActions } from "./ConversationRow";
-import {
-  ConversationShelf,
-  type ConversationShelfKind,
-  conversationShelfKey,
-  SettledShelfMoreRow,
-} from "./ConversationShelf";
+import { SettledMoreRow } from "./SettledMoreRow";
 import type { ConversationDragState } from "./useConversationDrag";
 import type { ConversationGrouping } from "./useConversationGrouping";
 import type { ConversationSweep } from "./useConversationSweep";
@@ -59,8 +50,7 @@ export interface ConversationListProps {
   readonly itemByKey: ReadonlyMap<string, ConversationListItem>;
   readonly threads: SidebarThreads;
   readonly drafts: SidebarDrafts;
-  readonly grouped: boolean;
-  readonly sort: ConversationSort;
+  readonly isShowingSettled: boolean;
   readonly openKey: string | null;
   readonly revealActiveRow:
     | ((row: HTMLElement | null, threadKey: string) => (() => void) | undefined)
@@ -71,10 +61,11 @@ export interface ConversationListProps {
   readonly readyEnvironments: { readonly has: (environmentId: EnvironmentId) => boolean };
   readonly groupEnvironments: ReadonlySet<EnvironmentId>;
   readonly canEditGroups: boolean;
+  /** False where no single project owns what is listed. */
+  readonly canAddGroup: boolean;
   readonly surroundingsOf: (
     thread: Pick<EnvironmentThreadShell, "environmentId" | "projectId">,
   ) => ThreadSurroundings;
-  readonly groupNameOf: (thread: EnvironmentThreadShell) => string | null;
   readonly renamingKey: string | null;
   readonly renamingTitle: string;
   readonly naming: ConversationGrouping["naming"];
@@ -89,20 +80,22 @@ export interface ConversationListProps {
 }
 
 export function ConversationList(props: ConversationListProps): ReactElement {
-  const { drag: dragState, grouped, itemByKey, listRef, naming, openKey, threads, view } = props;
+  const { drag: dragState, itemByKey, listRef, naming, openKey, threads, view } = props;
   const { drag } = dragState;
   const shiftGuardRef = useRef<ReturnType<typeof createSidebarShiftGuard> | null>(null);
   const draggedItem = drag?.kind === "rows" ? itemByKey.get(drag.activeKey) : undefined;
   const draggedPin =
-    props.sort === "next" &&
-    drag?.kind === "rows" &&
-    drag.keys.size === 1 &&
-    draggedItem?.status.state === "pinned"
+    drag?.kind === "rows" && drag.keys.size === 1 && draggedItem?.status.state === "pinned"
       ? draggedItem
       : undefined;
   const isDraggingRows = drag?.kind === "rows" && draggedItem !== undefined;
   const isEmpty = view.sections.every((section) => section.items.length === 0);
   const now = threads.now;
+  const isNamingNew = naming?.kind === "create";
+  const showsNewGroup =
+    props.canEditGroups &&
+    !view.isFiltering &&
+    (props.canAddGroup || isDraggingRows || isNamingNew);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the press guard, which measures the DOM, that this commit may have moved rows
   useLayoutEffect(() => {
@@ -127,28 +120,19 @@ export function ConversationList(props: ConversationListProps): ReactElement {
 
   const renderThread = (
     thread: EnvironmentThreadShell,
-    place: "list" | ConversationShelfKind,
-    item: ConversationListItem | null,
-    startsState: boolean,
+    item: ConversationListItem,
+    parent: string | undefined,
     pinDropEdge: "before" | "after" | null,
   ): ReactElement => {
-    const key = threadShellKey(thread);
+    const { key, place } = item;
     const isActive = key === openKey;
-    const groupName = item === null ? props.groupNameOf(thread) : item.groupName;
-    const parent =
-      place !== "list"
-        ? conversationShelfKey(place)
-        : grouped && groupName !== null
-          ? groupRowKey(groupName)
-          : undefined;
     return (
       <MemoConversationRow
         key={key}
         thread={thread}
         place={place}
-        status={item?.status ?? null}
-        groupName={groupName}
-        startsState={startsState}
+        status={place === "list" ? item.status : null}
+        groupName={item.groupName}
         navigationParent={parent}
         isActive={isActive}
         revealRef={isActive ? props.revealActiveRow : undefined}
@@ -175,8 +159,8 @@ export function ConversationList(props: ConversationListProps): ReactElement {
   const renderItem = (
     section: ConversationListSection,
     item: ConversationListItem,
-    index: number,
   ): ReactElement | null => {
+    const parent = section.name === null ? undefined : groupRowKey(section.name);
     if (item.kind === "draft") {
       const draft = props.drafts.drafts.find((candidate) => candidate.draftId === item.draftId);
       if (draft === undefined) {
@@ -194,13 +178,11 @@ export function ConversationList(props: ConversationListProps): ReactElement {
           project={project}
           projectIconFallbacks={projectIconFallbacks}
           projectDisplayName={projectDisplayName}
-          navigationParent={
-            grouped && section.name !== null ? groupRowKey(section.name) : undefined
-          }
+          navigationParent={parent}
           showsProject={props.showsProject}
           canGroup={props.groupEnvironments.has(session.environmentId)}
           isActive={draftRowKey(item.draftId) === openKey}
-          isDragDisabled={!grouped || !props.groupEnvironments.has(session.environmentId)}
+          isDragDisabled={!props.groupEnvironments.has(session.environmentId)}
           isDragged={drag?.kind === "rows" && drag.keys.has(item.key)}
           jumpLabel={props.jumpLabels?.get(item.key) ?? null}
           actions={props.draftActions}
@@ -218,9 +200,8 @@ export function ConversationList(props: ConversationListProps): ReactElement {
       section.items.includes(draggedPin);
     return renderThread(
       thread,
-      "list",
       item,
-      !grouped && props.sort === "next" && startsNewState(section.items, index),
+      parent,
       isPinTarget
         ? section.items.indexOf(draggedPin) > section.items.indexOf(item)
           ? "before"
@@ -237,7 +218,7 @@ export function ConversationList(props: ConversationListProps): ReactElement {
         // controls.
         role="presentation"
         className={cn(
-          "relative flex flex-1 flex-col gap-px",
+          "relative flex flex-1 flex-col gap-0.5",
           props.sweep !== null && "**:pointer-events-none",
         )}
       >
@@ -253,8 +234,18 @@ export function ConversationList(props: ConversationListProps): ReactElement {
             </button>
           </li>
         )}
-        {view.sections.map((section) => (
-          <ConversationZone key={zoneId(section.name)} name={section.name}>
+        {view.sections.map((section, index) => (
+          <ConversationZone
+            key={zoneId(section.name)}
+            name={section.name}
+            isEmpty={section.items.length === 0}
+            isFirst={index === 0}
+          >
+            {section.name === null && index > 0 && (
+              <li className="flex h-8 list-none items-center px-2 text-sm text-sidebar-muted-foreground">
+                <T>No tag</T>
+              </li>
+            )}
             {section.name !== null && (
               <ConversationGroupHeader
                 name={section.name}
@@ -263,16 +254,16 @@ export function ConversationList(props: ConversationListProps): ReactElement {
                 counts={section.counts}
                 isRenaming={naming?.kind === "rename" && naming.name === section.name}
                 canEdit={props.canEditGroups}
-                isDragDisabled={view.isFiltering}
+                isFiltering={view.isFiltering}
                 actions={props.groupActions}
               />
             )}
-            {section.visibleItems.map((item, index) => renderItem(section, item, index))}
+            {section.visibleItems.map((item) => renderItem(section, item))}
           </ConversationZone>
         ))}
-        {grouped && props.canEditGroups && !view.isFiltering && (
+        {showsNewGroup && (
           <li className="mt-2 list-none">
-            {naming?.kind === "create" ? (
+            {isNamingNew ? (
               <ConversationGroupNameField
                 initialName=""
                 onCommit={props.onCommitNaming}
@@ -285,34 +276,8 @@ export function ConversationList(props: ConversationListProps): ReactElement {
             )}
           </li>
         )}
-        {!view.isFiltering && threads.snoozed.count > 0 && (
-          <ConversationShelf
-            kind="snoozed"
-            count={threads.snoozed.count}
-            expanded={threads.snoozed.expanded}
-            onToggle={threads.snoozed.toggle}
-            className="mt-auto pt-3"
-          >
-            {threads.snoozed.threads.map((thread) =>
-              renderThread(thread, "snoozed", null, false, null),
-            )}
-          </ConversationShelf>
-        )}
-        {!view.isFiltering && threads.settled.count > 0 && (
-          <ConversationShelf
-            kind="settled"
-            count={threads.settled.count}
-            expanded={threads.settled.expanded}
-            onToggle={threads.settled.toggle}
-            className={cn(threads.snoozed.count === 0 && "mt-auto pt-3")}
-          >
-            {threads.settled.threads.map((thread) =>
-              renderThread(thread, "settled", null, false, null),
-            )}
-            {threads.settled.expanded && threads.settled.hiddenCount > 0 && (
-              <SettledShelfMoreRow settled={threads.settled} />
-            )}
-          </ConversationShelf>
+        {props.isShowingSettled && threads.settled.hiddenCount > 0 && (
+          <SettledMoreRow settled={threads.settled} />
         )}
       </ul>
     </DndContext>
@@ -321,11 +286,18 @@ export function ConversationList(props: ConversationListProps): ReactElement {
 
 interface ConversationZoneProps {
   readonly name: string | null;
+  readonly isEmpty: boolean;
+  readonly isFirst: boolean;
   readonly children: ReactNode;
 }
 
 /** A group, or the ungrouped conversations: one drop target around its rows. */
-function ConversationZone({ name, children }: ConversationZoneProps): ReactElement {
+function ConversationZone({
+  name,
+  isEmpty,
+  isFirst,
+  children,
+}: ConversationZoneProps): ReactElement {
   const { isOver, setNodeRef } = useDroppable({ id: zoneId(name) });
   return (
     <li
@@ -333,13 +305,11 @@ function ConversationZone({ name, children }: ConversationZoneProps): ReactEleme
       data-conversation-zone={name ?? ""}
       className={cn(
         "list-none rounded-lg",
-        name === null
-          ? "min-h-3"
-          : "mt-2 [&>ul>li[data-thread-item]]:ps-3 [&>ul>li[data-draft-item]]:ps-3",
+        name !== null || !isFirst ? "mt-2" : isEmpty && "-mb-2 min-h-3",
         isOver && "bg-primary/15 inset-ring-2 inset-ring-ring",
       )}
     >
-      <ul role="presentation" className="flex flex-col gap-px">
+      <ul role="presentation" className="flex flex-col gap-0.5">
         {children}
       </ul>
     </li>
@@ -353,12 +323,12 @@ function NewGroupZone(): ReactElement {
       ref={setNodeRef}
       data-testid="sidebar-new-group-zone"
       className={cn(
-        "flex h-9.5 items-center gap-2 rounded-lg border border-dashed border-input px-2 text-sm text-sidebar-muted-foreground",
+        "flex h-8 items-center gap-2 rounded-lg border border-dashed border-input px-2 text-sm text-sidebar-muted-foreground",
         isOver && "border-ring bg-primary/15 text-sidebar-foreground",
       )}
     >
       <HashIcon aria-hidden className="size-4 shrink-0" />
-      <T>New group</T>
+      <T>New tag</T>
     </div>
   );
 }
@@ -368,25 +338,16 @@ function NewGroupButton({
 }: {
   readonly onStartNaming: (keys: readonly string[]) => void;
 }): ReactElement {
-  const gt = useGT();
   const handleClick = (): void => onStartNaming([]);
   return (
-    <SharedTooltipTrigger
-      // Focus returns here once a group is named; above, the tooltip would cover that group.
-      side="bottom"
-      label={gt`New group`}
-      render={
-        <button
-          type="button"
-          data-sidebar-row="new-group"
-          aria-label={gt`New group`}
-          onClick={handleClick}
-          className="flex h-7.5 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-        />
-      }
+    <button
+      type="button"
+      data-sidebar-row="new-group"
+      onClick={handleClick}
+      className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
-      <HashIcon aria-hidden className="size-4 shrink-0" />
-      <PlusIcon aria-hidden className="size-3.5 shrink-0" />
-    </SharedTooltipTrigger>
+      <PlusIcon aria-hidden className="size-4 shrink-0" />
+      <T>Add tag</T>
+    </button>
   );
 }

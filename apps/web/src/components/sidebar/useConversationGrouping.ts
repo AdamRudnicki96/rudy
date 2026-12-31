@@ -1,6 +1,6 @@
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { type ScopedThreadRef } from "@t3tools/contracts/environment";
+import { type ScopedProjectRef, type ScopedThreadRef } from "@t3tools/contracts/environment";
 import { normalizeThreadGroupName } from "@t3tools/shared/threadGroupRegistry";
 import { msg, useMessages } from "gt-react";
 import { useState } from "react";
@@ -9,6 +9,7 @@ import type { DraftId } from "../../composerDraftStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { ensureLocalApi } from "../../localApi";
 import {
+  type GroupScope,
   readConversationGroupName,
   readDraftGroupName,
   useConversationGroupActions,
@@ -39,6 +40,9 @@ export interface UseConversationGroupingArgs {
   readonly list: ConversationListState;
   readonly moves: ConversationMovesState;
   readonly preferences: ConversationPreferences;
+  readonly groupScope: GroupScope;
+  /** Where a group added on its own goes; one made for conversations goes to their projects. */
+  readonly scopedProjectRefs: readonly ScopedProjectRef[];
   readonly threads: readonly EnvironmentThreadShell[];
   readonly serverConfigs: SidebarLookups["serverConfigs"];
   readonly reorderPins: SidebarThreadActions["reorderPins"];
@@ -46,7 +50,7 @@ export interface UseConversationGroupingArgs {
 
 /** What the user does to groups and to the order within them. */
 export function useConversationGrouping(args: UseConversationGroupingArgs) {
-  const { list, moves, preferences } = args;
+  const { groupScope, list, moves, preferences } = args;
   const m = useMessages();
   const groupActions = useConversationGroupActions();
   const connectedEnvironmentIds = useConnectedEnvironmentIds();
@@ -75,11 +79,26 @@ export function useConversationGrouping(args: UseConversationGroupingArgs) {
       useThreadSelectionStore.getState().clearSelection();
     }
   });
+  const projectOf = (key: string): ScopedProjectRef | null => {
+    const item = list.itemByKey.get(key);
+    if (item?.kind === "draft") {
+      return useComposerDraftStore.getState().getDraftSession(item.draftId);
+    }
+    const threadRef = parseScopedThreadKey(key);
+    return threadRef === null ? null : readThreadShell(threadRef);
+  };
   const commitNew = useStableCallback((typed: string): void => {
     const keys = naming?.kind === "create" ? naming.keys : [];
     setNaming(null);
-    void groupActions.create(typed, { isEmpty: keys.length === 0 }).then((name) => {
-      if (name !== null && keys.length > 0) {
+    const isEmpty = keys.length === 0;
+    const projects = isEmpty ? args.scopedProjectRefs : keys.flatMap((key) => projectOf(key) ?? []);
+    void groupActions.create(typed, { isEmpty, projects }).then((name) => {
+      if (name === null) {
+        return;
+      }
+      if (isEmpty) {
+        preferences.addNewGroup(name);
+      } else {
         moveToGroup(keys, name);
       }
     });
@@ -113,13 +132,13 @@ export function useConversationGrouping(args: UseConversationGroupingArgs) {
     // Archived and older settled members may not be loaded, so an empty list proves nothing.
     const hasConfirmed = await ensureLocalApi().dialogs.confirm(
       [
-        m(msg`Delete group "${{ name }}"?`),
-        m(msg("Its conversations stay, but are no longer in a group.")),
+        m(msg`Remove tag "${{ name }}"?`),
+        m(msg("Its conversations stay, but without a tag.")),
       ].join("\n"),
       { variant: "destructive" },
     );
     if (hasConfirmed) {
-      await groupActions.remove(name);
+      await groupActions.remove(name, groupScope);
     }
   };
 
@@ -135,10 +154,10 @@ export function useConversationGrouping(args: UseConversationGroupingArgs) {
     startRename: useStableCallback((name: string): void => setNaming({ kind: "rename", name })),
     rename: useStableCallback((from: string, to: string): void => {
       setNaming(null);
-      void groupActions.rename(from, to).then((isSaved) => {
+      void groupActions.rename(from, to, groupScope).then((isSaved) => {
         const name = normalizeThreadGroupName(to);
         if (isSaved && name !== null) {
-          preferences.renameCollapsedGroup(from, name);
+          preferences.renameGroup(from, name);
         }
       });
     }),
@@ -148,7 +167,7 @@ export function useConversationGrouping(args: UseConversationGroupingArgs) {
     reorderGroup: useStableCallback((name: string, targetName: string): void => {
       const names = moveToPlaceOf(list.groupNames, name, targetName);
       if (names !== list.groupNames) {
-        moves.showGroupOrder(names, groupActions.reorder(names));
+        moves.showGroupOrder(names, groupActions.reorder(names, groupScope));
       }
     }),
     chooseThreadGroup: useStableCallback(

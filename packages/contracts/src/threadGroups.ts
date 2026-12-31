@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { ProjectId, TrimmedNonEmptyString } from "./baseSchemas.ts";
 
 export const ThreadGroupRegistryEntry = Schema.Struct({
   id: TrimmedNonEmptyString,
@@ -8,6 +8,8 @@ export const ThreadGroupRegistryEntry = Schema.Struct({
   name: TrimmedNonEmptyString,
   /** Ids of groups merged into this one. Threads keep the id they were given. */
   aliases: Schema.Array(Schema.String),
+  /** The one project the group is for. Left out by older versions, whose groups fit any project. */
+  projectId: Schema.optionalKey(ProjectId),
 });
 export type ThreadGroupRegistryEntry = typeof ThreadGroupRegistryEntry.Type;
 
@@ -16,9 +18,13 @@ export const ThreadGroupRegistry = Schema.Array(ThreadGroupRegistryEntry);
 export type ThreadGroupRegistry = typeof ThreadGroupRegistry.Type;
 
 export const ThreadGroupsUpdateInput = Schema.Union([
-  /** Returns the existing group when the normalized name is taken. */
-  Schema.Struct({ type: Schema.Literal("create"), name: Schema.String }),
-  /** Merges into the group that already has the name, if one does. */
+  /** Returns the project's existing group when the normalized name is taken. */
+  Schema.Struct({
+    type: Schema.Literal("create"),
+    name: Schema.String,
+    projectId: Schema.optionalKey(ProjectId),
+  }),
+  /** Merges into the project's group that already has the name, if one does. */
   Schema.Struct({
     type: Schema.Literal("rename"),
     groupId: TrimmedNonEmptyString,
@@ -57,7 +63,7 @@ export class ThreadGroupNotFoundError extends Schema.TaggedError<ThreadGroupNotF
 
 export class ThreadGroupStorageError extends Schema.TaggedError<ThreadGroupStorageError>()(
   "ThreadGroupStorageError",
-  { operation: Schema.Literals(["read", "seed", "write"]), cause: Schema.Defect() },
+  { operation: Schema.Literals(["read", "write"]), cause: Schema.Defect() },
 ) {
   override get message(): string {
     return this.operation === "write" ? "Could not save the groups." : "Could not read the groups.";

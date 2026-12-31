@@ -1598,7 +1598,7 @@ export const ServerSettings = Schema.Struct({
    */
   threadGroupsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /**
-   * The user's thread groups. Null means never filled from existing threads. Read-only here:
+   * The user's thread groups. Null means the user has made none yet. Read-only here:
    * absent from `ServerSettingsPatch`, it changes only through `threadGroups.update`.
    */
   threadGroupRegistry: Schema.NullOr(ThreadGroupRegistry).pipe(

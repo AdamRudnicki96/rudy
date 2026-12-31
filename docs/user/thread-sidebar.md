@@ -10,7 +10,7 @@ The app remembers your choices on this device. New environments appear by defaul
 
 ## Start a thread
 
-- **Web and desktop**: **New thread** (**+** beside the sidebar search) starts in the project selected in the [project rail](#project-rail), or in **Chat** as a scratch thread. On **Home**, it opens the project picker when you have multiple open projects; `Shift`-click to start in the current project. While you view a thread in a [group](#group-threads), the new thread starts in that group; a `#group` chip on the new thread lets you change or remove it. To reuse an existing worktree, choose **New thread in this worktree** from the branch toolbar.
+- **Web and desktop**: **New thread** (the pencil beside the sidebar search) starts in the project selected in the [project rail](#project-rail), or in **Chat** as a scratch thread. On **Home**, it opens the project picker when you have multiple open projects; `Shift`-click to start in the current project. While you view a thread with a [tag](#tag-threads), the new thread gets that tag; a `#tag` chip on the new thread lets you change or remove it. To reuse an existing worktree, choose **New thread in this worktree** from the branch toolbar.
 - **Mobile**: **New thread** uses the current, filtered, or last-opened project. Disable **Settings → General → Use last project** to pick every time.
 - **Defaults**: New threads inherit your last mode. See [how Rudy chooses the model](composer.md#custom-models-and-defaults).
 
@@ -70,16 +70,17 @@ Each thread shows one icon, the most pressing one. A PR gets a red or green icon
 
 A finished thread keeps its blue dot and its place while you read it. Both change when you open another thread.
 
-### Filter, sort, and search
+### Filter and search
 
 - **Filter**: The icons above the search count the threads that need an answer, need a fix, are ready to merge, are unread, or are running. Click one to list only those threads; click more to combine them. The pull request icon lists threads whose PR has finished its checks and waits for you to merge or fix it. Click an icon again to turn it off.
-- **Sort**: **Needs you first** (the default) lists drafts, then threads that need you with the longest wait on top, then running, pinned, and quiet threads. **Recent first** lists the latest activity on top. **Longest wait first** lists the oldest state on top.
-- **Search**: Type to search all threads in the selected project, also snoozed and settled ones, by title, branch, PR, project, and messages. Filters that are on narrow the results. Type `#` and a name to list only the groups that start with it.
+- **Snoozed and settled**: The last icons list your snoozed and your settled threads instead. The snoozed icon shows only while something is snoozed. Older settled threads load as you scroll, so tags come first there and threads without one last.
+- **Order**: Drafts come first, then threads that need you with the longest wait on top, then running, pinned, and quiet threads. Each tag is ordered the same way.
+- **Search**: Type to search all threads in the selected project, also snoozed and settled ones, by title, branch, PR, project, and messages. Filters that are on narrow the results. Type `#` and a name to list only the tags that start with it.
 
 ### Pin and arrange
 
 - **Pin**: Right-click a thread and choose **Pin**. Pinned threads stay above the quiet ones. A pinned thread that needs you or is running moves up with the others and returns to its place later.
-- **Reorder pins**: In **Needs you first**, drag a pinned thread onto another one. The order syncs across your devices. Other threads follow the sort order and cannot be arranged by hand. On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu.
+- **Reorder pins**: Drag a pinned thread onto another one. The order syncs across your devices. Other threads cannot be arranged by hand. On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu.
 - **Drop files onto a thread** (web/desktop): Drag files from your computer onto a thread to open it and attach them to its composer.
 - **Rename**: Double-click a thread or press `F2`. Choose **Regenerate title** from its menu for a new one, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
 - **Undo** (web/desktop): After you unpin, settle, snooze, archive, or discard a draft, **Undo** shows at the bottom of the sidebar for 5 seconds (`mod+z`).
@@ -87,26 +88,25 @@ A finished thread keeps its blue dot and its place while you read it. Both chang
 
 On mobile, the list keeps its own sections. Running threads fold into **Working** and return to the top when they need you; turn that off under **Settings → General → Working section**.
 
-## Group threads
+## Tag threads
 
-A group keeps threads with a shared goal together, like a topic. One group can hold threads from different projects and machines, and a thread can be in one group. Only you make groups and choose what goes in them: a fork, or a thread an agent starts, has no group until you give it one or ask an agent to.
+A tag keeps threads with a shared goal together, like a channel. Every project has its own tags, and a thread can have one. Only you make tags and choose what goes under them: a fork, or a thread an agent starts, has no tag until you give it one or ask an agent to.
 
 On web and desktop:
 
-- **Make a group**: Click **# +** below the list and type a name. You can also hover a thread, click **#**, and type a new name. Names are lowercase with dashes, so `Code Review` becomes `code-review`.
-- **Add, move, or remove a thread**: Hover it and click **#**, then pick a group or **Remove from**. Or drag it onto a group, out to the ungrouped threads, or onto **New group**. To move several at once, `Cmd`/`Ctrl`-click or `Shift`-click to select them first. You can group drafts too.
-- **Start a thread in a group**: Click **+** on the group. It starts in the selected project, or on **Home** in the project of the group's newest thread. The draft is listed in the group before you send it.
-- **Order groups**: Drag a group by its name. Ungrouped threads always come first.
-- **Collapse a group**: Click its name. It then shows how many of its threads need you or are running, and the thread you have open stays visible. A bold name means something in the group needs you.
-- **Rename or merge**: Hover the group and click the pencil. Give it another group's name to merge the two.
-- **Delete**: Hover the group and click **×**. Its threads stay and become ungrouped. An empty group stays until you delete it.
-- **Hide groups**: Click **#** beside the search to see one plain list, and again to bring the groups back.
+- **Add a tag**: Click **Add tag** below a project's list and type a name. You can also hover a thread, click **#**, and type a new name. Names are lowercase with dashes, so `Code Review` becomes `code-review`.
+- **Tag, move, or untag a thread**: Hover it and click **#**, then pick a tag or **Remove from**. Or drag it onto a tag, out to the threads above the tags, or onto **New tag**. To move several at once, `Cmd`/`Ctrl`-click or `Shift`-click to select them first. You can tag drafts and settled threads too.
+- **Start a thread under a tag**: Hover the tag and click **+**. The draft is listed there before you send it.
+- **See what needs you**: A bold tag has something new. The red number counts its threads that wait for an answer, a fix, or a merge.
+- **Fold a tag**: Click its name. The thread you have open stays visible.
+- **Order tags**: Drag a tag by its name. Threads without a tag come first, except in the settled list.
+- **Rename, merge, tidy, or remove**: Hover the tag and click **…**, or right-click it. Give a tag another tag's name to merge the two. **Settle all idle** settles the threads under it that have nothing left to do. **Remove tag** keeps the threads.
 
-Snoozed and settled threads leave the group's list for their own shelves, and return to the group when they wake or reopen.
+A tag leaves the list once all its threads are settled or snoozed, and returns when you use it again. You can still pick it for a thread. On **Home**, tags with the same name in several projects are listed as one.
 
-**Ask an agent**: Agents can read each thread's group and add or remove threads, also on linked machines. Ask one to organize your threads, or schedule a task that keeps them organized.
+**Ask an agent**: Agents can read each thread's tag, which they call a group, and change it, also on linked machines. Ask one to organize your threads, or schedule a task that keeps them organized.
 
-On mobile, long press a thread and open **More** (iOS) or **More → Organize** (Android) to add it to a group or take it out. Rename, order, and delete groups on web or desktop. Threads on a machine with an older server cannot join a group until you update it.
+On mobile, long press a thread and open **More** (iOS) or **More → Organize** (Android) to change its tag, which the app calls a group. Rename, order, and remove tags on web or desktop. Threads on a machine with an older server cannot have a tag until you update it.
 
 ## Settle, snooze, and archive
 
@@ -116,7 +116,7 @@ On mobile, long press a thread and open **More** (iOS) or **More → Organize** 
 | **Snooze**  | Defer until later    | Hides until wake time (thread keeps working in the background). Wakes early on approvals, questions, errors, or new messages.                  |
 | **Archive** | Out of the way       | Leaves sidebar and search; lives in **Settings → Archive**. Refuses new messages (including from agents and scheduled tasks) until unarchived. |
 
-On web and desktop, hover a thread to settle or snooze it. **Snoozed** and **Settled** are collapsed shelves at the bottom of the sidebar; click one to open it. Hover a thread there to wake or reopen it. The shelves hide while a filter is on.
+On web and desktop, hover a thread to settle or snooze it. To see them again, click the **Snoozed** or **Settled** icon above the search. Hover a thread there to wake or reopen it.
 
 > Tip: If a scheduled task targets a thread, settle it instead of archiving—archiving causes scheduled runs to fail.
 
@@ -128,7 +128,7 @@ On web and desktop, hover a thread to settle or snooze it. **Snoozed** and **Set
 - **Offline settle/snooze**: Queues locally (**Pending** / **Waiting to sync**) and syncs on reconnect; remote changes take precedence if the thread changed in the meantime.
 - **Worktree cleanup on settle**: Enable **Run in the thread's worktree when the thread settles** on a project action (or `"runOnSettle": true` in `t3.json`), e.g. `cargo clean`, to reclaim disk space automatically in worktree threads.
 
-![Dragging down from one thread's Settle button selects the threads below it; releasing settles all of them and the Settled count goes up](./images/drag-to-settle.webp)
+![Dragging down from one thread's Settle button selects the threads below it; releasing settles all of them](./images/drag-to-settle.webp)
 
 ### Snooze options
 

@@ -12,7 +12,6 @@ import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { T, useGT } from "gt-react";
 import {
-  AlarmClockIcon,
   AlarmClockOffIcon,
   CircleCheckIcon,
   HashIcon,
@@ -27,8 +26,6 @@ import {
   type ReactElement,
   useState,
 } from "react";
-
-import { cn } from "~/lib/utils";
 
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { contextMenuSourceOf } from "../../contextMenuSource";
@@ -48,6 +45,7 @@ import type { SnoozePreset } from "../Sidebar.snooze";
 import { ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { pinTargetId } from "./conversationDrag";
+import type { ConversationPlace } from "./conversationList.logic";
 import { ConversationHoverCard, type ThreadSurroundings } from "./ConversationHoverCard";
 import {
   ConversationRowLayout,
@@ -66,14 +64,11 @@ import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
 
 export type SidebarSweepAction = "settle" | "unsettle" | "unsnooze";
 
-/** Where a row is listed: among the conversations, or in one of the shelves below them. */
-export type ConversationRowPlace = "list" | "snoozed" | "settled";
-
 const SWEEP_ACTIONS = {
   list: "settle",
   snoozed: "unsnooze",
   settled: "unsettle",
-} satisfies Record<ConversationRowPlace, SidebarSweepAction>;
+} satisfies Record<ConversationPlace, SidebarSweepAction>;
 
 /** One object for every row. It must keep its identity, or each render renders them all. */
 export interface ConversationRowActions {
@@ -107,12 +102,10 @@ export interface ConversationRowActions {
 
 export interface ConversationRowProps extends ThreadSurroundings {
   readonly thread: SidebarThreadSummary;
-  readonly place: ConversationRowPlace;
-  /** Null in the shelves, where the place says it all. */
+  readonly place: ConversationPlace;
+  /** Null for a snoozed or settled conversation, which has nothing to show. */
   readonly status: ConversationStatus | null;
   readonly groupName: string | null;
-  /** The row above is in another state, in a list that separates them. */
-  readonly startsState: boolean;
   readonly navigationParent: string | undefined;
   readonly isActive: boolean;
   /** Set on the active row only; scrolls it into view when a reveal is owed. */
@@ -138,8 +131,7 @@ export interface ConversationRowProps extends ThreadSurroundings {
 }
 
 export function ConversationRow(props: ConversationRowProps): ReactElement {
-  const { actions, isDragged, pinDropEdge, place, renamingTitle, startsState, status, thread } =
-    props;
+  const { actions, isDragged, pinDropEdge, place, renamingTitle, status, thread } = props;
   const gt = useGT();
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   const threadKey = scopedThreadKey(threadRef);
@@ -172,7 +164,7 @@ export function ConversationRow(props: ConversationRowProps): ReactElement {
   if (isSnoozeMenuOpen && !showsSnooze) {
     setIsSnoozeMenuOpen(false);
   }
-  const showsGroup = place === "list" && canOperate && props.canGroup;
+  const showsGroup = canOperate && props.canGroup;
   const hasActions = !isRenaming && (canTriageNow || showsGroup || hasUnsentText);
   const wokeAt =
     status?.state === "read" && status.since === props.wokeAt ? (props.wokeAt ?? null) : null;
@@ -265,7 +257,6 @@ export function ConversationRow(props: ConversationRowProps): ReactElement {
       : place === "snoozed"
         ? gt`Wake thread now`
         : gt`Un-settle thread`;
-  const ShelfIcon = place === "snoozed" ? AlarmClockIcon : CircleCheckIcon;
   const label = resolveSidebarRowAccessibility({
     title: thread.title,
     statusLabel: isPendingSync
@@ -283,10 +274,7 @@ export function ConversationRow(props: ConversationRowProps): ReactElement {
     <li
       ref={setDropRef}
       data-thread-item={threadKey}
-      className={cn(
-        "list-none [contain-intrinsic-size:auto_1.875rem] [content-visibility:auto]",
-        startsState && "mt-2",
-      )}
+      className="list-none [contain-intrinsic-size:auto_2rem] [content-visibility:auto]"
       {...fileDropHandlers}
     >
       <ThreadHoverCardTrigger
@@ -335,9 +323,7 @@ export function ConversationRow(props: ConversationRowProps): ReactElement {
       >
         <ConversationRowLayout
           icon={
-            status === null ? (
-              <ShelfIcon aria-hidden className="size-4 shrink-0 text-subtle-foreground" />
-            ) : (
+            status !== null && (
               <ConversationStateIcon state={status.state} variant={status.variant} />
             )
           }
@@ -393,9 +379,7 @@ export function ConversationRow(props: ConversationRowProps): ReactElement {
                 )}
                 {showsGroup && (
                   <RowActionButton
-                    label={
-                      props.groupName === null ? gt`Put in a group` : gt`Move to another group`
-                    }
+                    label={props.groupName === null ? gt`Add tag` : gt`Change tag`}
                     onClick={handleGroupClick}
                   >
                     <HashIcon aria-hidden className="size-3.5" />
@@ -446,7 +430,7 @@ export function conversationTitleTone(
   if (status !== null && conversationNeedsUser(status.state)) {
     return "emphasized";
   }
-  const isQuiet = status === null || status.state === "pinned" || status.state === "idle";
+  const isQuiet = status?.state === "pinned" || status?.state === "idle";
   return isQuiet && !isActive ? "quiet" : "normal";
 }
 
