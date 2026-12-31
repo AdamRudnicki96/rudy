@@ -126,8 +126,6 @@ export type ProviderUsageReader<Config, R> =
       readonly kind: "transcripts";
       readonly provider: UsageProviderKind;
       readonly format: TranscriptUsageFormat<unknown>;
-      /** The transcript's session id from the id Rudy stores for its thread, when they differ. */
-      readonly sessionIdOf?: (nativeThreadId: string) => string | undefined;
       readonly resolveServiceTiers?: (
         records: readonly UsageRecord[],
       ) => Effect.Effect<ReadonlyMap<UsageRecord, UsageSpeed>, never, R>;

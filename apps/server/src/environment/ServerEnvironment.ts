@@ -335,7 +335,6 @@ export const make = Effect.gen(function* () {
       peerLinkPairingCodes: true,
       shellThreadFamilies: true,
       shellOlderSettled: true,
-      wrappedHistory: true,
       htmlPreviewTheme: true,
       wsAckWindow: MAX_SOCKET_ACK_WINDOW,
     },
