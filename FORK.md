@@ -2,7 +2,7 @@
 
 What Rudy does differently from upstream T3 Code, and what to do about it when upstream is merged. The maintainer already made these decisions. During a merge, apply them; do not re-argue them, and do not guess at anything this file leaves open.
 
-The steps of a merge are in the [sync runbook](docs/operations/07_upstream-sync.md).
+The `merge-upstream` skill sorts incoming changes against this file before a merge. The commands are in the [sync runbook](docs/operations/07_upstream-sync.md).
 
 ## How to decide
 
@@ -24,6 +24,7 @@ End every merge with a report: what was kept from Rudy, what was skipped from up
 
 - A `removed` block lists git pathspecs that must match no tracked file. A line starting with `:!` is an exception.
 - A `forbidden` block lists `regular expression :: pathspecs` that must match no line.
+- An `owned` block lists pathspecs of files Rudy has its own version of. None may be a copy of a file in the last merged upstream commit. This is how artwork is checked, since nothing can search it for text. It needs that commit, so it runs during a merge and before a push, but CI's shallow checkout skips it.
 
 When the maintainer makes a new decision that differs from upstream, add a section with the date, the decision, the reason and the **On merge** line. When a decision is reversed, delete its section.
 
@@ -145,6 +146,22 @@ _2026-12-07._ The product is Rudy, and it installs beside T3 Code with its own b
 
 ```forbidden
 T3 Code :: apps/*/src/i18n/translations docs/user
+```
+
+### App icon and logo
+
+_2026-12-05, checks added 2026-12-31._ Every app icon, favicon and logo is Rudy's face, never the T3 mark. The 2026-12-30 merge shipped a T3 icon on macOS 26 and newer: upstream had added a compiled icon, `Assets.car`, as a new file, so nothing conflicted.
+
+**On merge:** keep Rudy's artwork. When upstream adds an icon in a new format or place, take the code and make the file from Rudy's sources, as the [icon guide](assets/README.md) describes. Look at every image upstream adds, and at code that draws the T3 mark (`T3_WORDMARK_PATH`), before you accept it.
+
+```owned
+assets
+:!assets/README.md
+:!assets/*/app-icon.icon/Assets/background.svg
+:!assets/*/app-icon.icon/Assets/cloud-*.svg
+apps/web/public/*.png
+apps/web/public/*.ico
+apps/desktop/resources
 ```
 
 ### Branch names
