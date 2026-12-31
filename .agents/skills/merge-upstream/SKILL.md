@@ -44,9 +44,10 @@ Give each of them one result, with the FORK.md section or rule behind it:
 
 The remaining fixes and performance changes are Take, without a list.
 
-A feature that needs many adaptations is Ask, not Adapt. Wrapped 2026 was taken
-as "a new feature, sends nothing", although its pages are built on the T3 mark
-and on motion.
+Rudy is a delivery tool: a recap, share card, badge, streak or seasonal extra is
+Skip, under Novelty features in FORK.md. Any other feature that needs many
+adaptations is Ask, not Adapt. A merge once took Wrapped 2026 as "a new feature,
+sends nothing", although it was a novelty built on the T3 mark and on motion.
 
 Show the maintainer the Adapt, Skip and Ask rows and ask everything in one go,
 each with a recommendation. Wait for the answers to the Ask rows before you

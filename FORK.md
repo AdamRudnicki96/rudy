@@ -11,7 +11,7 @@ Take the first rule that fits:
 1. **A decision below covers it.** Do what its **On merge** line says, even if upstream's version looks better or newer.
 2. **It is not visible to the user** (server, providers, contracts, performance, security, tests, dependencies). Take upstream.
 3. **It is a bug fix in code Rudy rewrote.** Keep Rudy's structure and carry the fixed behavior over. If the bug cannot happen in Rudy's version, skip it and list it in the merge report.
-4. **It is a new feature that does not touch a decision below.** Take it, in Rudy's look: no motion, Rudy's components and themes.
+4. **It is a new feature that helps people get work done, and it does not touch a decision below.** Take it, in Rudy's look: no motion, Rudy's components and themes.
 5. **Anything else**, such as an upstream redesign of a screen Rudy also changed, or a new feature that sends data somewhere. Stop and ask the maintainer. Put the answer here in the same merge.
 
 Never settle a conflict by taking one whole side of a file because it is quicker. Never bring back something listed as removed because a test, import or type wants it: fix the test, import or type.
@@ -123,6 +123,29 @@ apps/web/src/lib/snapShotAnimation.ts
 apps/desktop/src/snapShot/SnapShotTransition.ts
 ```
 
+### Novelty features
+
+_2026-12-31._ Rudy is a delivery tool. A feature has to help someone get work done. Yearly recaps, share cards, badges, streaks, rankings against other people and seasonal extras do not. The first one removed is Wrapped 2026, along with the tracking of which sessions Rudy ran, which only Wrapped read.
+
+**On merge:** skip them whole: pages, sidebar entries, commands, notices, server methods and any data collected only for them. No need to ask. Usage and its limits are not novelties: keep them and take upstream's changes. If it is unclear which one a feature is, ask.
+
+```removed
+apps/web/src/components/wrapped
+apps/web/src/routes/wrapped.tsx
+apps/server/src/wrapped
+apps/mobile/src/features/wrapped
+apps/mobile-nitro/src/features/wrapped
+apps/*/src/state/wrapped*
+packages/client-runtime/src/state/wrapped*
+packages/contracts/src/wrapped*
+packages/shared/src/wrapped*
+scripts/generate-mobile-wrapped.ts
+```
+
+```forbidden
+Wrapped 20[0-9][0-9]|WrappedHistory|t3CostUsd :: apps packages scripts docs/user
+```
+
 ### Hold-to-quit
 
 _2026-12-08._ Quitting asks in a dialog, only while local agents are working, and lists them.
@@ -152,7 +175,11 @@ T3 Code :: apps/*/src/i18n/translations docs/user
 
 _2026-12-05, checks added 2026-12-31._ Every app icon, favicon and logo is Rudy's face, never the T3 mark. The 2026-12-30 merge shipped a T3 icon on macOS 26 and newer: upstream had added a compiled icon, `Assets.car`, as a new file, so nothing conflicted.
 
-**On merge:** keep Rudy's artwork. When upstream adds an icon in a new format or place, take the code and make the file from Rudy's sources, as the [icon guide](assets/README.md) describes. Look at every image upstream adds, and at code that draws the T3 mark (`T3_WORDMARK_PATH`), before you accept it.
+**On merge:** keep Rudy's artwork. When upstream adds an icon in a new format or place, take the code and make the file from Rudy's sources, as the [icon guide](assets/README.md) describes. Look at every image upstream adds, and at code that draws the T3 mark, before you accept it.
+
+```forbidden
+T3_WORDMARK_PATH|t3WordmarkPath :: apps packages
+```
 
 ```owned
 assets
