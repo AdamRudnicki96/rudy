@@ -93,7 +93,7 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
 
 ## Merging upstream
 
-Before merging T3 Code, resolving a conflict with it, or porting a change from it, read [FORK.md](FORK.md). It records what Rudy removed or does differently and what to do about it. When the maintainer decides something that departs from upstream, add it there in the same change.
+Before merging T3 Code, resolving a conflict with it, or porting a change from it, read [FORK.md](FORK.md) and use the `merge-upstream` skill. FORK.md records what Rudy removed or does differently and what to do about it. When the maintainer decides something that departs from upstream, add it there in the same change.
 
 ## Pull requests
 
